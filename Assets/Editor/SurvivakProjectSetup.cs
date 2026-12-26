@@ -32,13 +32,19 @@ public static class SurvivakProjectSetup
             Debug.Log("[SURVIVAK] 2/5 Настройка материалов и освещения...");
             IslandPresentationSetup.Apply();
 
-            Debug.Log("[SURVIVAK] 3/5 Создание сетевых существ и префабов...");
+            Debug.Log("[SURVIVAK] 3/6 Создание ресурсов, лута, оружия и экипировки...");
+            CreateCreatureLootAssets.CreateAll();
+            CreateCombatItems.CreateAll();
+            CreateDinosaurGearAssets.CreateAssets();
+            CreateUnderwaterCreatures.CreateAll();
+
+            Debug.Log("[SURVIVAK] 4/6 Создание сетевых существ и префабов...");
             CreateSurvivakCreaturePrefabs.CreateAll();
 
-            Debug.Log("[SURVIVAK] 4/5 Создание игрока, камеры, мобильного UI и сетевого менеджера...");
+            Debug.Log("[SURVIVAK] 5/6 Создание игрока, камеры, мобильного UI и сетевого менеджера...");
             CreateSurvivakStarterPlayer.Create();
 
-            Debug.Log("[SURVIVAK] 5/5 Сохранение сцены и Build Settings...");
+            Debug.Log("[SURVIVAK] 6/6 Сохранение сцены и Build Settings...");
             EnsureFolder("Assets", "Scenes");
             Scene scene = SceneManager.GetActiveScene();
             if (!scene.IsValid())
