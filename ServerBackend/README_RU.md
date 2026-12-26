@@ -33,3 +33,8 @@ docker run -d --name survivak-auth --restart unless-stopped \
 В Unity-сцене включи autoStartDedicatedServer у PvPNetworkSession либо запускай Linux Server build с аргументом `-survivak-server`. На машине игрового сервера задай `SURVIVAK_TOKEN_SECRET` тем же значением, что и у Auth API, и `SURVIVAK_REQUIRE_AUTH=1`. Так обязательная проверка токена включается на сервере и локальный Host отключается. Не включай публичный доступ, пока не настроишь TLS для API, UDP firewall/порт для Unity Transport и persistent storage для серверных профилей/мира.
 
 GitHub Actions workflow `.github/workflows/unity-linux-server-build.yml` вручную собирает Linux Dedicated Server (Unity 6.0.35f1); ему нужны те же Unity license secrets, что и Android workflow. Успешная source check или .NET build не заменяет Unity Dedicated Server build.
+
+
+## Автоматические тесты
+
+При каждом изменении `ServerBackend/**` GitHub Actions собирает API через .NET 8 и запускает `smoke-test.sh`: проверяет health, регистрацию, вход, отказ при неверном пароле и конфликт повторной регистрации. Это проверяет Auth API, но не Unity Dedicated Server и не сетевую игру.
