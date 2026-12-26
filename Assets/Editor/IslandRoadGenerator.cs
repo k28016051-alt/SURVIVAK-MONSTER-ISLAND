@@ -14,7 +14,7 @@ public static class IslandRoadGenerator
     [MenuItem("SURVIVAK/Создать тестовый остров")]
     public static void Generate()
     {
-        if (!EditorUtility.DisplayDialog("Генератор острова",
+        if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Генератор острова",
             "Создать новую тестовую сцену с островом, холмами, пляжем, дорогой, лесом, камнями и бочками? Текущая сцена будет заменена.",
             "Создать остров", "Отмена"))
             return;
