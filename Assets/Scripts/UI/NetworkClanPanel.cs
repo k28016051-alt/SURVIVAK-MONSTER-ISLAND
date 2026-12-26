@@ -25,6 +25,7 @@ public class NetworkClanPanel : NetworkBehaviour
 
         GameObject canvasObject = new GameObject("SURVIVAK_ClanCanvas",
             typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        canvasObject.transform.SetParent(transform, false);
         Canvas canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 155;
