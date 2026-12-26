@@ -18,17 +18,33 @@ public class OxygenSystem : MonoBehaviour
     [SerializeField] private Health health;
 
     public float CurrentOxygen { get; private set; }
-    public float MaxOxygen => maxOxygen;
+    public float MaxOxygen => maxOxygen + equipmentOxygenBonus;
+    private float equipmentOxygenBonus;
     public bool IsDrowning => CurrentOxygen <= 0f;
     public event Action OnOxygenChanged;
 
     private float damageTimer;
 
+    // Вызывается экипировкой акваланга. Значение — дополнительный запас кислорода.
+    public void SetEquipmentOxygenBonus(float bonus)
+    {
+        equipmentOxygenBonus = Mathf.Max(0f, bonus);
+        CurrentOxygen = Mathf.Min(CurrentOxygen, MaxOxygen);
+        OnOxygenChanged?.Invoke();
+    }
+
+    public void RefillWithEquipment()
+    {
+        CurrentOxygen = MaxOxygen;
+        damageTimer = 0f;
+        OnOxygenChanged?.Invoke();
+    }
+
     private void Awake()
     {
         if (player == null) player = GetComponent<ThirdPersonPlayer>();
         if (health == null) health = GetComponent<Health>();
-        CurrentOxygen = maxOxygen;
+        CurrentOxygen = MaxOxygen;
     }
 
     private void Update()
@@ -41,7 +57,7 @@ public class OxygenSystem : MonoBehaviour
         if (underwater)
             CurrentOxygen = Mathf.Max(0f, CurrentOxygen - oxygenLossPerSecond * Time.deltaTime);
         else
-            CurrentOxygen = Mathf.Min(maxOxygen, CurrentOxygen + oxygenRestorePerSecond * Time.deltaTime);
+            CurrentOxygen = Mathf.Min(MaxOxygen, CurrentOxygen + oxygenRestorePerSecond * Time.deltaTime);
 
         if (!Mathf.Approximately(previous, CurrentOxygen))
             OnOxygenChanged?.Invoke();
@@ -64,7 +80,7 @@ public class OxygenSystem : MonoBehaviour
     public void RestoreOxygen(float amount)
     {
         if (amount <= 0f) return;
-        CurrentOxygen = Mathf.Min(maxOxygen, CurrentOxygen + amount);
+        CurrentOxygen = Mathf.Min(MaxOxygen, CurrentOxygen + amount);
         OnOxygenChanged?.Invoke();
     }
 
