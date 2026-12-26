@@ -142,6 +142,8 @@ public class PlayerChatManager : NetworkBehaviour
         if (manager == null || manager.LocalClient == null || manager.LocalClient.PlayerObject == null) return;
         PlayerChatManager local = manager.LocalClient.PlayerObject.GetComponent<PlayerChatManager>();
         if (local == null) return;
+        PvPPlayerIdentity identity = local.GetComponent<PvPPlayerIdentity>();
+        if (identity != null) local.ConfigureIdentity(identity.PlayerId, identity.DisplayName);
         if ((ChatChannel)channelValue == ChatChannel.Private &&
             local.localPlayerId != senderId && local.localPlayerId != recipientId) return;
         local.AddReceivedMessage((ChatChannel)channelValue, senderId, senderName, recipientId, clanId, text, utcTicks);
@@ -189,7 +191,7 @@ public class PlayerChatManager : NetworkBehaviour
             localPlayerName = networkIdentity.DisplayName;
         }
         string clanId = IsNetworkManaged && IsSpawned && networkIdentity != null ? networkIdentity.FactionId : string.Empty;
-        if (channel == ChatChannel.Clan && clanSystem != null)
+        if (!(IsNetworkManaged && IsSpawned) && channel == ChatChannel.Clan && clanSystem != null)
         {
             ClanSystem.Clan clan = clanSystem.FindClanForPlayer(localPlayerId);
             if (clan != null) clanId = clan.id;
