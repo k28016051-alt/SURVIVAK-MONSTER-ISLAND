@@ -136,7 +136,8 @@ public class NetworkWeaponAuthority : NetworkBehaviour
         }
         else
         {
-            if (networkC4Prefab == null) return;
+            // C4 is a consumable charge: the server requires and spends one loaded charge.
+            if (!item.UsesAmmo || serverAmmo.Value <= 0 || networkC4Prefab == null) return;
             NetworkObject chargePrefabObject = networkC4Prefab.GetComponent<NetworkObject>();
             if (chargePrefabObject == null) return;
             Vector3 position = transform.position + Vector3.up * 0.5f + transform.forward * 1.2f;
@@ -146,6 +147,7 @@ public class NetworkWeaponAuthority : NetworkBehaviour
             TimedCombatExplosive explosive = charge.GetComponent<TimedCombatExplosive>();
             if (explosive == null) { spawnedCharge.Despawn(true); return; }
             explosive.Initialize(item, c4FuseSeconds, gameObject);
+            serverAmmo.Value--;
         }
 
         nextAttack = Time.time + item.Cooldown;
