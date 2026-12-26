@@ -143,6 +143,16 @@ public class WeaponCombatController : MonoBehaviour
             Inventory resourceInventory = GetComponent<Inventory>();
             if (node != null && resourceInventory != null)
             {
+                Unity.Netcode.NetworkObject playerNetworkObject = GetComponent<Unity.Netcode.NetworkObject>();
+                if (playerNetworkObject != null && playerNetworkObject.IsSpawned)
+                {
+                    Unity.Netcode.NetworkObject nodeNetworkObject = node.GetComponent<Unity.Netcode.NetworkObject>();
+                    NetworkGameplayCommands commands = GetComponent<NetworkGameplayCommands>();
+                    if (nodeNetworkObject != null && nodeNetworkObject.IsSpawned && commands != null)
+                        commands.RequestHarvest(nodeNetworkObject);
+                    return;
+                }
+
                 int amount = node.Harvest();
                 if (amount > 0)
                 {
