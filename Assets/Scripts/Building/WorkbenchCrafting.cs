@@ -34,6 +34,31 @@ public class WorkbenchCrafting : MonoBehaviour
         if (itemInventory == null) itemInventory = GetComponent<ItemInventory>();
         if (itemInventory == null && resources != null)
             itemInventory = resources.GetComponent<ItemInventory>();
+        if (recipes.Count == 0) CreateDefaultDinosaurRecipes();
+    }
+
+    private void CreateDefaultDinosaurRecipes()
+    {
+        AddDefaultRecipe("dino_saddle", "Седло динозавра", "Items/DinosaurSaddle", 1, 0, 30, 0, 0, 15, 0);
+        AddDefaultRecipe("dino_light_armor", "Лёгкая броня динозавра", "Items/DinosaurLightArmor", 1, 15, 10, 5, 10, 25, 0);
+        AddDefaultRecipe("dino_reinforced_armor", "Усиленная броня динозавра", "Items/DinosaurReinforcedArmor", 1, 35, 15, 10, 15, 60, 0);
+        AddDefaultRecipe("dino_legendary_armor", "Легендарная броня динозавра", "Items/DinosaurLegendaryArmor", 1, 100, 30, 20, 25, 100, 20);
+    }
+
+    private void AddDefaultRecipe(string id,string title,string resourcePath,int amount,int scrap,int wood,int stone,int fiber,int metal,int highQualityMetal)
+    {
+        InventoryItemData output=Resources.Load<InventoryItemData>(resourcePath);
+        if(output==null)
+        {
+            Debug.LogWarning("SURVIVAK: не найден предмет экипировки "+resourcePath+". Создай ассеты через меню SURVIVAK.");
+            return;
+        }
+        recipes.Add(new CraftRecipe
+        {
+            researchId=id, displayName=title, outputItem=output, outputAmount=amount,
+            scrapCost=scrap, woodCost=wood, stoneCost=stone, fiberCost=fiber,
+            metalCost=metal, highQualityMetalCost=highQualityMetal
+        });
     }
 
     public bool CanCraft(CraftRecipe recipe)
