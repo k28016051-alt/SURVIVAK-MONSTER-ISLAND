@@ -44,7 +44,13 @@ public class MobileJoystick : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         joystickHandle.anchoredPosition = normalized * handleRange;
         player.SetMobileMoveInput(normalized);
         NetworkPlayerAuthority networkPlayer = player.GetComponent<NetworkPlayerAuthority>();
-        if (networkPlayer != null) NetworkInputBridge.Set(networkPlayer, normalized);
+        if (networkPlayer == null || !networkPlayer.IsSpawned)
+        {
+            Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+            if (manager != null && manager.IsClient && manager.LocalClient != null && manager.LocalClient.PlayerObject != null)
+                networkPlayer = manager.LocalClient.PlayerObject.GetComponent<NetworkPlayerAuthority>();
+        }
+        if (networkPlayer != null && networkPlayer.IsOwner) NetworkInputBridge.Set(networkPlayer, normalized);
     }
 
     public void OnPointerUp(PointerEventData eventData)
@@ -56,7 +62,13 @@ public class MobileJoystick : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         {
             player.ClearMobileMoveInput();
             NetworkPlayerAuthority networkPlayer = player.GetComponent<NetworkPlayerAuthority>();
-            if (networkPlayer != null) NetworkInputBridge.Set(networkPlayer, Vector2.zero);
+            if (networkPlayer == null || !networkPlayer.IsSpawned)
+            {
+                Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+                if (manager != null && manager.IsClient && manager.LocalClient != null && manager.LocalClient.PlayerObject != null)
+                    networkPlayer = manager.LocalClient.PlayerObject.GetComponent<NetworkPlayerAuthority>();
+            }
+            if (networkPlayer != null && networkPlayer.IsOwner) NetworkInputBridge.Set(networkPlayer, Vector2.zero);
         }
     }
 }
