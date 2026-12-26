@@ -101,8 +101,9 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     [ServerRpc]
     private void ExplosiveServerRpc()
     {
-        if (!IsServer || weapon == null || weapon.EquippedItem == null ||
-            Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
+        NetworkPlayerAuthority playerAuthority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || playerAuthority == null || playerAuthority.Health.Value <= 0f ||
+            weapon == null || weapon.EquippedItem == null || Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
         CombatItemData item = weapon.EquippedItem;
         if (item.ItemType != CombatItemType.RPG && item.ItemType != CombatItemType.C4) return;
 
