@@ -17,6 +17,7 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField] private KeyCode testInteractKey = KeyCode.F;
 
     private float nextAttackTime;
+    private FlyingDragonMount mountedDragon;
 
     private void Awake()
     {
@@ -48,12 +49,34 @@ public class PlayerInteractor : MonoBehaviour
             if (consumable.TryUse(needs)) return;
         }
 
+        DinosaurTaming taming = hit.collider.GetComponentInParent<DinosaurTaming>();
+        ItemInventory itemInventory = GetComponent<ItemInventory>();
+        if (taming != null && itemInventory != null)
+        {
+            if (taming.IsTamed && taming.TryMount(transform)) mountedDragon = taming.GetComponent<FlyingDragonMount>();
+            else taming.Feed(itemInventory);
+            return;
+        }
+
+        FoodGatheringNode foodNode = hit.collider.GetComponentInParent<FoodGatheringNode>();
+        if (foodNode != null && itemInventory != null)
+        {
+            foodNode.Harvest(itemInventory);
+            return;
+        }
+
         SleepingBag bag = hit.collider.GetComponentInParent<SleepingBag>();
         if (bag != null)
         {
             bag.SetAsRespawnPoint(ownHealth);
             return;
         }
+    }
+
+    public void DismountDragon()
+    {
+        if (mountedDragon != null) mountedDragon.Dismount();
+        mountedDragon = null;
     }
 
     // Подключи к мобильной кнопке «Удар».
