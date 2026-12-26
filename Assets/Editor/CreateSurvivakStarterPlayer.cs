@@ -288,6 +288,18 @@ public static class CreateSurvivakStarterPlayer
             .Select(guid => AssetDatabase.LoadAssetAtPath<CombatItemData>(AssetDatabase.GUIDToAssetPath(guid)))
             .Where(item => item != null).ToArray();
 
+        DroppedItemPickup droppedPickup = droppedPrefab.GetComponent<DroppedItemPickup>();
+        if (droppedPickup != null)
+        {
+            SerializedObject droppedData = new SerializedObject(droppedPickup);
+            SerializedProperty droppedCatalog = droppedData.FindProperty("itemCatalog");
+            droppedCatalog.arraySize = items.Length;
+            for (int i = 0; i < items.Length; i++)
+                droppedCatalog.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+            droppedData.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SavePrefabAsset(droppedPrefab);
+        }
+
         NetworkBuildCommand buildCommand = prefab.GetComponent<NetworkBuildCommand>();
         if (buildCommand != null)
         {
