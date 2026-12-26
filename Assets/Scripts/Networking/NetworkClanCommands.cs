@@ -5,6 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(NetworkObject))]
 public class NetworkClanCommands : NetworkBehaviour
 {
+    private float nextRequestTime;
     private ClanSystem ServerClans => NetworkManager.Singleton != null
         ? NetworkManager.Singleton.GetComponent<ClanSystem>() : null;
 
@@ -17,6 +18,17 @@ public class NetworkClanCommands : NetworkBehaviour
     {
         if (IsOwner && IsSpawned && target != null && target.IsSpawned)
             InviteServerRpc(new NetworkObjectReference(target));
+    }
+
+    public void RequestAcceptFirstInvite()
+    {
+        if (IsOwner && IsSpawned) AcceptFirstInviteServerRpc();
+    }
+
+    public void RequestPromote(NetworkObject target)
+    {
+        if (IsOwner && IsSpawned && target != null && target.IsSpawned)
+            PromoteServerRpc(new NetworkObjectReference(target));
     }
 
     public void RequestAccept(string clanId)
@@ -46,8 +58,10 @@ public class NetworkClanCommands : NetworkBehaviour
         identity = GetComponent<PvPPlayerIdentity>();
         clans = ServerClans;
         NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
-        return IsServer && IsSpawned && identity != null && authority != null &&
-               authority.Health.Value > 0f && clans != null;
+        if (!IsServer || !IsSpawned || identity == null || authority == null ||
+            authority.Health.Value <= 0f || clans == null || Time.time < nextRequestTime) return false;
+        nextRequestTime = Time.time + 0.3f;
+        return true;
     }
 
     [ServerRpc]
@@ -77,6 +91,35 @@ public class NetworkClanCommands : NetworkBehaviour
         if (!GetActor(out PvPPlayerIdentity identity, out ClanSystem clans)) return;
         clans.AcceptInvite(identity.PlayerId, clanId, identity.DisplayName, out string error);
         clans.SyncFactionIdentities();
+        if (!string.IsNullOrEmpty(error)) Debug.Log("SURVIVAK clan: " + error);
+    }
+
+
+    [ServerRpc]
+    private void AcceptFirstInviteServerRpc()
+    {
+        if (!GetActor(out PvPPlayerIdentity identity, out ClanSystem clans)) return;
+        foreach (ClanSystem.Clan clan in clans.Clans)
+        {
+            if (clan == null || clan.invitations == null) continue;
+            bool invited = clan.invitations.Exists(invite => invite != null && invite.invitedPlayerId == identity.PlayerId);
+            if (!invited) continue;
+            clans.AcceptInvite(identity.PlayerId, clan.id, identity.DisplayName, out string error);
+            clans.SyncFactionIdentities();
+            if (!string.IsNullOrEmpty(error)) Debug.Log("SURVIVAK clan: " + error);
+            return;
+        }
+        Debug.Log("SURVIVAK clan: приглашений нет.");
+    }
+
+    [ServerRpc]
+    private void PromoteServerRpc(NetworkObjectReference reference)
+    {
+        if (!GetActor(out PvPPlayerIdentity identity, out ClanSystem clans) ||
+            !reference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned) return;
+        PvPPlayerIdentity promoted = target.GetComponent<PvPPlayerIdentity>();
+        if (promoted == null) return;
+        clans.Promote(identity.PlayerId, promoted.PlayerId, out string error);
         if (!string.IsNullOrEmpty(error)) Debug.Log("SURVIVAK clan: " + error);
     }
 
