@@ -64,8 +64,16 @@ public class NetworkPlayerPersistence : NetworkBehaviour
     [ServerRpc]
     private void ClaimProfileServerRpc(string requestedId)
     {
-        if (!Guid.TryParseExact(requestedId, "N", out Guid parsed)) return;
-        string normalized = parsed.ToString("N");
+        PvPNetworkSession session = FindFirstObjectByType<PvPNetworkSession>();
+        string accountId = session != null ? session.GetAccountId(OwnerClientId) : string.Empty;
+        string normalized;
+        if (!string.IsNullOrWhiteSpace(accountId)) normalized = accountId;
+        else
+        {
+            if (session != null && session.RequiresAccountToken) return;
+            if (!Guid.TryParseExact(requestedId, "N", out Guid parsed)) return;
+            normalized = parsed.ToString("N");
+        }
         foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
         {
             if (client.PlayerObject == null || client.PlayerObject == NetworkObject) continue;
@@ -82,7 +90,7 @@ public class NetworkPlayerPersistence : NetworkBehaviour
     private string GetProfilePath()
     {
         string id = profileId.Value.ToString();
-        if (!Guid.TryParseExact(id, "N", out _)) return null;
+        if (string.IsNullOrWhiteSpace(id) || id.Length > 64 || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null;
         return Path.Combine(ProfileDirectory, id + ".json");
     }
 
