@@ -25,15 +25,16 @@ func _ready() -> void:
 func _terrain_height(x: float, z: float) -> float:
     var distance := Vector2(x, z).length()
     var island_falloff := clampf(1.0 - distance / 101.0, 0.0, 1.0)
-    var broad_hills := sin(x * 0.035) * 1.7 + cos(z * 0.041) * 1.5
-    var ridges := sin((x + z) * 0.075) * 0.65 + cos((x - z) * 0.061) * 0.55
-    return maxf(-0.15, island_falloff * (2.0 + broad_hills + ridges + 4.5 * exp(-distance * distance / 1900.0)))
+    var broad_hills := sin(x * 0.035) * 2.8 + cos(z * 0.041) * 2.4
+    var ridges := sin((x + z) * 0.075) * 1.0 + cos((x - z) * 0.061) * 0.85
+    var fine_detail := sin(x * 0.19 + cos(z * 0.12)) * 0.22 + cos(z * 0.17 - sin(x * 0.10)) * 0.18
+    return maxf(-0.15, island_falloff * (2.0 + broad_hills + ridges + fine_detail + 5.2 * exp(-distance * distance / 1900.0)))
 
 func _create_terrain() -> void:
     # Полноценная треугольная 3D-поверхность острова с физической коллизией.
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var cells := 72
+    var cells := 96
     var extent := 102.0
     var step := extent * 2.0 / float(cells)
     for z_index in cells:
@@ -60,8 +61,43 @@ func _create_terrain() -> void:
             surface.add_vertex(b)
     surface.generate_normals()
     var terrain_mesh := surface.commit()
-    var terrain_material := _material(Color(0.20, 0.34, 0.16))
-    terrain_material.roughness = 1.0
+    var terrain_shader := Shader.new()
+    terrain_shader.code = """
+shader_type spatial;
+render_mode world_vertex_coords, diffuse_burley, specular_schlick_ggx;
+varying vec3 terrain_position;
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+float noise2(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+    terrain_position = VERTEX.xz;
+}
+void fragment() {
+    float detail = noise2(terrain_position * 0.22);
+    float broad = noise2(terrain_position * 0.055);
+    float slope = 1.0 - clamp(NORMAL.y, 0.0, 1.0);
+    vec3 grass_a = vec3(0.105, 0.235, 0.075);
+    vec3 grass_b = vec3(0.22, 0.32, 0.105);
+    vec3 rock = vec3(0.27, 0.285, 0.265);
+    vec3 sand = vec3(0.48, 0.39, 0.245);
+    vec3 ground = mix(grass_a, grass_b, smoothstep(0.25, 0.78, detail + broad * 0.25));
+    ground = mix(ground, rock, smoothstep(0.22, 0.72, slope));
+    ground = mix(sand, ground, smoothstep(0.15, 1.35, terrain_position.y));
+    ALBEDO = ground * mix(0.86, 1.12, detail);
+    ROUGHNESS = 0.96;
+}
+"""
+    var terrain_material := ShaderMaterial.new()
+    terrain_material.shader = terrain_shader
     terrain_mesh.surface_set_material(0, terrain_material)
     var terrain_body := StaticBody3D.new()
     terrain_body.name = "IslandTerrainCollision"
