@@ -100,7 +100,7 @@ public class PlayerInteractor : MonoBehaviour
         if (taming != null && itemInventory != null)
         {
             if (taming.IsTamed && taming.TryMount(transform)) mountedDragon = taming.GetComponent<FlyingDragonMount>();
-            else taming.Feed(itemInventory);
+            else taming.Feed(itemInventory, transform);
             return;
         }
 
