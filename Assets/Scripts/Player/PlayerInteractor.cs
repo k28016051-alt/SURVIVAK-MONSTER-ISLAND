@@ -169,6 +169,13 @@ public class PlayerInteractor : MonoBehaviour
             return;
         }
 
+        UnderwaterCreatureController underwaterCreature = hit.collider.GetComponentInParent<UnderwaterCreatureController>();
+        if (underwaterCreature != null)
+        {
+            underwaterCreature.TakeDamage(attackDamage);
+            return;
+        }
+
         CreatureAI creature = hit.collider.GetComponentInParent<CreatureAI>();
         if (creature != null) { creature.TakeDamage(attackDamage); return; }
 
