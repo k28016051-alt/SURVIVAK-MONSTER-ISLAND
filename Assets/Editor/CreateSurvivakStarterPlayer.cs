@@ -56,7 +56,7 @@ public static class CreateSurvivakStarterPlayer
 
         player.AddComponent<PvPPlayerIdentity>();
         player.AddComponent<AntiCheatMonitor>();
-        player.AddComponent<ClanSystem>();
+        // Кланы хранятся единым серверным компонентом на NetworkManager.
         player.AddComponent<PvPPlayerStats>();
         player.AddComponent<PvPKillFeed>();
         player.AddComponent<ThirdPersonPlayer>();
@@ -251,6 +251,14 @@ public static class CreateSurvivakStarterPlayer
             scenePlayer.AddComponent<NetworkGameplayCommands>();
         if (scenePlayer.GetComponent<NetworkCreatureCommands>() == null)
             scenePlayer.AddComponent<NetworkCreatureCommands>();
+        if (scenePlayer.GetComponent<NetworkBuildingCommands>() == null)
+            scenePlayer.AddComponent<NetworkBuildingCommands>();
+        if (scenePlayer.GetComponent<NetworkDinosaurTamingCommands>() == null)
+            scenePlayer.AddComponent<NetworkDinosaurTamingCommands>();
+        if (scenePlayer.GetComponent<NetworkClanCommands>() == null)
+            scenePlayer.AddComponent<NetworkClanCommands>();
+        ClanSystem localClanSystem = scenePlayer.GetComponent<ClanSystem>();
+        if (localClanSystem != null) Object.DestroyImmediate(localClanSystem);
         if (scenePlayer.GetComponent<NetworkBuildCommand>() == null)
             scenePlayer.AddComponent<NetworkBuildCommand>();
         if (scenePlayer.GetComponent<NetworkWeaponAuthority>() == null)
@@ -362,6 +370,8 @@ public static class CreateSurvivakStarterPlayer
         NetworkManager manager = Object.FindFirstObjectByType<NetworkManager>();
         if (manager != null)
         {
+            if (manager.GetComponent<ClanSystem>() == null)
+                manager.gameObject.AddComponent<ClanSystem>();
             manager.NetworkConfig.PlayerPrefab = prefab;
             NetworkPrefabRegistry registry = manager.GetComponent<NetworkPrefabRegistry>();
             if (registry == null) registry = manager.gameObject.AddComponent<NetworkPrefabRegistry>();
