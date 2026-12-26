@@ -20,7 +20,7 @@ public class PvPNetworkSession : MonoBehaviour
     [SerializeField] private bool requirePlayerPrefab = true;
     [SerializeField] private bool autoStartDedicatedServer;
     [Header("Account authentication")]
-    [SerializeField] private bool requireAccountToken;
+    [SerializeField] private bool requireAccountToken = true;
     [SerializeField] private string tokenSigningSecret = "";
     private string pendingAuthToken = "";
     private readonly Dictionary<ulong, AuthClaims> approvedAccounts = new Dictionary<ulong, AuthClaims>();
