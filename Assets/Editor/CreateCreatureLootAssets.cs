@@ -22,7 +22,7 @@ public static class CreateCreatureLootAssets
         InventoryItemData bone = CreateItem("CreatureBone", "Кости", "Кости крупных существ.", 100);
         InventoryItemData scale = CreateItem("DragonScale", "Чешуя дракона", "Редкая прочная чешуя дракона.", 50);
         InventoryItemData core = CreateItem("TitanCore", "Ядро Титана", "Редкий трофей с Титана Ноль.", 5);
-        InventoryItemData scrap = CreateItem("BossScrap", "Древний сплав", "Ценный сплав с опасных существ.", 50);
+        InventoryItemData scrap = CreateItem("BossScrap", "Древний сплав", "Ценный сплав с опасных существ.", 50);\n        InventoryItemData fang = CreateItem("PredatorFang", "Клык древнего хищника", "Редкий трофей с сильных хищников.", 10);\n        InventoryItemData heart = CreateItem("DragonHeart", "Сердце дракона", "Очень редкий трофей с дракона.", 5);\n        InventoryItemData titanFragment = CreateItem("TitanFragment", "Фрагмент Титана", "Гарантированный уникальный трофей Титана Ноль.", 10);\n        InventoryItemData relic = CreateItem("AncientRelic", "Древняя реликвия", "Чрезвычайно редкая награда за победу над Титаном Ноль.", 1);
 
         CreatureLootTable herbivore = CreateLoot("Loot_Herbivore", new[]
         {
@@ -30,17 +30,17 @@ public static class CreateCreatureLootAssets
         });
         CreatureLootTable predator = CreateLoot("Loot_Predator", new[]
         {
-            Entry(meat, 1f, 3, 7), Entry(hide, .9f, 2, 4), Entry(bone, .7f, 1, 3), Entry(scrap, .08f, 1, 1)
+            Entry(meat, 1f, 3, 7), Entry(hide, .9f, 2, 4), Entry(bone, .7f, 1, 3), Entry(scrap, .08f, 1, 1), Entry(fang, .2f, 1, 1)
         });
         CreatureLootTable dragon = CreateLoot("Loot_Dragon", new[]
         {
             Entry(meat, 1f, 4, 8), Entry(hide, 1f, 3, 6), Entry(bone, .8f, 2, 4),
-            Entry(scale, .75f, 1, 3), Entry(scrap, .25f, 1, 2)
+            Entry(scale, .75f, 1, 3), Entry(scrap, .25f, 1, 2), Entry(heart, .18f, 1, 1)
         });
         CreatureLootTable titan = CreateLoot("Loot_TitanZero", new[]
         {
             Entry(meat, 1f, 8, 15), Entry(hide, 1f, 6, 12), Entry(bone, 1f, 5, 10),
-            Entry(scale, .9f, 3, 7), Entry(scrap, .8f, 3, 8), Entry(core, .35f, 1, 1)
+            Entry(scale, .9f, 3, 7), Entry(scrap, .8f, 3, 8), Entry(core, .35f, 1, 1),\n            Entry(titanFragment, 1f, 1, 2), Entry(relic, .12f, 1, 1)
         });
 
         CreateProfile("Profile_Herbivore", "Травоядный", CreatureAI.CreatureRole.Passive, 180f, 2.4f, herbivore);
