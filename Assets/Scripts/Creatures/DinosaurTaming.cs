@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 
 public class DinosaurTaming : MonoBehaviour
 {
@@ -28,6 +29,8 @@ public class DinosaurTaming : MonoBehaviour
 
     public bool Feed(ItemInventory inventory, Transform player)
     {
+        NetworkManager network = NetworkManager.Singleton;
+        if (network != null && network.IsListening && !network.IsServer) return false;
         if(tamed || inventory==null || preferredFood==null || !inventory.RemoveItem(preferredFood,1))return false;
         foodGiven++;
         if(foodGiven>=foodRequired)
@@ -43,6 +46,14 @@ public class DinosaurTaming : MonoBehaviour
             Debug.Log("SURVIVAK: существо приручено — "+name);
         }
         return true;
+    }
+
+    /// <summary>Вызывается только сервером после проверки дистанции и инвентаря.</summary>
+    public bool ServerFeed(ItemInventory inventory, Transform player)
+    {
+        NetworkManager network = NetworkManager.Singleton;
+        if (network != null && network.IsListening && !network.IsServer) return false;
+        return Feed(inventory, player);
     }
 
     public void SetTamedForLoad()
