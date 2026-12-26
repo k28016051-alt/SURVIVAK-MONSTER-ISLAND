@@ -1,7 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://Scripts/server.gd" id="1_server"]
 [ext_resource type="Script" path="res://Scripts/world_authority.gd" id="2_world"]
+[ext_resource type="Script" path="res://Scripts/island_generator.gd" id="3_island"]
+[ext_resource type="Script" path="res://Scripts/world_pickup.gd" id="4_pickup"]
 
 [sub_resource type="Environment" id="Environment_island"]
 background_mode = 1
@@ -24,6 +26,7 @@ roughness = 1.0
 script = ExtResource("1_server")
 
 [node name="World" type="Node3D" parent="."]
+script = ExtResource("3_island")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="World"]
 environment = SubResource("Environment_island")
@@ -48,3 +51,33 @@ shape = SubResource("GroundCollision")
 
 [node name="WorldAuthority" type="Node" parent="."]
 script = ExtResource("2_world")
+
+[node name="PickupWoodA" type="Area3D" parent="World"]
+position = Vector3(3, 0.6, 2)
+script = ExtResource("4_pickup")
+resource_id = "wood"
+amount = 15
+
+[node name="PickupStoneA" type="Area3D" parent="World"]
+position = Vector3(-4, 0.6, 3)
+script = ExtResource("4_pickup")
+resource_id = "stone"
+amount = 10
+
+[node name="PickupWoodB" type="Area3D" parent="World"]
+position = Vector3(7, 0.6, -5)
+script = ExtResource("4_pickup")
+resource_id = "wood"
+amount = 20
+
+[node name="PickupMeatA" type="Area3D" parent="World"]
+position = Vector3(-7, 0.6, -4)
+script = ExtResource("4_pickup")
+resource_id = "meat"
+amount = 3
+
+[node name="PickupWaterA" type="Area3D" parent="World"]
+position = Vector3(5, 0.6, 8)
+script = ExtResource("4_pickup")
+resource_id = "water"
+amount = 3
