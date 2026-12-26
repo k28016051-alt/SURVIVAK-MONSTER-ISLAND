@@ -163,7 +163,8 @@ async Task SaveUsersAsync()
     File.Move(temp, usersPath, true);
 }
 
-record AuthRequest(string UserName, string Password, string? DisplayName);\nrecord VerifyRequest(string Token);
+record AuthRequest(string UserName, string Password, string? DisplayName);
+record VerifyRequest(string Token);
 sealed class UserRecord
 {
     public string AccountId { get; set; } = "";
