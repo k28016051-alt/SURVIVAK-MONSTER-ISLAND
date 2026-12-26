@@ -80,6 +80,12 @@ public class UnderwaterCreatureTaming : NetworkBehaviour
         }
     }
 
+    private void Update()
+    {
+        if (IsSpawned && !IsServer && isTamed && owner == null)
+            ResolveNetworkOwner();
+    }
+
     private void Awake()
     {
         if (creatureController == null)
