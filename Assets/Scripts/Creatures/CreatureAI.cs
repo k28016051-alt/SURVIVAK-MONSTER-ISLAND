@@ -122,7 +122,7 @@ public class CreatureAI : MonoBehaviour
     private void UpdateCompanion()
     {
         if(companionOwner==null)return;
-        if(companionCommand==PetCompanionController.Command.Stay)return;
+        if(companionCommand==PetCompanionController.Command.Stay || companionCommand==PetCompanionController.Command.Gather)return;
         if(companionCommand==PetCompanionController.Command.Follow)
         {
             if(Vector3.Distance(transform.position,companionOwner.position)>2.8f)MoveTowards(companionOwner.position);
