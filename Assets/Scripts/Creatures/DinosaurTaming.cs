@@ -74,7 +74,11 @@ public class DinosaurTaming : NetworkBehaviour
         {
             tamed=true;
             if(breeding!=null)breeding.SetTamed(true);
-            if(companion!=null)companion.SetTamed(true);
+            if(companion!=null)
+            {
+                companion.SetTamed(true);
+                if (player != null) companion.Claim(player);
+            }
             if(creatureAI!=null)creatureAI.enabled=false;
             PetSaveIdentity saveIdentity = GetComponent<PetSaveIdentity>();
             if (saveIdentity == null) saveIdentity = gameObject.AddComponent<PetSaveIdentity>();
