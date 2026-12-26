@@ -1,0 +1,27 @@
+extends Node
+## Автонастройка производительности для Android, особенно устройств начального и среднего уровня.
+
+@export var mobile_target_fps := 45
+@export var mobile_tree_count := 38
+@export var mobile_rock_count := 24
+@export var mobile_hill_count := 12
+
+func _ready() -> void:
+    if not OS.has_feature("mobile"):
+        return
+    Engine.max_fps = mobile_target_fps
+    var world := get_parent()
+    if world != null:
+        if world.get("tree_count") != null:
+            world.set("tree_count", mobile_tree_count)
+        if world.get("rock_count") != null:
+            world.set("rock_count", mobile_rock_count)
+        if world.get("hill_count") != null:
+            world.set("hill_count", mobile_hill_count)
+        var sun := world.get_node_or_null("Sun") as DirectionalLight3D
+        if sun != null:
+            sun.shadow_enabled = false
+        var world_environment := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
+        if world_environment != null and world_environment.environment != null:
+            world_environment.environment.volumetric_fog_enabled = false
+    print("SURVIVAK mobile profile: %d FPS cap, reduced foliage and shadows disabled" % mobile_target_fps)
