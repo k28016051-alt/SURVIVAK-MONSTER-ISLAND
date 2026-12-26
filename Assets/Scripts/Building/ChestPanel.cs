@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 using UnityEngine.UI;
 
 public class ChestPanel : MonoBehaviour
@@ -54,14 +55,34 @@ public class ChestPanel : MonoBehaviour
 
     private void Deposit(ResourceNode.ResourceType type, int amount)
     {
-        if (chest == null || playerInventory == null) return;
+        if (chest == null) return;
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            NetworkObject chestObject = chest.GetComponent<NetworkObject>();
+            NetworkObject playerObject = NetworkManager.Singleton.LocalClient != null
+                ? NetworkManager.Singleton.LocalClient.PlayerObject : null;
+            NetworkBuildingCommands commands = playerObject != null ? playerObject.GetComponent<NetworkBuildingCommands>() : null;
+            if (chestObject != null && commands != null) commands.RequestChestTransfer(chestObject, (int)type, Mathf.Clamp(amount, 1, 10000), true);
+            return;
+        }
+        if (playerInventory == null) return;
         chest.Deposit(playerInventory, type, amount);
         Refresh();
     }
 
     private void Withdraw(ResourceNode.ResourceType type, int amount)
     {
-        if (chest == null || playerInventory == null) return;
+        if (chest == null) return;
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            NetworkObject chestObject = chest.GetComponent<NetworkObject>();
+            NetworkObject playerObject = NetworkManager.Singleton.LocalClient != null
+                ? NetworkManager.Singleton.LocalClient.PlayerObject : null;
+            NetworkBuildingCommands commands = playerObject != null ? playerObject.GetComponent<NetworkBuildingCommands>() : null;
+            if (chestObject != null && commands != null) commands.RequestChestTransfer(chestObject, (int)type, Mathf.Clamp(amount, 1, 10000), false);
+            return;
+        }
+        if (playerInventory == null) return;
         chest.Withdraw(playerInventory, type, amount);
         Refresh();
     }
