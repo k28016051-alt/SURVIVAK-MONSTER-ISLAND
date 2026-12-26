@@ -62,6 +62,8 @@ public class UnderwaterCreatureTaming : MonoBehaviour
             owner = player;
             if (creatureController != null)
                 creatureController.SetTamed(owner);
+            PetSaveIdentity saveIdentity = GetComponent<PetSaveIdentity>();
+            if (saveIdentity != null) saveIdentity.BindOwner(player);
             Debug.Log("SURVIVAK: подводное существо приручено — " + name);
         }
         return true;
