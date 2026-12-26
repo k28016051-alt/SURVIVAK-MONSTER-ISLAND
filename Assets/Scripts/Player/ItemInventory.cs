@@ -20,6 +20,17 @@ public class ItemInventory : MonoBehaviour
         while (slots.Count > slotCount) slots.RemoveAt(slots.Count - 1);
     }
 
+
+    /// <summary>Применяет подтверждённый сервером слот на клиенте.</summary>
+    public void SetSlotFromNetwork(int index, InventoryItemData item, int amount)
+    {
+        if (index < 0 || index >= slots.Count) return;
+        Slot slot = slots[index];
+        slot.item = item;
+        slot.amount = item != null ? Mathf.Clamp(amount, 0, item.MaxStack) : 0;
+        OnInventoryChanged?.Invoke();
+    }
+
     // Возвращает количество, которое не поместилось.
     public int AddItem(InventoryItemData item, int amount)
     {
