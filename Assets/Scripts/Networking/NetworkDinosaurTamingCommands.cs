@@ -30,14 +30,14 @@ public class NetworkDinosaurTamingCommands : NetworkBehaviour
 
         ItemInventory inventory = GetComponent<ItemInventory>();
         if (inventory == null) return;
-        DinosaurTaming dinosaur = target.GetComponent<DinosaurTaming>();
+        DinosaurTaming dinosaur = target.GetComponentInChildren<DinosaurTaming>(true);
         if (dinosaur != null)
         {
             if (dinosaur.ServerFeed(inventory, transform)) nextFeedTime = Time.time + 0.4f;
             return;
         }
 
-        UnderwaterCreatureTaming underwater = target.GetComponent<UnderwaterCreatureTaming>();
+        UnderwaterCreatureTaming underwater = target.GetComponentInChildren<UnderwaterCreatureTaming>(true);
         if (underwater != null && underwater.Feed(inventory, transform))
             nextFeedTime = Time.time + 0.4f;
     }
