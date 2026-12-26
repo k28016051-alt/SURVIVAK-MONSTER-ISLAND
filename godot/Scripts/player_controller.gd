@@ -46,6 +46,7 @@ func _ready() -> void:
             _authority.request_initial_snapshot.rpc_id(1)
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    _update_weapon_visual()
     mobile_controls.jump_pressed.connect(_jump)
     mobile_controls.attack_pressed.connect(_attack_placeholder)
     mobile_controls.interact_pressed.connect(_interact_placeholder)
@@ -149,7 +150,20 @@ func _equip_weapon(weapon_id: String) -> void:
         print("SURVIVAK: этого оружия нет в инвентаре.")
         return
     equipped_weapon = weapon_id
+    _update_weapon_visual()
     print("SURVIVAK: выбрано оружие %s" % weapon_id)
+
+func _update_weapon_visual() -> void:
+    var old := camera.get_node_or_null("HeldWeapon")
+    if old != null:
+        old.queue_free()
+    var prop_script = load("res://Scripts/prop_visuals.gd")
+    var held: Node3D = prop_script.create_weapon(equipped_weapon)
+    held.name = "HeldWeapon"
+    held.position = Vector3(0.48, -0.38, -0.78)
+    held.rotation = Vector3(0.0, deg_to_rad(-8.0), deg_to_rad(-5.0))
+    held.scale = Vector3.ONE * 0.48
+    camera.add_child(held)
 
 func _refresh_inventory() -> void:
     if is_instance_valid(_inventory_label):
