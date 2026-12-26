@@ -23,6 +23,10 @@ public class CreatureAI : MonoBehaviour
     private Vector3 wanderTarget;
     private Transform target;
     private bool dead;
+    private bool isCompanion;
+    private Transform companionOwner;
+    private PetCompanionController.Command companionCommand;
+    private float nextPetAttack;
 
     public bool IsDead=>dead;
     public float Health=>health;
@@ -46,6 +50,7 @@ public class CreatureAI : MonoBehaviour
     private void Update()
     {
         if(dead)return;
+        if(isCompanion){UpdateCompanion();return;}
         if(role==CreatureRole.Passive)return;
         FindTarget();
         if(target!=null)
@@ -100,6 +105,65 @@ public class CreatureAI : MonoBehaviour
         Vector2 random=Random.insideUnitCircle*wanderRadius;
         wanderTarget=transform.position+new Vector3(random.x,0,random.y);
         nextWander=Time.time+Random.Range(3f,7f);
+    }
+
+    public void ConfigureCompanion(Transform owner,PetCompanionController.Command command)
+    {
+        isCompanion=owner!=null;
+        companionOwner=owner;
+        companionCommand=command;
+        target=null;
+    }
+
+    public void SetCompanionCommand(PetCompanionController.Command command){companionCommand=command;target=null;}
+
+    private void UpdateCompanion()
+    {
+        if(companionOwner==null)return;
+        if(companionCommand==PetCompanionController.Command.Stay)return;
+        if(companionCommand==PetCompanionController.Command.Follow)
+        {
+            if(Vector3.Distance(transform.position,companionOwner.position)>2.8f)MoveTowards(companionOwner.position);
+            return;
+        }
+        if(target==null || !target.gameObject.activeInHierarchy || Vector3.Distance(target.position,companionOwner.position)>10f)
+            FindCompanionEnemy();
+        if(target!=null)
+        {
+            float distance=Vector3.Distance(transform.position,target.position);
+            if(distance>attackRange)MoveTowards(target.position);
+            else if(Time.time>=nextPetAttack)
+            {
+                nextPetAttack=Time.time+attackCooldown;
+                CreatureAI enemy=target.GetComponent<CreatureAI>();
+                if(enemy!=null)enemy.TakeDamage(damage);
+            }
+        }
+        else if(Vector3.Distance(transform.position,companionOwner.position)>4f)MoveTowards(companionOwner.position);
+    }
+
+    private void FindCompanionEnemy()
+    {
+        target=null;
+        Collider[] hits=Physics.OverlapSphere(companionOwner.position,8f);
+        float best=float.MaxValue;
+        foreach(Collider hit in hits)
+        {
+            CreatureAI enemy=hit.GetComponentInParent<CreatureAI>();
+            if(enemy==null || enemy==this || enemy.IsDead)continue;
+            DinosaurTaming tame=enemy.GetComponent<DinosaurTaming>();
+            if(tame!=null && tame.IsTamed)continue;
+            float distance=Vector3.Distance(transform.position,enemy.transform.position);
+            if(distance<best){best=distance;target=enemy.transform;}
+        }
+    }
+
+    public void ApplyProgressionBonuses(float healthBonus,float damageBonus,float speedBonus)
+    {
+        maxHealth+=Mathf.Max(0,healthBonus);
+        health=Mathf.Min(maxHealth,health+Mathf.Max(0,healthBonus));
+        damage+=Mathf.Max(0,damageBonus);
+        moveSpeed+=Mathf.Max(0,speedBonus);
     }
 
     public void ApplyGeneticModifiers(CreatureGenetics genes)
