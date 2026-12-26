@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/server.gd" id="1_server"]
 [ext_resource type="Script" path="res://Scripts/world_authority.gd" id="2_world"]
 [ext_resource type="Script" path="res://Scripts/island_generator.gd" id="3_island"]
+[ext_resource type="Script" path="res://Scripts/world_cycle.gd" id="5_cycle"]
 [ext_resource type="Script" path="res://Scripts/world_pickup.gd" id="4_pickup"]
 
 [sub_resource type="Environment" id="Environment_island"]
@@ -27,6 +28,9 @@ script = ExtResource("1_server")
 
 [node name="World" type="Node3D" parent="."]
 script = ExtResource("3_island")
+
+[node name="WorldCycle" type="Node" parent="World"]
+script = ExtResource("5_cycle")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="World"]
 environment = SubResource("Environment_island")
