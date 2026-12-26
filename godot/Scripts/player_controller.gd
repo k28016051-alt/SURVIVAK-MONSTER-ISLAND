@@ -219,8 +219,10 @@ func _interact_placeholder() -> void:
             _authority.request_hatch_godzilla_egg.rpc_id(1)
         elif not closest_id.is_empty():
             _authority.request_dinosaur_feed.rpc_id(1, closest_id)
-        else:
-            print("SURVIVAK: подойди ближе к существу или яйцу.")
+        elif int(inventory.get("meat", 0)) > 0:
+            _authority.request_use_consumable.rpc_id(1, "meat")
+        elif int(inventory.get("water", 0)) > 0:
+            _authority.request_use_consumable.rpc_id(1, "water")
         return
     if int(inventory.get("meat", 0)) > 0:
         inventory["meat"] = int(inventory["meat"]) - 1
