@@ -28,7 +28,7 @@ if (networkObject != null && networkObject.IsSpawned && networkObject.NetworkMan
 private void OnCollisionEnter(Collision collision)
 {
 NetworkObject networkObject = GetComponent<NetworkObject>();
-if (networkObject != null && networkObject.IsSpawned && !networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) return;
+if (networkObject != null && networkObject.IsSpawned && (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
 if(detonated || (owner!=null && collision.transform.root==owner.transform.root))return;
 Vector3 point=collision.contactCount>0?collision.GetContact(0).point:transform.position;
 Detonate(point);
