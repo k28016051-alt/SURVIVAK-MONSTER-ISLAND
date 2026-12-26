@@ -14,6 +14,7 @@ public class NetworkPlayerPersistence : NetworkBehaviour
         public string itemInventoryJson;
         public int wood, stone, fiber, metal, highQualityMetal, scrap;
         public float health, hunger, thirst;
+        public bool hasPosition;
         public Vector3 position;
         public Quaternion rotation;
         public bool hasRespawnPoint;
@@ -107,7 +108,7 @@ public class NetworkPlayerPersistence : NetworkBehaviour
             if (needs != null) needs.SetNeeds(data.hunger, data.thirst);
             global::Health health = GetComponent<global::Health>();
             if (health != null) health.SetHealthForLoad(data.health);
-            if (data.position != Vector3.zero)
+            if (data.hasPosition)
             {
                 CharacterController controller = GetComponent<CharacterController>();
                 if (controller != null) controller.enabled = false;
@@ -142,7 +143,8 @@ public class NetworkPlayerPersistence : NetworkBehaviour
             health = health != null ? health.CurrentHealth : 100f,
             hunger = needs != null ? needs.Hunger : 100f,
             thirst = needs != null ? needs.Thirst : 100f,
-            position = alive ? transform.position : Vector3.zero,
+            hasPosition = alive,
+            position = transform.position,
             rotation = transform.rotation
         };
         if (health != null && health.HasCustomRespawnPoint)
