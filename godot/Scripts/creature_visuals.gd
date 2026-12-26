@@ -49,7 +49,8 @@ static func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color, 
     _add(parent, mesh, pos, size, color, rot)
 
 static func _cone(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
-    var mesh := ConeMesh.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.0
     mesh.radial_segments = 12
     _add(parent, mesh, pos, size, color, rot)
 
