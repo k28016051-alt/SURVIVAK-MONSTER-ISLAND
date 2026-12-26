@@ -119,8 +119,17 @@ public class NetworkPlayerAuthority : NetworkBehaviour
         PvPPlayerIdentity targetIdentity = target.GetComponent<PvPPlayerIdentity>();
         if (targetIdentity != null && (attackerIdentity == null || !attackerIdentity.CanDamage(targetIdentity))) return;
 
+        float validatedDamage = Mathf.Clamp(requestedDamage, 1f, maxAttackDamage);
+        CreatureAI creature = target.GetComponent<CreatureAI>();
+        if (creature != null) { creature.TakeDamage(validatedDamage); return; }
+        CombatStructureHealth structure = target.GetComponent<CombatStructureHealth>();
+        if (structure != null)
+        {
+            structure.TakeDamage(validatedDamage, null);
+            return;
+        }
         Health targetHealth = target.GetComponent<Health>();
-        if (targetHealth != null) targetHealth.TakeDamage(Mathf.Clamp(requestedDamage, 1f, maxAttackDamage), gameObject);
+        if (targetHealth != null) targetHealth.TakeDamage(validatedDamage, gameObject);
         NetworkPlayerAuthority targetAuthority = target.GetComponent<NetworkPlayerAuthority>();
         if (targetAuthority != null && targetHealth != null)
             targetAuthority.Health.Value = Mathf.Clamp(targetHealth.CurrentHealth, 0f, targetAuthority.maxHealth);
