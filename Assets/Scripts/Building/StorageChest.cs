@@ -1,7 +1,9 @@
 using System;
 using UnityEngine;
+using Unity.Netcode;
 
-public class StorageChest : MonoBehaviour
+[RequireComponent(typeof(NetworkObject))]
+public class StorageChest : NetworkBehaviour
 {
     [Header("Вместимость сундука (всего предметов)")]
     [SerializeField] private int capacity = 500;
@@ -11,6 +13,43 @@ public class StorageChest : MonoBehaviour
     private int fiber;
     private int metal;
     private int highQualityMetal;
+    private readonly NetworkVariable<int> netWood = new NetworkVariable<int>(0);
+    private readonly NetworkVariable<int> netStone = new NetworkVariable<int>(0);
+    private readonly NetworkVariable<int> netFiber = new NetworkVariable<int>(0);
+    private readonly NetworkVariable<int> netMetal = new NetworkVariable<int>(0);
+    private readonly NetworkVariable<int> netHighQualityMetal = new NetworkVariable<int>(0);
+
+    public override void OnNetworkSpawn()
+    {
+        netWood.OnValueChanged += OnNetworkContentsChanged;
+        netStone.OnValueChanged += OnNetworkContentsChanged;
+        netFiber.OnValueChanged += OnNetworkContentsChanged;
+        netMetal.OnValueChanged += OnNetworkContentsChanged;
+        netHighQualityMetal.OnValueChanged += OnNetworkContentsChanged;
+        if (IsServer) PublishContents(); else ApplyNetworkContents();
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        netWood.OnValueChanged -= OnNetworkContentsChanged;
+        netStone.OnValueChanged -= OnNetworkContentsChanged;
+        netFiber.OnValueChanged -= OnNetworkContentsChanged;
+        netMetal.OnValueChanged -= OnNetworkContentsChanged;
+        netHighQualityMetal.OnValueChanged -= OnNetworkContentsChanged;
+    }
+
+    private void OnNetworkContentsChanged(int previous, int current) { if (!IsServer) ApplyNetworkContents(); }
+    private void ApplyNetworkContents()
+    {
+        wood = netWood.Value; stone = netStone.Value; fiber = netFiber.Value;
+        metal = netMetal.Value; highQualityMetal = netHighQualityMetal.Value;
+    }
+    private void PublishContents()
+    {
+        if (!IsServer || !IsSpawned) return;
+        netWood.Value = wood; netStone.Value = stone; netFiber.Value = fiber;
+        netMetal.Value = metal; netHighQualityMetal.Value = highQualityMetal;
+    }
 
     [Serializable] private class ChestSaveData { public int wood; public int stone; public int fiber; public int metal; public int highQualityMetal; }
 
@@ -32,6 +71,7 @@ public class StorageChest : MonoBehaviour
 
     public int Deposit(Inventory inventory, ResourceNode.ResourceType type, int requested)
     {
+        if (IsSpawned && !IsServer) return 0;
         if (inventory == null || requested <= 0) return 0;
 
         int free = Capacity - StoredTotal;
@@ -44,6 +84,7 @@ public class StorageChest : MonoBehaviour
 
     public int Withdraw(Inventory inventory, ResourceNode.ResourceType type, int requested)
     {
+        if (IsSpawned && !IsServer) return 0;
         if (inventory == null || requested <= 0) return 0;
 
         int amount = Mathf.Min(requested, GetAmount(type));
@@ -86,5 +127,6 @@ public class StorageChest : MonoBehaviour
             case ResourceNode.ResourceType.Metal: metal += amount; break;
             case ResourceNode.ResourceType.HighQualityMetal: highQualityMetal += amount; break;
         }
+        PublishContents();
     }
 }
