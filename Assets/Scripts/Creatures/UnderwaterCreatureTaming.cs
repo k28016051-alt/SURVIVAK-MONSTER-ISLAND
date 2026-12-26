@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 
 /// <summary>Приручение водных существ кормлением рядом с ними под водой.</summary>
 [DisallowMultipleComponent]
@@ -31,6 +32,8 @@ public class UnderwaterCreatureTaming : MonoBehaviour
     /// <summary>Съедает одну единицу заданной еды и увеличивает прогресс приручения.</summary>
     public bool Feed(ItemInventory inventory, Transform player)
     {
+        NetworkManager network = NetworkManager.Singleton;
+        if (network != null && network.IsListening && !network.IsServer) return false;
         if (isTamed || inventory == null || player == null || preferredFood == null)
             return false;
 
