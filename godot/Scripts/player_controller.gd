@@ -35,6 +35,10 @@ func _ready() -> void:
             _authority.survival_snapshot_received.connect(_on_survival_snapshot)
         if _authority.has_signal("structure_snapshot_received"):
             _authority.structure_snapshot_received.connect(_on_structure_snapshot)
+        if _authority.has_signal("structure_removed_received"):
+            _authority.structure_removed_received.connect(_on_structure_removed)
+        for structure_id in _authority.structures.keys():
+            _on_structure_snapshot(str(structure_id), _authority.structures[structure_id])
         if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
             _authority.request_initial_snapshot.rpc_id(1)
     if not OS.has_feature("mobile"):
@@ -207,28 +211,63 @@ func _on_survival_snapshot(stats: Dictionary) -> void:
         _survival_hud.set_stats(float(stats.get("health", 100.0)), float(stats.get("hunger", 100.0)), float(stats.get("thirst", 100.0)))
 
 func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
-    if _remote_avatars.has("structure_" + structure_id):
-        return
-    var visual := StaticBody3D.new()
-    visual.name = "Structure_" + structure_id.validate_filename()
+    var key := "structure_" + structure_id
+    var existing: Node3D = _remote_avatars.get(key)
+    if is_instance_valid(existing):
+        existing.queue_free()
+    var kind := str(state.get("kind", ""))
+    var visual := Node3D.new()
+    visual.name = "WorldEntity_" + structure_id.validate_filename()
     var mesh := MeshInstance3D.new()
-    var box := BoxMesh.new()
-    box.size = Vector3(3.0, 1.0, 3.0) if str(state.get("kind", "")) == "foundation" else Vector3(2.0, 2.5, 0.35)
-    mesh.mesh = box
     var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.40, 0.27, 0.15)
+    var mesh_resource: Mesh
+    if kind == "godzilla":
+        var body := CapsuleMesh.new()
+        body.radius = 2.8
+        body.height = 9.0
+        mesh_resource = body
+        material.albedo_color = Color(0.10, 0.22, 0.18)
+        mesh.position.y = 4.5
+    elif kind == "bear":
+        var body := CapsuleMesh.new()
+        body.radius = 0.85
+        body.height = 2.2
+        mesh_resource = body
+        material.albedo_color = Color(0.30, 0.19, 0.12)
+        mesh.position.y = 1.1
+    elif kind == "dinosaur":
+        var body := CapsuleMesh.new()
+        body.radius = 0.7
+        body.height = 2.6
+        mesh_resource = body
+        material.albedo_color = Color(0.22, 0.48, 0.20)
+        mesh.position.y = 1.3
+    elif kind == "godzilla_egg":
+        var egg := SphereMesh.new()
+        egg.radius = 1.1
+        egg.height = 2.4
+        mesh_resource = egg
+        material.albedo_color = Color(0.18, 0.34, 0.28)
+        mesh.position.y = 1.1
+    else:
+        var box := BoxMesh.new()
+        box.size = Vector3(3.0, 1.0, 3.0) if kind == "foundation" else Vector3(2.0, 2.5, 0.35)
+        mesh_resource = box
+        material.albedo_color = Color(0.40, 0.27, 0.15)
+    mesh.mesh = mesh_resource
     mesh.material_override = material
     visual.add_child(mesh)
-    var collision := CollisionShape3D.new()
-    var shape := BoxShape3D.new()
-    shape.size = box.size
-    collision.shape = shape
-    visual.add_child(collision)
-    var root := get_tree().current_scene
-    var world := root.get_node_or_null("World")
+    var world := get_tree().current_scene.get_node_or_null("World")
     if world != null:
         world.add_child(visual)
         var pos = state.get("position", [0.0, 0.0, 0.0])
         if pos is Array and pos.size() >= 3:
             visual.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
-        _remote_avatars["structure_" + structure_id] = visual
+        _remote_avatars[key] = visual
+
+func _on_structure_removed(structure_id: String) -> void:
+    var key := "structure_" + structure_id
+    var visual: Node3D = _remote_avatars.get(key)
+    if is_instance_valid(visual):
+        visual.queue_free()
+    _remote_avatars.erase(key)
