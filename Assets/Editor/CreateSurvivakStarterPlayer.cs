@@ -257,6 +257,8 @@ public static class CreateSurvivakStarterPlayer
             scenePlayer.AddComponent<NetworkDinosaurTamingCommands>();
         if (scenePlayer.GetComponent<NetworkClanCommands>() == null)
             scenePlayer.AddComponent<NetworkClanCommands>();
+        if (scenePlayer.GetComponent<NetworkClanPanel>() == null)
+            scenePlayer.AddComponent<NetworkClanPanel>();
         ClanSystem localClanSystem = scenePlayer.GetComponent<ClanSystem>();
         if (localClanSystem != null) Object.DestroyImmediate(localClanSystem);
         if (scenePlayer.GetComponent<NetworkBuildCommand>() == null)
