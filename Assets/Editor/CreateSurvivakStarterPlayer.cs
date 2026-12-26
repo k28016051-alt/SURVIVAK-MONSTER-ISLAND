@@ -45,6 +45,7 @@ public static class CreateSurvivakStarterPlayer
         Collider visualCollider = visual.GetComponent<Collider>();
         if (visualCollider != null) Object.DestroyImmediate(visualCollider);
 
+        player.AddComponent<PvPPlayerIdentity>();
         player.AddComponent<ThirdPersonPlayer>();
         player.AddComponent<Inventory>();
         player.AddComponent<ItemInventory>();
