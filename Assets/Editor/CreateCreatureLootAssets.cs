@@ -26,7 +26,7 @@ public static class CreateCreatureLootAssets
         InventoryItemData fang = CreateItem("PredatorFang", "Клык древнего хищника", "Редкий трофей с сильных хищников.", 10);
         InventoryItemData heart = CreateItem("DragonHeart", "Сердце дракона", "Очень редкий трофей с дракона.", 5);
         InventoryItemData titanFragment = CreateItem("TitanFragment", "Фрагмент Титана", "Гарантированный уникальный трофей Титана Ноль.", 10);
-        InventoryItemData relic = CreateItem("AncientRelic", "Древняя реликвия", "Чрезвычайно редкая награда за победу над Титаном Ноль.", 1);
+        InventoryItemData relic = CreateItem("AncientRelic", "Древняя реликвия", "Чрезвычайно редкая награда за победу над Титаном Ноль.", 1);\n        InventoryItemData scubaTank = CreateItem("ScubaTank", "Акваланг", "Баллон с дополнительным запасом кислорода для погружений.", 1);\n        SerializedObject scubaData = new SerializedObject(scubaTank);\n        scubaData.FindProperty("scubaTank").boolValue = true;\n        scubaData.ApplyModifiedPropertiesWithoutUndo();\n        EditorUtility.SetDirty(scubaTank);
 
         CreatureLootTable herbivore = CreateLoot("Loot_Herbivore", new[]
         {
@@ -55,7 +55,7 @@ public static class CreateCreatureLootAssets
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("SURVIVAK: созданы предметы лута, 4 таблицы и 4 шаблона профилей. Назначь профиль соответствующему prefab через CreatureAI.");
+        Debug.Log("SURVIVAK: созданы предметы лута, акваланг, 4 таблицы и 4 шаблона профилей. Назначь профиль соответствующему prefab через CreatureAI.");
     }
 
     private static CreatureLootTable.LootEntry Entry(InventoryItemData item, float chance, int min, int max)
