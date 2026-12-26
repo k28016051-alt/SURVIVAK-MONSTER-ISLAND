@@ -102,8 +102,7 @@ public class WeaponCombatController : MonoBehaviour
         if (equippedItem == null || reloading || Time.time < nextUseTime ||
             currentDurability <= 0f || aimCamera == null) return;
 
-        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
-        if (networkObject != null && networkObject.IsSpawned &&
+        if (networked &&
             (equippedItem.ItemType == CombatItemType.RPG || equippedItem.ItemType == CombatItemType.C4))
         {
             NetworkWeaponAuthority networkWeapon = GetComponent<NetworkWeaponAuthority>();
@@ -117,14 +116,17 @@ public class WeaponCombatController : MonoBehaviour
             return;
         }
 
-        // Проверяем обязательные префабы до запуска перезарядки действия.
-        if (equippedItem.ItemType == CombatItemType.C4 && c4ChargePrefab == null)
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        bool networked = networkObject != null && networkObject.IsSpawned;
+
+        // Проверяем локальные префабы только для одиночного режима.
+        if (!networked && equippedItem.ItemType == CombatItemType.C4 && c4ChargePrefab == null)
         {
             Debug.LogWarning("SURVIVAK: назначь C4 Charge Prefab в WeaponCombatController.");
             return;
         }
 
-        if (equippedItem.ItemType == CombatItemType.RPG &&
+        if (!networked && equippedItem.ItemType == CombatItemType.RPG &&
             (!equippedItem.UsesAmmo || rocketPrefab == null))
         {
             Debug.LogWarning("SURVIVAK: для RPG нужен Rocket Prefab и тип боеприпаса Rocket.");
