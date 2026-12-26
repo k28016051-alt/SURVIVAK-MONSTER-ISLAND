@@ -42,6 +42,19 @@ public class PlayerInteractor : MonoBehaviour
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance)) return;
 
+        UnderwaterBaitPickup baitPickup = hit.collider.GetComponentInParent<UnderwaterBaitPickup>();
+        if (baitPickup != null)
+        {
+            ItemInventory baitInventory = GetComponent<ItemInventory>();
+            if (baitInventory == null)
+            {
+                Debug.LogWarning("Добавь ItemInventory на игрока для сбора подводной приманки.");
+                return;
+            }
+            baitPickup.TryCollect(baitInventory);
+            return;
+        }
+
         UnderwaterCreatureTaming underwaterCreature = hit.collider.GetComponentInParent<UnderwaterCreatureTaming>();
         if (underwaterCreature != null)
         {
