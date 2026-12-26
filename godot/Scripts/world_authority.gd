@@ -144,6 +144,7 @@ func _tick_creatures() -> void:
             direction.y = 0.0
             if direction.length() > 0.1:
                 position += direction.normalized() * speed * 0.4
+                entry["rotation_y"] = atan2(-direction.x, -direction.z)
         if not tamed and target_distance < (5.0 if kind == "godzilla" else 2.2):
             var now := Time.get_ticks_msec() / 1000.0
             var last_attack := float(entry.get("last_attack", 0.0))
