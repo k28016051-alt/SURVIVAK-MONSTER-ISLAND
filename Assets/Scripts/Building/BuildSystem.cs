@@ -169,6 +169,9 @@ public class BuildSystem : MonoBehaviour
         BuildableStructure upgradedMarker = upgraded.GetComponent<BuildableStructure>();
         if (upgradedMarker == null) upgradedMarker = upgraded.AddComponent<BuildableStructure>();
         upgradedMarker.SetData(structure.Type, nextTier);
+        BuildingSaveIdentity upgradedIdentity = upgraded.GetComponent<BuildingSaveIdentity>();
+        if (upgradedIdentity == null) upgradedIdentity = upgraded.AddComponent<BuildingSaveIdentity>();
+        upgradedIdentity.Configure(nextPrefab.name, Guid.NewGuid().ToString("N"));
         Destroy(structure.gameObject);
     }
 
