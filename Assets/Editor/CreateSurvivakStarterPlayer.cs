@@ -6,6 +6,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityEditor.Events;
 using UnityEngine.SceneManagement;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
 
 /// <summary>Добавляет базового игрока, камеру и мобильные системы в открытую сцену.</summary>
 public static class CreateSurvivakStarterPlayer
@@ -22,6 +24,7 @@ public static class CreateSurvivakStarterPlayer
 
         EnsureGround();
         EnsureEventSystem();
+        EnsureNetworkManager();
         Camera camera = EnsureCamera();
 
         Vector3 spawn = FindSpawnPosition();
@@ -199,6 +202,21 @@ public static class CreateSurvivakStarterPlayer
         text.color = Color.white;
         text.text = caption;
         text.raycastTarget = false;
+    }
+
+
+    private static void EnsureNetworkManager()
+    {
+        NetworkManager manager = Object.FindFirstObjectByType<NetworkManager>();
+        if (manager != null) return;
+
+        GameObject networkObject = new GameObject("SURVIVAK_NetworkManager");
+        Undo.RegisterCreatedObjectUndo(networkObject, "Create SURVIVAK Network Manager");
+        manager = networkObject.AddComponent<NetworkManager>();
+        UnityTransport transport = networkObject.AddComponent<UnityTransport>();
+        manager.NetworkConfig.NetworkTransport = transport;
+        networkObject.AddComponent<PvPNetworkSession>();
+        Debug.Log("SURVIVAK: добавлены NetworkManager, UnityTransport и PvPNetworkSession. Назначь Player Prefab с NetworkObject в NetworkManager перед запуском сети.");
     }
 
     private static void EnsureGround()
