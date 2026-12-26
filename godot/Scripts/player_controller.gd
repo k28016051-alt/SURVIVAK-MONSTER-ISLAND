@@ -144,6 +144,12 @@ func _create_weapon_hud() -> void:
         button.add_theme_font_size_override("font_size", 12)
         button.pressed.connect(_equip_weapon.bind(weapons[i]))
         row.add_child(button)
+    var armor_button := Button.new()
+    armor_button.text = "Броня"
+    armor_button.position = Vector2(18, 142)
+    armor_button.custom_minimum_size = Vector2(84, 40)
+    armor_button.pressed.connect(_equip_armor.bind("metal"))
+    layer.add_child(armor_button)
 
 func _equip_weapon(weapon_id: String) -> void:
     if int(inventory.get(weapon_id, 0)) < 1:
@@ -152,6 +158,23 @@ func _equip_weapon(weapon_id: String) -> void:
     equipped_weapon = weapon_id
     _update_weapon_visual()
     print("SURVIVAK: выбрано оружие %s" % weapon_id)
+
+func _equip_armor(kind: String) -> void:
+    var item_id := "metal_armor" if kind == "metal" else "wood_armor"
+    if int(inventory.get(item_id, 0)) < 1:
+        print("SURVIVAK: такой брони нет в инвентаре.")
+        return
+    var model := get_node_or_null("PlayerModel")
+    if model == null:
+        return
+    var old := model.get_node_or_null("EquippedArmor")
+    if old != null:
+        old.queue_free()
+    var prop_script = load("res://Scripts/prop_visuals.gd")
+    var armor: Node3D = prop_script.create_armor(kind)
+    armor.name = "EquippedArmor"
+    model.add_child(armor)
+    print("SURVIVAK: экипирована броня %s" % kind)
 
 func _update_weapon_visual() -> void:
     var old := camera.get_node_or_null("HeldWeapon")
