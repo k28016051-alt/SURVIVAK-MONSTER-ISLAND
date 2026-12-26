@@ -22,6 +22,11 @@ public class NetworkWeaponAuthority : NetworkBehaviour
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private NetworkVariable<float> serverDurability = new NetworkVariable<float>(0f,
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    private NetworkVariable<FixedString64Bytes> equippedArmorAssetName = new NetworkVariable<FixedString64Bytes>(
+        default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    private NetworkVariable<float> serverArmorDurability = new NetworkVariable<float>(0f,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    private float nextArmorSync;
 
     private void Awake()
     {
@@ -34,7 +39,10 @@ public class NetworkWeaponAuthority : NetworkBehaviour
         equippedAssetName.OnValueChanged += OnWeaponStateChanged;
         serverAmmo.OnValueChanged += OnAmmoChanged;
         serverDurability.OnValueChanged += OnDurabilityChanged;
+        equippedArmorAssetName.OnValueChanged += OnArmorStateChanged;
+        serverArmorDurability.OnValueChanged += OnArmorDurabilityChanged;
         ApplyWeaponState();
+        ApplyArmorState();
     }
 
     public override void OnNetworkDespawn()
@@ -42,11 +50,15 @@ public class NetworkWeaponAuthority : NetworkBehaviour
         equippedAssetName.OnValueChanged -= OnWeaponStateChanged;
         serverAmmo.OnValueChanged -= OnAmmoChanged;
         serverDurability.OnValueChanged -= OnDurabilityChanged;
+        equippedArmorAssetName.OnValueChanged -= OnArmorStateChanged;
+        serverArmorDurability.OnValueChanged -= OnArmorDurabilityChanged;
     }
 
     private void OnWeaponStateChanged(FixedString64Bytes previous, FixedString64Bytes current) => ApplyWeaponState();
     private void OnAmmoChanged(int previous, int current) => ApplyWeaponState();
     private void OnDurabilityChanged(float previous, float current) => ApplyWeaponState();
+    private void OnArmorStateChanged(FixedString64Bytes previous, FixedString64Bytes current) => ApplyArmorState();
+    private void OnArmorDurabilityChanged(float previous, float current) => ApplyArmorState();
 
     private void ApplyWeaponState()
     {
@@ -57,6 +69,30 @@ public class NetworkWeaponAuthority : NetworkBehaviour
             foreach (CombatItemData candidate in weaponCatalog)
                 if (candidate != null && candidate.name == assetName) { found = candidate; break; }
         weapon.ApplyServerWeaponState(found, serverAmmo.Value, serverDurability.Value);
+    }
+
+    private void ApplyArmorState()
+    {
+        if (IsServer) return;
+        CombatArmor armor = GetComponent<CombatArmor>();
+        if (armor == null) return;
+        string assetName = equippedArmorAssetName.Value.ToString();
+        CombatItemData found = null;
+        if (!string.IsNullOrEmpty(assetName) && weaponCatalog != null)
+            foreach (CombatItemData candidate in weaponCatalog)
+                if (candidate != null && candidate.name == assetName) { found = candidate; break; }
+        armor.ApplyServerArmorState(found, serverArmorDurability.Value);
+    }
+
+    private void Update()
+    {
+        if (!IsServer || !IsSpawned || Time.unscaledTime < nextArmorSync) return;
+        nextArmorSync = Time.unscaledTime + 0.2f;
+        CombatArmor armor = GetComponent<CombatArmor>();
+        if (armor == null) return;
+        string name = armor.EquippedArmor != null ? armor.EquippedArmor.name : string.Empty;
+        equippedArmorAssetName.Value = string.IsNullOrEmpty(name) ? default : new FixedString64Bytes(name);
+        serverArmorDurability.Value = armor.CurrentDurability;
     }
 
     public void RequestEquip(int slot)
@@ -160,11 +196,19 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     {
         if (inventory == null || weapon == null || slot < 0 || slot >= inventory.SlotCount) return;
         ItemInventory.Slot entry = inventory.GetSlot(slot);
-        if (entry == null || entry.item == null || entry.item.CombatItem == null ||
-            entry.item.CombatItem.IsArmor || entry.amount < 1) return;
+        NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || authority == null || authority.Health.Value <= 0f || entry == null ||
+            entry.item == null || entry.item.CombatItem == null || entry.amount < 1) return;
         CombatItemData selectedWeapon = entry.item.CombatItem;
-        if (!weapon.Equip(selectedWeapon)) return;
-        if (!inventory.RemoveFromSlot(slot, 1)) return;
+        if (selectedWeapon.IsArmor)
+        {
+            CombatArmor armor = GetComponent<CombatArmor>();
+            if (armor == null || !armor.Equip(selectedWeapon) || !inventory.RemoveFromSlot(slot, 1)) return;
+            equippedArmorAssetName.Value = new FixedString64Bytes(selectedWeapon.name);
+            serverArmorDurability.Value = armor.CurrentDurability;
+            return;
+        }
+        if (!weapon.Equip(selectedWeapon) || !inventory.RemoveFromSlot(slot, 1)) return;
         equippedAssetName.Value = new FixedString64Bytes(selectedWeapon.name);
         serverAmmo.Value = weapon.CurrentAmmo;
         serverDurability.Value = weapon.CurrentDurability;
