@@ -540,15 +540,20 @@ public static class CreateSurvivakStarterPlayer
     private static void EnsureNetworkManager()
     {
         NetworkManager manager = Object.FindFirstObjectByType<NetworkManager>();
-        if (manager != null) return;
+        if (manager == null)
+        {
+            GameObject networkObject = new GameObject("SURVIVAK_NetworkManager");
+            Undo.RegisterCreatedObjectUndo(networkObject, "Create SURVIVAK Network Manager");
+            manager = networkObject.AddComponent<NetworkManager>();
+            UnityTransport transport = networkObject.AddComponent<UnityTransport>();
+            manager.NetworkConfig.NetworkTransport = transport;
+            networkObject.AddComponent<PvPNetworkSession>();
+        }
 
-        GameObject networkObject = new GameObject("SURVIVAK_NetworkManager");
-        Undo.RegisterCreatedObjectUndo(networkObject, "Create SURVIVAK Network Manager");
-        manager = networkObject.AddComponent<NetworkManager>();
-        UnityTransport transport = networkObject.AddComponent<UnityTransport>();
-        manager.NetworkConfig.NetworkTransport = transport;
-        networkObject.AddComponent<PvPNetworkSession>();
-        Debug.Log("SURVIVAK: добавлены NetworkManager, UnityTransport и PvPNetworkSession. Назначь Player Prefab с NetworkObject в NetworkManager перед запуском сети.");
+        // ClanSystem must live on the server's NetworkManager, not on each player prefab.
+        if (manager.GetComponent<ClanSystem>() == null)
+            manager.gameObject.AddComponent<ClanSystem>();
+        Debug.Log("SURVIVAK: NetworkManager, UnityTransport, PvPNetworkSession и серверный ClanSystem готовы. Player Prefab назначается генератором.");
     }
 
     private static void EnsureGround()
