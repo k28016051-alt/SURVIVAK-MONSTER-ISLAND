@@ -83,7 +83,7 @@ public class NetworkItemInventorySync : NetworkBehaviour
     [ServerRpc]
     private void TransferServerRpc(int slot, NetworkObjectReference targetReference, int amount)
     {
-        if (!IsServer || localInventory == null || slot < 0 || slot >= localInventory.SlotCount ||
+        if (!CanMutateInventory() || slot < 0 || slot >= localInventory.SlotCount ||
             amount < 1 || amount > 999 || !targetReference.TryGet(out NetworkObject target) ||
             target == null || !target.IsSpawned || target == NetworkObject ||
             Vector3.Distance(transform.position, target.transform.position) > 3.5f) return;
