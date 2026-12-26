@@ -58,6 +58,13 @@ public class DoorLock : MonoBehaviour
         return true;
     }
 
+    public void SetOpenForLoad(bool open)
+    {
+        isOpen = open;
+        if (doorPivot != null && hasBeenInitialized)
+            doorPivot.localRotation = open ? openRotation : closedRotation;
+    }
+
     public void Lock()
     {
         isOpen = false;
