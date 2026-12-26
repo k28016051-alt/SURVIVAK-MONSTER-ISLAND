@@ -34,14 +34,9 @@ public class NetworkPlayerPersistence : NetworkBehaviour
     {
         if (IsOwner)
         {
-            string id = PlayerPrefs.GetString("SURVIVAK_SERVER_PROFILE_ID", "");
-            if (!Guid.TryParseExact(id, "N", out _))
-            {
-                id = Guid.NewGuid().ToString("N");
-                PlayerPrefs.SetString("SURVIVAK_SERVER_PROFILE_ID", id);
-                PlayerPrefs.Save();
-            }
-            ClaimProfileServerRpc(id);
+            // The server derives the profile key from the verified account token.
+            // No client-provided profile ID is accepted.
+            ClaimProfileServerRpc();
         }
     }
 
@@ -62,18 +57,14 @@ public class NetworkPlayerPersistence : NetworkBehaviour
     }
 
     [ServerRpc]
-    private void ClaimProfileServerRpc(string requestedId)
+    private void ClaimProfileServerRpc()
     {
+        if (!IsServer) return;
         PvPNetworkSession session = FindFirstObjectByType<PvPNetworkSession>();
-        string accountId = session != null ? session.GetAccountId(OwnerClientId) : string.Empty;
-        string normalized;
-        if (!string.IsNullOrWhiteSpace(accountId)) normalized = accountId;
-        else
-        {
-            if (session != null && session.RequiresAccountToken) return;
-            if (!Guid.TryParseExact(requestedId, "N", out Guid parsed)) return;
-            normalized = parsed.ToString("N");
-        }
+        if (session == null || !session.RequiresAccountToken) return;
+        string accountId = session.GetAccountId(OwnerClientId);
+        if (string.IsNullOrWhiteSpace(accountId) || accountId.Length > 64) return;
+        string normalized = accountId;
         foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
         {
             if (client.PlayerObject == null || client.PlayerObject == NetworkObject) continue;
