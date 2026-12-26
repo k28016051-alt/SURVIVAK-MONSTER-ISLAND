@@ -143,7 +143,7 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     {
         if (weapon == null || inventory == null || weapon.EquippedItem == null ||
             !weapon.EquippedItem.UsesAmmo || weapon.CurrentAmmo >= weapon.MagazineSize) return;
-        weapon.ReloadEquipped();
+        weapon.StartServerReload();
         StartCoroutine(PublishReloadAfterDelay(weapon.EquippedItem.ReloadTime));
     }
 
