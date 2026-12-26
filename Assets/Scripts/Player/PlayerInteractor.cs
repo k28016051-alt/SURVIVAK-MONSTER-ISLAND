@@ -33,8 +33,18 @@ public class PlayerInteractor : MonoBehaviour
     }
 
     // Подключи к мобильной кнопке «Взаимодействовать».
+    private PlayerInteractor ResolveLocalNetworkInteractor()
+    {
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (manager == null || !manager.IsClient || manager.LocalClient == null || manager.LocalClient.PlayerObject == null) return this;
+        PlayerInteractor local = manager.LocalClient.PlayerObject.GetComponent<PlayerInteractor>();
+        return local != null ? local : this;
+    }
+
     public void Interact()
     {
+        PlayerInteractor localInteractor = ResolveLocalNetworkInteractor();
+        if (localInteractor != this) { localInteractor.Interact(); return; }
         Health ownHealth = GetComponent<Health>();
         if (ownHealth != null && ownHealth.IsDead) return;
         if (playerCamera == null) return;
@@ -157,6 +167,8 @@ public class PlayerInteractor : MonoBehaviour
     // Подключи к мобильной кнопке «Удар».
     public void Attack()
     {
+        PlayerInteractor localInteractor = ResolveLocalNetworkInteractor();
+        if (localInteractor != this) { localInteractor.Attack(); return; }
         Health ownHealth = GetComponent<Health>();
         if (ownHealth != null && ownHealth.IsDead) return;
         if (Time.time < nextAttackTime) return;
