@@ -127,6 +127,9 @@ func _on_auth_verified(result: int, response_code: int, _headers: PackedStringAr
     var world_authority := get_node_or_null("WorldAuthority")
     if world_authority != null:
         world_authority.register_player_server(account_id)
+    world_authority.send_world_snapshot(peer_id)
+    world_authority.inventory_snapshot.rpc_id(peer_id, world_authority.player_inventories.get(account_id, {}).duplicate(true))
+    world_authority.survival_snapshot.rpc_id(peer_id, world_authority.survival_stats.get(account_id, {}).duplicate(true))
     _load_profile(account_id)
     print("Authenticated account %s (%s)" % [account_id, display_name])
     auth_result.rpc_id(peer_id, true, display_name, account_id)
