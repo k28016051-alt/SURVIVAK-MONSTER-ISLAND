@@ -1,5 +1,5 @@
 using UnityEngine;
-public enum CombatItemType { Hatchet, Pickaxe, Spear, Pistol, Rifle, Shotgun, RPG, C4, WoodenArmor, LeatherArmor, IronArmor }
+public enum CombatItemType { Hatchet, Pickaxe, WoodenClub, Spear, Pistol, Rifle, Shotgun, RPG, C4, WoodenArmor, LeatherArmor, IronArmor }
 public enum CombatAmmoType { None, Pistol, Rifle, ShotgunShell, Rocket }
 [CreateAssetMenu(fileName="CombatItem",menuName="SURVIVAK/Оружие, инструмент или броня")]
 public class CombatItemData : ScriptableObject
