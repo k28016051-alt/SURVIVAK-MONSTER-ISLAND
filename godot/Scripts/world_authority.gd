@@ -277,7 +277,10 @@ func request_dinosaur_feed(structure_id: String) -> void:
         return
     inventory[food_id] = food_count - 1
     player_inventories[account_id] = inventory
-    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    if peer_id > 0:
+        inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    else:
+        inventory_snapshot_received.emit(inventory.duplicate(true))
     entry["food_given"] = int(entry.get("food_given", 0)) + 1
     if int(entry["food_given"]) >= maxi(1, int(entry.get("food_required", 5))):
         entry["tamed"] = true
@@ -290,7 +293,7 @@ func request_hatch_godzilla_egg() -> void:
     if not multiplayer.is_server():
         return
     var peer_id := multiplayer.get_remote_sender_id()
-    var account_id := _account_for_peer(peer_id)
+    var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
     if account_id.is_empty() or not structures.has("godzilla_egg") or not player_positions.has(account_id):
         return
     var egg: Dictionary = structures["godzilla_egg"]
@@ -302,7 +305,10 @@ func request_hatch_godzilla_egg() -> void:
     inventory["meat"] = int(inventory["meat"]) - 1
     player_inventories[account_id] = inventory
     egg["hatch_progress"] = int(egg.get("hatch_progress", 0)) + 1
-    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    if peer_id > 0:
+        inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    else:
+        inventory_snapshot_received.emit(inventory.duplicate(true))
     if int(egg["hatch_progress"]) >= 10:
         structures.erase("godzilla_egg")
         structure_removed.rpc("godzilla_egg")
@@ -414,6 +420,8 @@ func _publish_structure(structure_id: String) -> void:
     if structures.has(structure_id):
         if multiplayer.multiplayer_peer != null and multiplayer.is_server():
             structure_state_changed.rpc(structure_id, structures[structure_id].duplicate(true))
+        elif multiplayer.multiplayer_peer == null:
+            structure_snapshot_received.emit(structure_id, structures[structure_id].duplicate(true))
         _save_world()
 
 func reset_for_monthly_wipe() -> void:
