@@ -10,6 +10,7 @@ public class PlayerChatPanel : MonoBehaviour
     [SerializeField] private PlayerChatManager chat;
     [SerializeField] private bool createCanvasAutomatically = true;
     private GameObject panel;
+    private GameObject canvasObject;
     private Text historyText;
     private InputField messageInput;
     private InputField recipientInput;
@@ -23,6 +24,8 @@ public class PlayerChatPanel : MonoBehaviour
 
     private void Start()
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned && !networkObject.IsOwner) return;
         if (createCanvasAutomatically) BuildPanel();
         if (chat != null) chat.OnChatChanged += Refresh;
         Refresh();
@@ -33,15 +36,28 @@ public class PlayerChatPanel : MonoBehaviour
         if (chat != null) chat.OnChatChanged -= Refresh;
     }
 
+    private void Update()
+    {
+        if (GetComponent<Unity.Netcode.NetworkObject>() == null && Unity.Netcode.NetworkManager.Singleton != null &&
+            Unity.Netcode.NetworkManager.Singleton.IsClient && canvasObject != null) canvasObject.SetActive(false);
+    }
+
     public void TogglePanel()
     {
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (GetComponent<Unity.Netcode.NetworkObject>() == null && manager != null && manager.IsClient &&
+            manager.LocalClient != null && manager.LocalClient.PlayerObject != null)
+        {
+            PlayerChatPanel local = manager.LocalClient.PlayerObject.GetComponent<PlayerChatPanel>();
+            if (local != null && local != this) { local.TogglePanel(); return; }
+        }
         if (panel != null) panel.SetActive(!panel.activeSelf);
         Refresh();
     }
 
     private void BuildPanel()
     {
-        GameObject canvasObject = new GameObject("SURVIVAK_ChatCanvas",
+        canvasObject = new GameObject("SURVIVAK_ChatCanvas",
             typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         Canvas canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
