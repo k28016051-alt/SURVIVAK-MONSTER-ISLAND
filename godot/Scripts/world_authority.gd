@@ -33,7 +33,9 @@ func initialize_server() -> void:
     if multiplayer.is_server():
         _load_world()
         if not structures.has("training_dinosaur"):
-            register_structure_server("training_dinosaur", "dinosaur", Vector3(3.0, 0.0, 3.0), "wild")
+            register_structure_server("training_dinosaur", "dinosaur", Vector3(2.0, 0.0, 2.0), "wild")
+        if world_pickups.is_empty():
+            world_pickups = {"wood_a": {"item": "wood", "amount": 15, "position": [3.0, 0.6, 2.0]}, "stone_a": {"item": "stone", "amount": 10, "position": [-4.0, 0.6, 3.0]}, "wood_b": {"item": "wood", "amount": 20, "position": [7.0, 0.6, -5.0]}, "meat_a": {"item": "meat", "amount": 3, "position": [-7.0, 0.6, -4.0]}, "water_a": {"item": "water", "amount": 3, "position": [5.0, 0.6, 8.0]}}
 
 func _process(delta: float) -> void:
     if not multiplayer.is_server():
