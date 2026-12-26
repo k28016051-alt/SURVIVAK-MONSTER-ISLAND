@@ -60,8 +60,22 @@ public class CreatureSpawnZone : MonoBehaviour
         Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
         if (manager != null && manager.IsListening && !manager.IsServer) yield break;
         yield return new WaitForSeconds(2f);
+        bool networkModeEntered = false;
         while (true)
         {
+            Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+            if (manager != null && manager.IsListening)
+            {
+                if (!networkModeEntered)
+                {
+                    foreach (GameObject oldCreature in alive)
+                        if (oldCreature != null && oldCreature.GetComponent<Unity.Netcode.NetworkObject>() != null &&
+                            !oldCreature.GetComponent<Unity.Netcode.NetworkObject>().IsSpawned) Destroy(oldCreature);
+                    alive.Clear();
+                    networkModeEntered = true;
+                }
+                if (!manager.IsServer) yield break;
+            }
             alive.RemoveAll(item => item == null);
             while (alive.Count < maxAlive)
             {
