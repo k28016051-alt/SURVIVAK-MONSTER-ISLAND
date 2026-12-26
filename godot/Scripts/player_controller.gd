@@ -24,6 +24,8 @@ func _ready() -> void:
     _survival_hud.set_script(load("res://Scripts/survival_hud.gd"))
     add_child(_survival_hud)
     _authority = get_tree().current_scene.get_node_or_null("WorldAuthority")
+    if _authority != null and multiplayer.multiplayer_peer == null and _authority.has_method("register_offline_player"):
+        _authority.register_offline_player()
     if _authority != null:
         if _authority.has_signal("player_position_snapshot_received"):
             _authority.player_position_snapshot_received.connect(_on_remote_player_position)
@@ -38,6 +40,7 @@ func _ready() -> void:
     mobile_controls.jump_pressed.connect(_jump)
     mobile_controls.attack_pressed.connect(_attack_placeholder)
     mobile_controls.interact_pressed.connect(_interact_placeholder)
+    mobile_controls.build_pressed.connect(_place_local_building)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -108,7 +111,20 @@ func _refresh_inventory() -> void:
         _inventory_label.text = "Ресурсы: дерево %d | камень %d | мясо %d | вода %d" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0))]
 
 func _attack_placeholder() -> void:
-    print("SURVIVAK: удар. Для сетевого боя цель должна быть зарегистрирована сервером.")
+    if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
+        var closest_id := ""
+        var closest_distance := 3.2
+        for key in _remote_avatars.keys():
+            if str(key).begins_with("structure_"):
+                var target: Node3D = _remote_avatars[key]
+                var distance := global_position.distance_to(target.global_position)
+                if distance < closest_distance:
+                    closest_distance = distance
+                    closest_id = str(key).trim_prefix("structure_")
+        if not closest_id.is_empty():
+            _authority.request_melee_attack.rpc_id(1, closest_id)
+        return
+    print("SURVIVAK: melee attack test; no local target nearby.")
 
 func _interact_placeholder() -> void:
     if int(inventory.get("meat", 0)) > 0:
