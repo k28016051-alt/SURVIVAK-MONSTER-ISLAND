@@ -307,12 +307,22 @@ public static class CreateSurvivakStarterPlayer
         if (manager != null)
         {
             manager.NetworkConfig.PlayerPrefab = prefab;
-            if (rocketPrefab != null) manager.AddNetworkPrefab(rocketPrefab);
-            if (c4Prefab != null) manager.AddNetworkPrefab(c4Prefab);
-            if (droppedPrefab != null) manager.AddNetworkPrefab(droppedPrefab);
+            NetworkPrefabRegistry registry = manager.GetComponent<NetworkPrefabRegistry>();
+            if (registry == null) registry = manager.gameObject.AddComponent<NetworkPrefabRegistry>();
+            GameObject[] registeredPrefabs = new GameObject[27];
+            registeredPrefabs[0] = droppedPrefab;
+            registeredPrefabs[1] = rocketPrefab;
+            registeredPrefabs[2] = c4Prefab;
+            int prefabIndex = 3;
             for (int piece = 0; piece < 6; piece++)
                 for (int tier = 0; tier < 4; tier++)
-                    if (buildPrefabs[piece, tier] != null) manager.AddNetworkPrefab(buildPrefabs[piece, tier]);
+                    registeredPrefabs[prefabIndex++] = buildPrefabs[piece, tier];
+            SerializedObject registryData = new SerializedObject(registry);
+            SerializedProperty prefabArray = registryData.FindProperty("prefabs");
+            prefabArray.arraySize = registeredPrefabs.Length;
+            for (int i = 0; i < registeredPrefabs.Length; i++)
+                prefabArray.GetArrayElementAtIndex(i).objectReferenceValue = registeredPrefabs[i];
+            registryData.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(manager);
         }
         EditorUtility.SetDirty(prefab);
