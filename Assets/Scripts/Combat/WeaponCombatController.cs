@@ -206,6 +206,16 @@ public class WeaponCombatController : MonoBehaviour
 
     private void ApplyHit(Collider hit, float damage)
     {
+        Unity.Netcode.NetworkObject attackerObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (attackerObject != null && attackerObject.IsSpawned)
+        {
+            Unity.Netcode.NetworkObject targetObject = hit.GetComponentInParent<Unity.Netcode.NetworkObject>();
+            NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+            if (authority != null && targetObject != null && targetObject.IsSpawned)
+                authority.RequestAttack(targetObject, damage);
+            // Не выполняем локальный урон на клиенте: попадание без серверного NetworkObject не считается.
+            return;
+        }
         CreatureAI creature = hit.GetComponentInParent<CreatureAI>();
         if (creature != null) { creature.TakeDamage(damage); return; }
 
