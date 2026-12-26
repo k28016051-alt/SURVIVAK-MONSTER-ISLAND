@@ -57,6 +57,16 @@ public class NetworkItemInventorySync : NetworkBehaviour
         if (IsOwner && IsSpawned) UseSlotServerRpc(slot);
     }
 
+    public void RequestEquipScuba(int slot)
+    {
+        if (IsOwner && IsSpawned) EquipScubaServerRpc(slot);
+    }
+
+    public void RequestUnequipScuba()
+    {
+        if (IsOwner && IsSpawned) UnequipScubaServerRpc();
+    }
+
     [ServerRpc]
     private void MoveSlotServerRpc(int from, int to)
     {
@@ -78,6 +88,22 @@ public class NetworkItemInventorySync : NetworkBehaviour
         if (localInventory == null || slot < 0 || slot >= localInventory.SlotCount) return;
         SurvivalNeeds needs = GetComponent<SurvivalNeeds>();
         if (needs != null && localInventory.UseItem(slot, needs)) PublishInventory();
+    }
+
+    [ServerRpc]
+    private void EquipScubaServerRpc(int slot)
+    {
+        if (localInventory == null || slot < 0 || slot >= localInventory.SlotCount) return;
+        if (localInventory.EquipScubaTank(slot)) PublishInventory();
+    }
+
+    [ServerRpc]
+    private void UnequipScubaServerRpc()
+    {
+        ScubaTankEquipment equipment = GetComponent<ScubaTankEquipment>();
+        if (equipment == null || !equipment.IsEquipped || equipment.EquippedItem == null) return;
+        if (localInventory != null && localInventory.UnequipScubaTank(equipment.EquippedItem))
+            PublishInventory();
     }
 
     private void OnLocalInventoryChanged()
