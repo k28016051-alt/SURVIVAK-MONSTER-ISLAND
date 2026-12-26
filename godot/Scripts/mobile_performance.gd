@@ -5,6 +5,7 @@ extends Node
 @export var mobile_tree_count := 38
 @export var mobile_rock_count := 24
 @export var mobile_rock_scatter_count := 84
+@export var mobile_grass_instance_count := 320
 @export var mobile_hill_count := 12
 
 func _ready() -> void:
@@ -21,6 +22,8 @@ func _ready() -> void:
             world.set("rock_count", mobile_rock_count)
         if world.get("rock_scatter_count") != null:
             world.set("rock_scatter_count", mobile_rock_scatter_count)
+        if world.get("grass_instance_count") != null:
+            world.set("grass_instance_count", mobile_grass_instance_count)
         if world.get("hill_count") != null:
             world.set("hill_count", mobile_hill_count)
         var sun := world.get_node_or_null("Sun") as DirectionalLight3D
