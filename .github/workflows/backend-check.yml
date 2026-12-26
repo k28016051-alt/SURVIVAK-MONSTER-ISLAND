@@ -1,0 +1,22 @@
+name: Auth backend build
+
+on:
+  push:
+    paths:
+      - "ServerBackend/**"
+      - ".github/workflows/backend-check.yml"
+  pull_request:
+    paths:
+      - "ServerBackend/**"
+      - ".github/workflows/backend-check.yml"
+
+jobs:
+  dotnet-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build authentication API
+        run: dotnet build ServerBackend/ServerBackend.csproj --configuration Release
