@@ -284,16 +284,10 @@ func _on_remote_player_position(account_id: String, remote_position: Vector3) ->
     if not is_instance_valid(avatar):
         avatar = Node3D.new()
         avatar.name = "Remote_" + account_id.validate_filename()
-        var body := MeshInstance3D.new()
-        var capsule := CapsuleMesh.new()
-        capsule.radius = 0.42
-        capsule.height = 1.8
-        body.mesh = capsule
-        var material := StandardMaterial3D.new()
-        material.albedo_color = Color(0.65, 0.28, 0.18)
-        body.material_override = material
-        body.position.y = 0.9
-        avatar.add_child(body)
+        var model := Node3D.new()
+        model.name = "PlayerModel"
+        model.set_script(load("res://Scripts/player_visuals.gd"))
+        avatar.add_child(model)
         var world_players := root.get_node_or_null("World/Players")
         if world_players == null:
             return
