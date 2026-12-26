@@ -49,6 +49,26 @@ public class CreatureGenetics : MonoBehaviour
         ApplyAppearance();
     }
 
+
+    public void InheritFrom(CreatureGenetics first,CreatureGenetics second)
+    {
+        if(first==null || second==null){RollRandomGenes();return;}
+        // Редкость ребёнка обычно близка к худшей из двух родительских.
+        int inherited=Mathf.Min((int)first.rarity,(int)second.rarity);
+        int bonusRoll=Random.Range(0,100);
+        if(bonusRoll<10 && inherited<4)inherited++;
+        rarity=(GeneRarity)inherited;
+
+        // Каждый родитель передаёт один из своих признаков.
+        CreatureGenetics chosen=Random.value<.5f?first:second;
+        element=chosen.element;
+        healthMultiplier=Mathf.Clamp((first.healthMultiplier+second.healthMultiplier)*.5f+Random.Range(-.035f,.035f),.8f,1.2f);
+        damageMultiplier=Mathf.Clamp((first.damageMultiplier+second.damageMultiplier)*.5f+Random.Range(-.035f,.035f),.8f,1.2f);
+        speedMultiplier=Mathf.Clamp((first.speedMultiplier+second.speedMultiplier)*.5f+Random.Range(-.035f,.035f),.8f,1.2f);
+        bodyColor=PickColor(element,rarity);
+        ApplyAppearance();
+    }
+
     private Color PickColor(Element type,GeneRarity geneRarity)
     {
         switch(type)
