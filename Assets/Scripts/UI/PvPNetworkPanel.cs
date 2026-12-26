@@ -1,5 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Networking;
+using System.Collections;
+using System.Text;
 
 /// <summary>Мобильная панель прямого подключения к PvP-сессии.</summary>
 public class PvPNetworkPanel : MonoBehaviour
@@ -7,8 +10,14 @@ public class PvPNetworkPanel : MonoBehaviour
     private GameObject panel;
     private InputField addressInput;
     private InputField portInput;
+    private InputField authUrlInput;
+    private InputField userInput;
+    private InputField passwordInput;
     private Text status;
     private PvPNetworkSession session;
+
+    [System.Serializable] private class AuthRequest { public string userName; public string password; public string displayName; }
+    [System.Serializable] private class AuthResponse { public string token; public string accountId; public string displayName; public string error; }
 
     private void Start()
     {
@@ -35,23 +44,78 @@ public class PvPNetworkPanel : MonoBehaviour
         open.AddComponent<Button>().onClick.AddListener(() => panel.SetActive(!panel.activeSelf));
 
         panel = Make(canvasObject.transform, "NETWORK_WINDOW",
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 650f));
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 980f));
         AddText(panel.transform, "ПОДКЛЮЧЕНИЕ К PVP", new Vector2(0.5f, 1f),
             new Vector2(0f, -55f), new Vector2(800f, 65f), 32);
-        addressInput = AddInput(panel.transform, "IP сервера (например 123.45.67.89)",
-            new Vector2(0.5f, 0.68f), new Vector2(0f, 0f), new Vector2(700f, 75f));
-        portInput = AddInput(panel.transform, "Порт (7777)",
-            new Vector2(0.5f, 0.53f), new Vector2(0f, 0f), new Vector2(700f, 75f));
+        authUrlInput = AddInput(panel.transform, "HTTPS URL аккаунт-сервера", new Vector2(0.5f, 0.86f),
+            Vector2.zero, new Vector2(700f, 65f));
+        authUrlInput.text = "https://your-auth-domain.example";
+        userInput = AddInput(panel.transform, "Логин (3–24 символа)", new Vector2(0.5f, 0.73f),
+            Vector2.zero, new Vector2(700f, 65f));
+        passwordInput = AddInput(panel.transform, "Пароль (минимум 10 символов)", new Vector2(0.5f, 0.60f),
+            Vector2.zero, new Vector2(700f, 65f));
+        passwordInput.contentType = InputField.ContentType.Password;
+        addressInput = AddInput(panel.transform, "IP игрового сервера", new Vector2(0.5f, 0.47f),
+            Vector2.zero, new Vector2(700f, 65f));
+        portInput = AddInput(panel.transform, "Порт", new Vector2(0.5f, 0.34f),
+            Vector2.zero, new Vector2(700f, 65f));
         portInput.text = "7777";
 
-        AddButton(panel.transform, "ПОДКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.37f),
-            new Vector2(0f, 0f), new Vector2(500f, 75f), Connect);
-        AddButton(panel.transform, "СОЗДАТЬ ХОСТ НА ЭТОМ УСТРОЙСТВЕ",
-            new Vector2(0.5f, 0.23f), Vector2.zero, new Vector2(700f, 75f), StartHost);
-        AddButton(panel.transform, "ОТКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.09f),
-            Vector2.zero, new Vector2(300f, 65f), Disconnect);
+        AddButton(panel.transform, "ВОЙТИ И ПОДКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.20f),
+            Vector2.zero, new Vector2(700f, 65f), () => StartCoroutine(AuthAndConnect(false)));
+        AddButton(panel.transform, "СОЗДАТЬ АККАУНТ", new Vector2(0.5f, 0.10f),
+            Vector2.zero, new Vector2(700f, 65f), () => StartCoroutine(AuthAndConnect(true)));
+        AddButton(panel.transform, "ПОДКЛЮЧИТЬСЯ (БЕЗ НОВОГО ВХОДА)", new Vector2(0.5f, 0.00f),
+            Vector2.zero, new Vector2(700f, 65f), Connect);
+        AddButton(panel.transform, "HOST (ТЕСТ)", new Vector2(0.5f, -0.10f),
+            Vector2.zero, new Vector2(700f, 65f), StartHost);
+        AddButton(panel.transform, "ОТКЛЮЧИТЬСЯ", new Vector2(0.5f, -0.20f),
+            Vector2.zero, new Vector2(400f, 60f), Disconnect);
         status = AddText(panel.transform, "Сервер не выбран. Для подключения нужен реальный IP.",
-            new Vector2(0.5f, 0f), new Vector2(0f, 65f), new Vector2(800f, 90f), 20);
+            new Vector2(0.5f, 0f), new Vector2(0f, -420f), new Vector2(800f, 70f), 18);
+    }
+
+
+    private IEnumerator AuthAndConnect(bool register)
+    {
+        if (session == null) { SetStatus("Сетевая система не найдена."); yield break; }
+        string baseUrl = authUrlInput != null ? authUrlInput.text.Trim().TrimEnd('/') : string.Empty;
+        string username = userInput != null ? userInput.text.Trim() : string.Empty;
+        string password = passwordInput != null ? passwordInput.text : string.Empty;
+        if (!baseUrl.StartsWith("https://", System.StringComparison.OrdinalIgnoreCase))
+        { SetStatus("Для входа нужен HTTPS адрес аккаунт-сервера."); yield break; }
+        if (username.Length < 3 || password.Length < 10)
+        { SetStatus("Проверь логин и пароль (не менее 10 символов)."); yield break; }
+        if (!ushort.TryParse(portInput.text, out ushort port) || port == 0)
+        { SetStatus("Неверный порт игрового сервера."); yield break; }
+
+        AuthRequest request = new AuthRequest { userName = username, password = password, displayName = username };
+        byte[] body = Encoding.UTF8.GetBytes(JsonUtility.ToJson(request));
+        string endpoint = baseUrl + (register ? "/auth/register" : "/auth/login");
+        using (UnityWebRequest webRequest = new UnityWebRequest(endpoint, "POST"))
+        {
+            webRequest.uploadHandler = new UploadHandlerRaw(body);
+            webRequest.downloadHandler = new DownloadHandlerBuffer();
+            webRequest.SetRequestHeader("Content-Type", "application/json");
+            SetStatus(register ? "Создаём аккаунт..." : "Выполняем вход...");
+            yield return webRequest.SendWebRequest();
+            if (webRequest.result != UnityWebRequest.Result.Success)
+            {
+                SetStatus("Ошибка аккаунт-сервера: " + webRequest.responseCode);
+                yield break;
+            }
+            AuthResponse response = JsonUtility.FromJson<AuthResponse>(webRequest.downloadHandler.text);
+            if (response == null || string.IsNullOrWhiteSpace(response.token))
+            { SetStatus("Сервер не выдал токен авторизации."); yield break; }
+            session.SetAuthToken(response.token);
+        }
+
+        string ip = addressInput.text.Trim();
+        if (string.IsNullOrEmpty(ip)) { SetStatus("Введи IP игрового сервера."); yield break; }
+        session.SetServerAddress(ip);
+        session.SetServerPort(port);
+        SetStatus(session.Connect() ? "Аккаунт подтверждён. Подключение отправлено." :
+            "Вход выполнен, но подключение не началось. Проверь настройки игрового сервера.");
     }
 
     private void Connect()
