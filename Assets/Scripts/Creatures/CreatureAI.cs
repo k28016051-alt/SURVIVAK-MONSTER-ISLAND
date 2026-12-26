@@ -4,6 +4,8 @@ public class CreatureAI : MonoBehaviour
 {
     public enum CreatureRole { Passive, Defensive, Predator, Boss }
     [SerializeField] private CreatureProfile profile;
+    [SerializeField] private CreatureLootTable lootTable;
+    [SerializeField] private bool dropLootWhenKilled = true;
     private CreatureCombatAbilities specialAbilities;
 
     [Header("Тип существа")]
@@ -40,6 +42,7 @@ public class CreatureAI : MonoBehaviour
             role=profile.role; maxHealth=profile.health; moveSpeed=profile.moveSpeed;
             detectionRange=profile.detectionRange; attackRange=profile.attackRange;
             damage=profile.damage; attackCooldown=profile.attackCooldown;
+            if(lootTable==null)lootTable=profile.lootTable;
         }
         health=maxHealth;
         specialAbilities=GetComponent<CreatureCombatAbilities>();
@@ -47,8 +50,6 @@ public class CreatureAI : MonoBehaviour
         ChooseWanderTarget();
     }
 
-    // Start выполняется после Awake у всех компонентов. Это позволяет яйцу
-    // записать наследованные гены сразу после Instantiate и применить их один раз.
     private void Start()
     {
         CreatureGenetics genes=GetComponent<CreatureGenetics>();
@@ -193,6 +194,9 @@ public class CreatureAI : MonoBehaviour
         if(health<=0)
         {
             dead=true;
+            if(dropLootWhenKilled && !isCompanion && lootTable!=null)
+                lootTable.DropAt(transform.position);
+
             CreatureAnimationDriver animationDriver=GetComponent<CreatureAnimationDriver>();
             if(animationDriver!=null)animationDriver.TriggerDeath();
             else gameObject.SetActive(false);
