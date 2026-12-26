@@ -11,10 +11,13 @@ static func create(kind: String) -> Node3D:
             _build_species(root, Color(0.20, 0.43, 0.18), 0.72, true)
         "triceratops":
             _build_species(root, Color(0.46, 0.34, 0.19), 1.05, false)
+            _build_triceratops_details(root)
         "spinosaurus":
             _build_species(root, Color(0.18, 0.34, 0.42), 1.25, true)
+            _build_spino_sail(root)
         "pteranodon":
             _build_species(root, Color(0.38, 0.29, 0.20), 0.82, false)
+            _build_wings(root)
         "boss_dragon":
             _build_species(root, Color(0.34, 0.12, 0.10), 1.85, true)
         "boss_titan":
@@ -81,6 +84,24 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
     if size > 1.5:
         for side in [-1.0, 1.0]:
             _sphere(root, Vector3(side * 0.25, 1.82, -1.20) * size, Vector3(0.13, 0.10, 0.12) * size, Color(0.92, 0.15, 0.04))
+
+static func _build_triceratops_details(root: Node3D) -> void:
+    var horn := Color(0.88, 0.78, 0.55)
+    _cone(root, Vector3(-0.28, 2.25, -1.32), Vector3(0.10, 0.55, 0.10), horn, Vector3(PI * 0.5, 0, -0.25))
+    _cone(root, Vector3(0.28, 2.25, -1.32), Vector3(0.10, 0.55, 0.10), horn, Vector3(PI * 0.5, 0, 0.25))
+    _cone(root, Vector3(0, 2.02, -1.52), Vector3(0.08, 0.32, 0.08), horn, Vector3(PI * 0.5, 0, 0))
+    _sphere(root, Vector3(0, 2.02, -0.78), Vector3(0.72, 0.60, 0.20), Color(0.55, 0.35, 0.20))
+
+static func _build_spino_sail(root: Node3D) -> void:
+    for i in 6:
+        _cone(root, Vector3(0, 2.0 + float(i % 2) * 0.22, -0.42 + float(i) * 0.30), Vector3(0.12, 0.95, 0.12), Color(0.70, 0.32, 0.12), Vector3(0, 0, PI * 0.5))
+
+static func _build_wings(root: Node3D) -> void:
+    for side in [-1.0, 1.0]:
+        var wing := PrismMesh.new()
+        wing.size = Vector3(2.8, 0.10, 1.35)
+        _add(root, wing, Vector3(side * 1.45, 1.72, 0.08), Vector3(1.0, 1.0, 1.0), Color(0.48, 0.30, 0.19), Vector3(0, 0, side * -0.18))
+        _capsule(root, Vector3(side * 2.35, 1.65, 0.05), Vector3(0.07, 0.07, 1.05), Color(0.68, 0.51, 0.35), Vector3(0, 0, PI * 0.5))
 
 static func _build_bear(root: Node3D) -> void:
     var fur := Color(0.30, 0.16, 0.085)
