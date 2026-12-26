@@ -6,11 +6,11 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 static func _mat(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
     return SurfaceMaterials.make(color, 0.72, metallic, Vector3(3.0, 3.0, 3.0))
 
-static func _cone_mesh(parent: Node3D, pos: Vector3, material: Material, scale: Vector3, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+static func _cone_mesh(parent: Node3D, pos: Vector3, color: Color, scale: Vector3, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var cone := CylinderMesh.new()
     cone.top_radius = 0.0
     cone.radial_segments = 10
-    return _mesh(parent, cone, pos, material, scale, rot)
+    return _mesh(parent, cone, pos, color, scale, rot)
 
 static func _mesh(parent: Node3D, shape: Mesh, pos: Vector3, color: Color, scale_value: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var n := MeshInstance3D.new()
