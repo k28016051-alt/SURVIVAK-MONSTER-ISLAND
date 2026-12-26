@@ -32,12 +32,27 @@ public class ServerWorldPersistence : MonoBehaviour
     [SerializeField, Min(10f)] private float saveInterval = 30f;
     [SerializeField, Min(1)] private int maxBuildings = 2000;
     private float timer;
+    private NetworkManager subscribedManager;
     private string SavePath => Path.Combine(Application.persistentDataPath, "survivak_world_server.json");
+
+    private void OnEnable()
+    {
+        subscribedManager = NetworkManager.Singleton;
+        if (subscribedManager != null) subscribedManager.OnServerStarted += HandleServerStarted;
+    }
 
     private void Start()
     {
         if (IsServer()) LoadWorld();
     }
+
+    private void OnDisable()
+    {
+        if (subscribedManager != null) subscribedManager.OnServerStarted -= HandleServerStarted;
+        if (IsServer()) SaveWorld();
+    }
+
+    private void HandleServerStarted() => LoadWorld();
 
     private void Update()
     {
@@ -115,6 +130,8 @@ public class ServerWorldPersistence : MonoBehaviour
             if (door != null && record.hasDoor) door.SetOpenForLoad(record.doorOpen);
             CombatStructureHealth structure = identity.GetComponentInChildren<CombatStructureHealth>(true);
             if (structure != null && record.hasHealth) structure.SetHealthForLoad(record.health);
+            NetworkObject networkObject = identity.GetComponent<NetworkObject>();
+            if (networkObject != null && !networkObject.IsSpawned) networkObject.Spawn(true);
         }
     }
 
