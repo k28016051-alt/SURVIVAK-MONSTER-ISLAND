@@ -5,7 +5,7 @@ public class PvPPlayerStats : MonoBehaviour
 {
     public int Kills { get; private set; }
     public int Deaths { get; private set; }
-    public int KDR => Deaths == 0 ? Kills : Mathf.RoundToInt((float)Kills / Deaths * 100f) / 100;
+    public float KDR => Deaths == 0 ? Kills : (float)Kills / Deaths;
 
     public void RecordKill()
     {
