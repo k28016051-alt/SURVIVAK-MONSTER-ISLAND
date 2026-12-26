@@ -36,6 +36,14 @@ func _apply_cycle() -> void:
         return
     _environment.ambient_light_energy = lerpf(0.22, 0.82, daylight)
     _environment.background_color = Color(0.025, 0.045, 0.095).lerp(Color(0.42, 0.66, 0.82), daylight)
+    # Обновляем реальный купол неба, чтобы рассвет и ночь меняли весь горизонт.
+    if _environment.sky != null:
+        var sky_material := _environment.sky.sky_material as ProceduralSkyMaterial
+        if sky_material != null:
+            sky_material.sky_top_color = Color(0.008, 0.016, 0.045).lerp(Color(0.055, 0.19, 0.34), daylight)
+            sky_material.sky_horizon_color = Color(0.035, 0.055, 0.10).lerp(Color(0.62, 0.76, 0.82), daylight)
+            sky_material.ground_bottom_color = Color(0.008, 0.012, 0.022).lerp(Color(0.055, 0.075, 0.075), daylight)
+            sky_material.ground_horizon_color = Color(0.025, 0.04, 0.07).lerp(Color(0.42, 0.52, 0.50), daylight)
     _environment.fog_enabled = _weather_index != 0
     if _weather_index == 1:
         _environment.fog_light_color = Color(0.58, 0.66, 0.68)
