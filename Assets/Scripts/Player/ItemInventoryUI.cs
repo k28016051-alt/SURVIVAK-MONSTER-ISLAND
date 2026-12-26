@@ -6,7 +6,20 @@ public class ItemInventoryUI : MonoBehaviour
     [SerializeField] private ItemInventory inventory;
     [SerializeField] private Text[] slotLabels;
     [SerializeField] private Text selectedItemText;
+    private NetworkItemInventorySync networkInventory;
     private int selectedSlot = -1;
+
+    private void Awake()
+    {
+        if (inventory == null) inventory = GetComponent<ItemInventory>();
+        networkInventory = GetComponent<NetworkItemInventorySync>();
+    }
+
+    private bool IsNetworkedInventory()
+    {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        return networkObject != null && networkObject.IsSpawned && networkInventory != null;
+    }
 
     private void OnEnable()
     {
@@ -24,13 +37,18 @@ public class ItemInventoryUI : MonoBehaviour
     public void MoveSelectedTo(int targetIndex)
     {
         if (inventory == null || selectedSlot < 0) return;
-        if (inventory.MoveOrMerge(selectedSlot, targetIndex)) selectedSlot = targetIndex;
+        if (IsNetworkedInventory()) networkInventory.RequestMove(selectedSlot, targetIndex);
+        else if (inventory.MoveOrMerge(selectedSlot, targetIndex)) selectedSlot = targetIndex;
         Refresh();
     }
 
     public void SplitSelectedStack()
     {
-        if (inventory != null && selectedSlot >= 0) inventory.SplitStack(selectedSlot);
+        if (inventory != null && selectedSlot >= 0)
+        {
+            if (IsNetworkedInventory()) networkInventory.RequestSplit(selectedSlot);
+            else inventory.SplitStack(selectedSlot);
+        }
         Refresh();
     }
 
@@ -40,13 +58,18 @@ public class ItemInventoryUI : MonoBehaviour
         if (inventory == null || selectedSlot < 0) return;
         SurvivalNeeds needs = inventory.GetComponent<SurvivalNeeds>();
         if (needs == null) return;
-        inventory.UseItem(selectedSlot, needs);
+        if (IsNetworkedInventory()) networkInventory.RequestUse(selectedSlot);
+        else inventory.UseItem(selectedSlot, needs);
         Refresh();
     }
 
     public void DropOneFromSelected()
     {
-        if (inventory != null && selectedSlot >= 0) inventory.RemoveFromSlot(selectedSlot, 1);
+        if (inventory != null && selectedSlot >= 0)
+        {
+            if (IsNetworkedInventory()) networkInventory.RequestDrop(selectedSlot);
+            else inventory.RemoveFromSlot(selectedSlot, 1);
+        }
         Refresh();
     }
 
