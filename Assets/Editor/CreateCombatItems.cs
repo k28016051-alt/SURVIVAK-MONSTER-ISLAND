@@ -18,7 +18,7 @@ Make("Spear",CombatItemType.Spear,35,.9f,3.2f,0,1.2f,0,120,CombatAmmoType.None,0
 Make("Pistol",CombatItemType.Pistol,28,.35f,35,0,.7f,0,250,CombatAmmoType.Pistol,12,1.5f,pistol);
 Make("Rifle",CombatItemType.Rifle,42,.12f,80,0,.8f,0,500,CombatAmmoType.Rifle,30,2f,rifle);
 Make("Shotgun",CombatItemType.Shotgun,75,.9f,18,0,1.1f,0,180,CombatAmmoType.ShotgunShell,6,2.4f,shells);
-Make("RPG",CombatItemType.RPG,220,2.5f,100,6,2.5f,0,1,CombatAmmoType.Rocket,1,3f,rockets);
+Make("RPG",CombatItemType.RPG,220,2.5f,100,6,2.5f,0,300,CombatAmmoType.Rocket,1,3f,rockets);
 Make("C4",CombatItemType.C4,350,1,5,5,3,0,1,CombatAmmoType.None,0,0,null);
 Make("WoodenArmor",CombatItemType.WoodenArmor,0,0,0,0,0,.15f,100,CombatAmmoType.None,0,0,null);
 Make("LeatherArmor",CombatItemType.LeatherArmor,0,0,0,0,0,.30f,180,CombatAmmoType.None,0,0,null);
