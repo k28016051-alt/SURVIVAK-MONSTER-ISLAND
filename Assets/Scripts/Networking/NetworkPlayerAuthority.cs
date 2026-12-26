@@ -36,6 +36,7 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     private float nextInputSend;
     private float verticalVelocity;
     private bool controlsEnabled = true;
+    private float nextServerAttackTime;
 
     private void Awake()
     {
@@ -101,13 +102,18 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     [ServerRpc]
     private void AttackServerRpc(NetworkObjectReference targetReference, float requestedDamage)
     {
-        if (Health.Value <= 0f || !targetReference.TryGet(out NetworkObject target) || target == null) return;
+        if (Health.Value <= 0f || Time.time < nextServerAttackTime ||
+            !targetReference.TryGet(out NetworkObject target) || target == null) return;
+        nextServerAttackTime = Time.time + 0.6f;
         Vector3 origin = transform.position + Vector3.up;
         Vector3 destination = target.transform.position + Vector3.up;
         float distance = Vector3.Distance(origin, destination);
         if (distance > attackRange) return;
-        if (Physics.Linecast(origin, destination, out RaycastHit obstruction) &&
-            obstruction.transform.root != target.transform.root) return;
+        RaycastHit[] obstructions = Physics.RaycastAll(origin, (destination - origin).normalized,
+            Mathf.Max(0f, distance - 0.25f));
+        foreach (RaycastHit obstruction in obstructions)
+            if (obstruction.transform.root != transform.root &&
+                obstruction.transform.root != target.transform.root) return;
 
         PvPPlayerIdentity attackerIdentity = GetComponent<PvPPlayerIdentity>();
         PvPPlayerIdentity targetIdentity = target.GetComponent<PvPPlayerIdentity>();
