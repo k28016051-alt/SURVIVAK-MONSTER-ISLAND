@@ -537,6 +537,7 @@ func request_pickup(pickup_id: String) -> void:
     inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
     pickup_removed.rpc(pickup_id)
 
+@rpc("any_peer", "call_remote", "reliable")
 func request_use_consumable(item_id: String) -> void:
     if not multiplayer.is_server():
         return
