@@ -139,14 +139,13 @@ static func create_building(kind: String) -> Node3D:
             flame_material.emission_enabled = true
             flame_material.emission = Color(1.0, 0.18, 0.025)
             flame_material.emission_energy_multiplier = 1.4
-            var ember_mat := _mat(Color(1.0, 0.42, 0.06))
-            ember_mat.emission_enabled = true
-            ember_mat.emission = Color(1.0, 0.22, 0.025)
-            ember_mat.emission_energy_multiplier = 0.8
             for i in 5:
                 var a := TAU * float(i) / 5.0
-                var ember := _sphere(root, Vector3(cos(a) * 0.20, 0.38, sin(a) * 0.20), Vector3(0.08, 0.05, 0.08), Color(1.0, 0.32, 0.035))
-                ember.material_override = ember_mat
+                var ember_node := _mesh(root, SphereMesh.new(), Vector3(cos(a) * 0.20, 0.38, sin(a) * 0.20), Color(1.0, 0.32, 0.035), Vector3(0.08, 0.05, 0.08))
+                var ember_mat := ember_node.material_override as StandardMaterial3D
+                ember_mat.emission_enabled = true
+                ember_mat.emission = Color(1.0, 0.22, 0.025)
+                ember_mat.emission_energy_multiplier = 0.8
         _:
             _box(root, Vector3(0, 0.5, 0), Vector3(2.0, 1.0, 0.3), wood)
     return root
