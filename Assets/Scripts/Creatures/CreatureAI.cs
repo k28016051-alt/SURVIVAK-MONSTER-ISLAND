@@ -190,6 +190,9 @@ public class CreatureAI : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned &&
+            (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         if(dead || amount<=0)return;
         float finalDamage=equipment!=null?equipment.AbsorbDamage(amount):amount;
         health=Mathf.Max(0,health-finalDamage);
