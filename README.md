@@ -73,3 +73,12 @@ GitHub Actions runs `python tools/validate_csharp_sources.py` and a .NET 8 build
 - Server interaction RPCs: see `Docs/NETWORK_ITEMS_COMBAT_CREATURES_RU.md`. Chest/cupboard/door and taming paths have been added but still need in-Unity multi-client validation.
 
 - Account authentication starter and dedicated-server instructions: [ServerBackend/README_RU.md](ServerBackend/README_RU.md).
+
+
+## Быстрая сборка стартовой сцены в Unity
+
+После открытия проекта в Unity 6 запусти меню **SURVIVAK → СОБРАТЬ ВСЮ ИГРУ (стартовая сцена)**. Генератор создаёт тестовый остров, ресурсы, оружие, экипировку, подводных существ, Годзиллу/яйцо/медведя, игрока, мобильный интерфейс, сетевые префабы и сцену `Assets/Scenes/SURVIVAK_Main.unity`, затем добавляет её в Build Settings. Это процедурная стартовая сцена с placeholder-геометрией, а не готовая финальная графика.
+
+## Развёртывание аккаунтов
+
+Шаблон Docker Compose + Caddy для HTTPS Auth API находится в [deploy/README_RU.md](deploy/README_RU.md). Он требует собственного Linux VPS, домена и секретов. Это не разворачивает игровой Dedicated Server автоматически.
