@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 
 /// <summary>Плавание, бой, команды и босс-поведение подводных существ.</summary>
 [DisallowMultipleComponent]
@@ -84,17 +85,24 @@ public class UnderwaterCreatureController : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
-        if (isTamed || amount <= 0f || currentHealth <= 0f) return;
+        NetworkObject networkObject = GetComponent<NetworkObject>();
+        if ((networkObject != null && networkObject.IsSpawned && !networkObject.IsServer) ||
+            isTamed || amount <= 0f || currentHealth <= 0f) return;
         currentHealth = Mathf.Max(0f, currentHealth - amount);
         if (currentHealth <= 0f)
         {
             Debug.Log(name + " побеждён.");
-            Destroy(gameObject);
+            if (networkObject != null && networkObject.IsSpawned && networkObject.IsServer)
+                networkObject.Despawn(true);
+            else Destroy(gameObject);
         }
     }
 
     private void Update()
     {
+        NetworkObject networkObject = GetComponent<NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned && !networkObject.IsServer) return;
+
         if (isTamed)
         {
             UpdatePet();
