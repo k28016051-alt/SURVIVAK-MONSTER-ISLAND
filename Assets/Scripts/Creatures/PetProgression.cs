@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class PetProgression : MonoBehaviour
@@ -59,5 +60,26 @@ public class PetProgression : MonoBehaviour
         upgradePoints--;
         creatureAI.ApplyProgressionBonuses(0,0,.2f);
         return true;
+    }
+
+    [Serializable] private class ProgressionSaveData { public int level; public float experience; public int upgradePoints; }
+
+    public string SaveToJson()
+    {
+        return JsonUtility.ToJson(new ProgressionSaveData { level = level, experience = experience, upgradePoints = upgradePoints });
+    }
+
+    public void LoadFromJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return;
+        try
+        {
+            ProgressionSaveData data = JsonUtility.FromJson<ProgressionSaveData>(json);
+            if (data == null) return;
+            level = Mathf.Max(1, data.level);
+            experience = Mathf.Max(0f, data.experience);
+            upgradePoints = Mathf.Max(0, data.upgradePoints);
+        }
+        catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки прокачки питомца: " + e.Message); }
     }
 }
