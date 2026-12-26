@@ -43,7 +43,7 @@ public class NetworkBuildingCommands : NetworkBehaviour
         if (typeValue < 0 || typeValue > 4 || amount < 1 || amount > 10000 ||
             !reference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned ||
             !CanAct(target.transform)) return;
-        StorageChest chest = target.GetComponent<StorageChest>();
+        StorageChest chest = target.GetComponentInChildren<StorageChest>(true);
         Inventory inventory = GetComponent<Inventory>();
         NetworkResourceInventorySync sync = GetComponent<NetworkResourceInventorySync>();
         if (chest == null || inventory == null) return;
@@ -58,7 +58,7 @@ public class NetworkBuildingCommands : NetworkBehaviour
         if (typeValue < 0 || typeValue > 2 || amount < 1 || amount > 10000 ||
             !reference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned ||
             !CanAct(target.transform)) return;
-        TerritoryCupboard cupboard = target.GetComponent<TerritoryCupboard>();
+        TerritoryCupboard cupboard = target.GetComponentInChildren<TerritoryCupboard>(true);
         PvPPlayerIdentity identity = GetComponent<PvPPlayerIdentity>();
         Inventory inventory = GetComponent<Inventory>();
         if (cupboard == null || identity == null || inventory == null || !cupboard.CanAccess(identity.PlayerId)) return;
@@ -75,7 +75,7 @@ public class NetworkBuildingCommands : NetworkBehaviour
     {
         if (code == null || code.Length != 4 || !reference.TryGet(out NetworkObject target) ||
             target == null || !target.IsSpawned || !CanAct(target.transform)) return;
-        DoorLock door = target.GetComponent<DoorLock>();
+        DoorLock door = target.GetComponentInChildren<DoorLock>(true);
         if (door == null) return;
         TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
         PvPPlayerIdentity identity = GetComponent<PvPPlayerIdentity>();
