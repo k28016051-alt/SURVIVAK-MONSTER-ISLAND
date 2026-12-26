@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SurvivakServerMode { PvP }
+public enum SurvivakServerMode { PvP = 1 }
 
 [Serializable]
 public class SurvivakServerEntry
