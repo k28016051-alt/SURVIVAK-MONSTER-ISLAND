@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// Компонент экипировки акваланга. Добавляется на объект игрока.
-// Интерфейс инвентаря пока не вызывает эти методы автоматически.
+// Компонент экипировки акваланга. Вызывается системой инвентаря.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(OxygenSystem))]
 public class ScubaTankEquipment : MonoBehaviour
