@@ -37,7 +37,9 @@ public class DinosaurTaming : MonoBehaviour
             if(companion!=null)companion.SetTamed(true);
             if(creatureAI!=null)creatureAI.enabled=false;
             PetSaveIdentity saveIdentity = GetComponent<PetSaveIdentity>();
-            if (saveIdentity != null && player != null) saveIdentity.BindOwner(player);
+            if (saveIdentity == null) saveIdentity = gameObject.AddComponent<PetSaveIdentity>();
+            if (string.IsNullOrWhiteSpace(saveIdentity.PrefabKey)) saveIdentity.Configure(gameObject.name);
+            if (player != null) saveIdentity.BindOwner(player);
             Debug.Log("SURVIVAK: существо приручено — "+name);
         }
         return true;
