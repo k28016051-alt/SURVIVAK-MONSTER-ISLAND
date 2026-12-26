@@ -111,6 +111,9 @@ func _on_auth_verified(result: int, response_code: int, _headers: PackedStringAr
         multiplayer.multiplayer_peer.disconnect_peer(peer_id)
         return
     authenticated[peer_id] = account_id
+    var world_authority := get_node_or_null("WorldAuthority")
+    if world_authority != null:
+        world_authority.register_player_server(account_id)
     _load_profile(account_id)
     print("Authenticated account %s (%s)" % [account_id, display_name])
     auth_result.rpc_id(peer_id, true, display_name)
@@ -125,6 +128,9 @@ func auth_result(accepted: bool, display_name: String) -> void:
 
 func is_peer_authenticated(peer_id: int) -> bool:
     return authenticated.has(peer_id)
+
+func get_account_id(peer_id: int) -> String:
+    return str(authenticated.get(peer_id, ""))
 
 func _apply_monthly_wipe() -> void:
     var now := Time.get_datetime_dict_from_system(true)
