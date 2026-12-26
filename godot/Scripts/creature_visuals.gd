@@ -29,26 +29,28 @@ static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color:
     part.rotation = rot
     var mat := StandardMaterial3D.new()
     mat.albedo_color = color
-    mat.roughness = 0.88
+    mat.roughness = 0.76
+    mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+    mat.metallic = 0.015
     part.material_override = mat
     parent.add_child(part)
     return part
 
 static func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
     var mesh := SphereMesh.new()
-    mesh.radial_segments = 10
-    mesh.rings = 6
+    mesh.radial_segments = 16
+    mesh.rings = 10
     _add(parent, mesh, pos, size, color)
 
 static func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
     var mesh := CapsuleMesh.new()
-    mesh.radial_segments = 8
-    mesh.rings = 4
+    mesh.radial_segments = 12
+    mesh.rings = 6
     _add(parent, mesh, pos, size, color, rot)
 
 static func _cone(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
     var mesh := ConeMesh.new()
-    mesh.radial_segments = 6
+    mesh.radial_segments = 8
     _add(parent, mesh, pos, size, color, rot)
 
 static func _build_bear(root: Node3D) -> void:
@@ -62,10 +64,13 @@ static func _build_bear(root: Node3D) -> void:
     for side in [-1.0, 1.0]:
         _sphere(root, Vector3(side * 0.49, 1.98, -0.55), Vector3(0.22, 0.24, 0.18), fur)
         _sphere(root, Vector3(side * 0.49, 2.0, -0.66), Vector3(0.10, 0.12, 0.08), dark)
+        _sphere(root, Vector3(side * 0.29, 1.70, -1.12), Vector3(0.075, 0.085, 0.055), Color(0.10, 0.07, 0.035))
         _capsule(root, Vector3(side * 0.48, 0.53, -0.52), Vector3(0.34, 0.58, 0.34), fur)
         _capsule(root, Vector3(side * 0.48, 0.53, 0.55), Vector3(0.34, 0.58, 0.34), fur)
         _sphere(root, Vector3(side * 0.48, 0.20, -0.57), Vector3(0.28, 0.16, 0.34), dark)
         _sphere(root, Vector3(side * 0.48, 0.20, 0.50), Vector3(0.28, 0.16, 0.34), dark)
+        for claw in 3:
+            _cone(root, Vector3(side * 0.48 + (float(claw) - 1.0) * 0.13, 0.12, -0.82), Vector3(0.07, 0.20, 0.07), Color(0.12, 0.10, 0.08), Vector3(PI, 0, 0))
     _sphere(root, Vector3(0, 0.93, 0.95), Vector3(0.20, 0.20, 0.22), fur)
 
 static func _build_dinosaur(root: Node3D, small: bool) -> void:
@@ -79,6 +84,7 @@ static func _build_dinosaur(root: Node3D, small: bool) -> void:
     _sphere(root, Vector3(0, 1.98, -1.35), Vector3(0.36, 0.18, 0.38), dark)
     for side in [-1.0, 1.0]:
         _sphere(root, Vector3(side * 0.34, 2.27, -1.12), Vector3(0.09, 0.09, 0.08), Color(1.0, 0.78, 0.12))
+        _sphere(root, Vector3(side * 0.34, 2.27, -1.19), Vector3(0.035, 0.045, 0.035), Color(0.035, 0.025, 0.015))
         _capsule(root, Vector3(side * 0.48, 0.52, 0.12), Vector3(0.32, 0.62, 0.34), green)
         _capsule(root, Vector3(side * 0.40, 1.35, -0.52), Vector3(0.18, 0.40, 0.18), green, Vector3(0, 0, side * -0.35))
     for i in 5:
@@ -107,6 +113,9 @@ static func _build_godzilla(root: Node3D, baby: bool) -> void:
         _cone(root, Vector3(0, y, z), Vector3(0.38, 0.72, 0.34), plates)
     _capsule(root, Vector3(0, 2.05, 1.55), Vector3(0.56, 2.0, 0.52), scales, Vector3(PI * 0.5, 0, 0))
     _sphere(root, Vector3(0, 1.86, 2.65), Vector3(0.48, 0.42, 0.65), scales)
+    for i in 5:
+        var tail_z := 1.1 + float(i) * 0.36
+        _cone(root, Vector3(0, 2.28 - float(i) * 0.055, tail_z), Vector3(0.24 - float(i) * 0.025, 0.42 - float(i) * 0.035, 0.22), plates)
     if baby:
         root.scale = Vector3.ONE * 0.48
 
@@ -128,6 +137,8 @@ static func _build_lion(root: Node3D) -> void:
     _sphere(root, Vector3(0, 1.52, -1.08), Vector3(0.38, 0.28, 0.35), fur)
     for side in [-1.0, 1.0]:
         _sphere(root, Vector3(side * 0.45, 1.85, -0.78), Vector3(0.16, 0.18, 0.13), fur)
+        _sphere(root, Vector3(side * 0.29, 1.57, -1.31), Vector3(0.075, 0.085, 0.055), Color(0.95, 0.72, 0.16))
+        _sphere(root, Vector3(side * 0.29, 1.57, -1.36), Vector3(0.03, 0.05, 0.025), Color(0.05, 0.035, 0.02))
         _capsule(root, Vector3(side * 0.45, 0.48, -0.48), Vector3(0.28, 0.58, 0.3), fur)
         _capsule(root, Vector3(side * 0.45, 0.48, 0.52), Vector3(0.28, 0.58, 0.3), fur)
     _capsule(root, Vector3(0, 0.95, 1.15), Vector3(0.16, 1.0, 0.16), fur, Vector3(PI * 0.5, 0, 0))
@@ -138,7 +149,10 @@ static func _build_leviathan(root: Node3D) -> void:
     _sphere(root, Vector3(0, 1.2, 0), Vector3(1.0, 0.72, 2.0), deep)
     _sphere(root, Vector3(0, 1.0, -1.55), Vector3(0.72, 0.52, 0.85), deep)
     _sphere(root, Vector3(0, 0.85, -2.15), Vector3(0.58, 0.25, 0.58), belly)
+    _sphere(root, Vector3(0, 1.0, -2.62), Vector3(0.43, 0.20, 0.24), deep)
     for side in [-1.0, 1.0]:
         _sphere(root, Vector3(side * 0.8, 0.9, -0.2), Vector3(0.65, 0.16, 0.85), deep)
         _sphere(root, Vector3(side * 0.22, 1.42, -1.9), Vector3(0.12, 0.12, 0.12), Color(0.95, 0.72, 0.12))
+        _sphere(root, Vector3(side * 0.22, 1.42, -1.98), Vector3(0.045, 0.06, 0.04), Color(0.02, 0.03, 0.04))
+        _cone(root, Vector3(side * 0.35, 0.98, -2.32), Vector3(0.12, 0.28, 0.12), Color(0.75, 0.83, 0.78))
     _capsule(root, Vector3(0, 1.35, 2.0), Vector3(0.42, 1.7, 0.42), deep, Vector3(PI * 0.5, 0, 0))
