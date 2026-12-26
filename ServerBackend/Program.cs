@@ -81,6 +81,38 @@ app.MapPost("/auth/login", async (AuthRequest request) =>
     finally { gate.Release(); }
 }).RequireRateLimiting("auth");
 
+app.MapPost("/auth/verify", (VerifyRequest request) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 4096)
+        return Results.Unauthorized();
+    var parts = request.Token.Split('.');
+    if (parts.Length != 2) return Results.Unauthorized();
+    try
+    {
+        byte[] supplied = FromBase64Url(parts[1]);
+        byte[] expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret!), Encoding.UTF8.GetBytes(parts[0]));
+        if (supplied.Length != expected.Length || !CryptographicOperations.FixedTimeEquals(supplied, expected))
+            return Results.Unauthorized();
+        using var document = JsonDocument.Parse(FromBase64Url(parts[0]));
+        var root = document.RootElement;
+        var accountId = root.TryGetProperty("sub", out var sub) ? sub.GetString() : null;
+        var displayName = root.TryGetProperty("name", out var name) ? name.GetString() : null;
+        var expiry = root.TryGetProperty("exp", out var exp) && exp.TryGetInt64(out var value) ? value : 0L;
+        if (string.IsNullOrWhiteSpace(accountId) || string.IsNullOrWhiteSpace(displayName) ||
+            expiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+            return Results.Unauthorized();
+        return Results.Ok(new { accountId, displayName });
+    }
+    catch (Exception) { return Results.Unauthorized(); }
+}).RequireRateLimiting("auth");
+
+byte[] FromBase64Url(string value)
+{
+    var normalized = value.Replace('-', '+').Replace('_', '/');
+    normalized = normalized.PadRight(normalized.Length + (4 - normalized.Length % 4) % 4, '=');
+    return Convert.FromBase64String(normalized);
+}
+
 app.Run();
 
 string? ValidateRequest(AuthRequest request)
@@ -131,7 +163,7 @@ async Task SaveUsersAsync()
     File.Move(temp, usersPath, true);
 }
 
-record AuthRequest(string UserName, string Password, string? DisplayName);
+record AuthRequest(string UserName, string Password, string? DisplayName);\nrecord VerifyRequest(string Token);
 sealed class UserRecord
 {
     public string AccountId { get; set; } = "";
