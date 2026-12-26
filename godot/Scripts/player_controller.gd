@@ -135,8 +135,8 @@ func _create_weapon_hud() -> void:
     row.position = Vector2(18, 92)
     row.add_theme_constant_override("separation", 5)
     layer.add_child(row)
-    var weapons := ["club", "spear", "bow", "pistol", "shotgun", "rifle", "rpg"]
-    var labels := ["Дуб", "Коп", "Лук", "Пист", "Дроб", "Винт", "РПГ"]
+    var weapons := ["club", "spear", "bow", "pistol", "shotgun", "rifle", "rpg", "grenade", "c4", "pickaxe", "hatchet"]
+    var labels := ["Дуб", "Коп", "Лук", "Пист", "Дроб", "Винт", "РПГ", "Гран", "C4", "Кирка", "Топор"]
     for i in weapons.size():
         var button := Button.new()
         button.text = labels[i]
@@ -158,7 +158,7 @@ func _update_weapon_visual() -> void:
     if old != null:
         old.queue_free()
     var prop_script = load("res://Scripts/prop_visuals.gd")
-    var held: Node3D = prop_script.create_weapon(equipped_weapon)
+    var held: Node3D = prop_script.create_tool(equipped_weapon) if equipped_weapon in ["pickaxe", "hatchet"] else prop_script.create_weapon(equipped_weapon)
     held.name = "HeldWeapon"
     held.position = Vector3(0.48, -0.38, -0.78)
     held.rotation = Vector3(0.0, deg_to_rad(-8.0), deg_to_rad(-5.0))
@@ -172,7 +172,7 @@ func _refresh_inventory() -> void:
 func _attack_placeholder() -> void:
     if multiplayer.multiplayer_peer == null and _authority != null:
         var offline_target := ""
-        var offline_distance := 55.0 if equipped_weapon in ["bow", "pistol", "shotgun", "rifle", "rpg"] else 4.5
+        var offline_distance := 55.0 if equipped_weapon in ["bow", "pistol", "shotgun", "rifle", "rpg", "grenade", "c4"] else 4.5
         for key in _remote_avatars.keys():
             if str(key).begins_with("structure_"):
                 var target: Node3D = _remote_avatars[key]
