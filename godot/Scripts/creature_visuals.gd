@@ -7,6 +7,10 @@ static func create(kind: String) -> Node3D:
     match kind:
         "bear":
             _build_bear(root)
+        "lion":
+            _build_lion(root)
+        "leviathan":
+            _build_leviathan(root)
         "dinosaur":
             _build_dinosaur(root, false)
         "godzilla":
@@ -115,3 +119,26 @@ static func _build_egg(root: Node3D) -> void:
     for i in 7:
         var angle := TAU * float(i) / 7.0
         _sphere(root, Vector3(cos(angle) * 0.55, 0.85 + float(i % 3) * 0.38, sin(angle) * 0.55), Vector3(0.09, 0.12, 0.09), Color(0.42, 0.56, 0.34))
+
+static func _build_lion(root: Node3D) -> void:
+    var fur := Color(0.68, 0.43, 0.17)
+    var mane := Color(0.38, 0.20, 0.08)
+    _sphere(root, Vector3(0, 1.05, 0), Vector3(0.72, 0.78, 1.12), fur)
+    _sphere(root, Vector3(0, 1.48, -0.65), Vector3(0.72, 0.78, 0.72), mane)
+    _sphere(root, Vector3(0, 1.52, -1.08), Vector3(0.38, 0.28, 0.35), fur)
+    for side in [-1.0, 1.0]:
+        _sphere(root, Vector3(side * 0.45, 1.85, -0.78), Vector3(0.16, 0.18, 0.13), fur)
+        _capsule(root, Vector3(side * 0.45, 0.48, -0.48), Vector3(0.28, 0.58, 0.3), fur)
+        _capsule(root, Vector3(side * 0.45, 0.48, 0.52), Vector3(0.28, 0.58, 0.3), fur)
+    _capsule(root, Vector3(0, 0.95, 1.15), Vector3(0.16, 1.0, 0.16), fur, Vector3(PI * 0.5, 0, 0))
+
+static func _build_leviathan(root: Node3D) -> void:
+    var deep := Color(0.08, 0.25, 0.34)
+    var belly := Color(0.32, 0.52, 0.54)
+    _sphere(root, Vector3(0, 1.2, 0), Vector3(1.0, 0.72, 2.0), deep)
+    _sphere(root, Vector3(0, 1.0, -1.55), Vector3(0.72, 0.52, 0.85), deep)
+    _sphere(root, Vector3(0, 0.85, -2.15), Vector3(0.58, 0.25, 0.58), belly)
+    for side in [-1.0, 1.0]:
+        _sphere(root, Vector3(side * 0.8, 0.9, -0.2), Vector3(0.65, 0.16, 0.85), deep)
+        _sphere(root, Vector3(side * 0.22, 1.42, -1.9), Vector3(0.12, 0.12, 0.12), Color(0.95, 0.72, 0.12))
+    _capsule(root, Vector3(0, 1.35, 2.0), Vector3(0.42, 1.7, 0.42), deep, Vector3(PI * 0.5, 0, 0))
