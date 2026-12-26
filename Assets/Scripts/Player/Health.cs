@@ -117,6 +117,12 @@ public class Health : MonoBehaviour
         Debug.Log("SURVIVAK: игрок возродился.");
     }
 
+    public void SetInitialSpawnPoint(Vector3 position, Quaternion rotation)
+    {
+        initialPosition = position;
+        initialRotation = rotation;
+    }
+
     public void SetRespawnPoint(Transform point)
     {
         if (point != null)
