@@ -67,6 +67,11 @@ public class UnderwaterCreatureTaming : MonoBehaviour
         return true;
     }
 
+    public void SetTamedForLoad()
+    {
+        isTamed = true;
+    }
+
     public bool Claim(Transform player)
     {
         if (!isTamed || player == null) return false;
