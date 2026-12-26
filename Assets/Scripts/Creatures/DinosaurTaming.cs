@@ -39,6 +39,24 @@ public class DinosaurTaming : MonoBehaviour
         return true;
     }
 
+    public void SetTamedForLoad()
+    {
+        tamed = true;
+        if (breeding != null) breeding.SetTamed(true);
+        if (companion != null) companion.SetTamed(true);
+        if (creatureAI != null) creatureAI.enabled = false;
+    }
+
+    public void RestoreTamedOwner(Transform player)
+    {
+        if (!tamed || player == null) return;
+        if (companion != null)
+        {
+            companion.SetTamed(true);
+            companion.Claim(player);
+        }
+    }
+
     public bool TryMount(Transform player)
     {
         if(!tamed || mountController==null)return false;
