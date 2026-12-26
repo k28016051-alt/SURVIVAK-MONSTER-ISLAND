@@ -129,9 +129,10 @@ public class NetworkWeaponAuthority : NetworkBehaviour
         ItemInventory.Slot entry = inventory.GetSlot(slot);
         if (entry == null || entry.item == null || entry.item.CombatItem == null ||
             entry.item.CombatItem.IsArmor || entry.amount < 1) return;
-        if (!weapon.Equip(entry.item.CombatItem)) return;
+        CombatItemData selectedWeapon = entry.item.CombatItem;
+        if (!weapon.Equip(selectedWeapon)) return;
         if (!inventory.RemoveFromSlot(slot, 1)) return;
-        equippedAssetName.Value = new FixedString64Bytes(entry.item.CombatItem.name);
+        equippedAssetName.Value = new FixedString64Bytes(selectedWeapon.name);
         serverAmmo.Value = weapon.CurrentAmmo;
         serverDurability.Value = weapon.CurrentDurability;
         ApplyWeaponState();
