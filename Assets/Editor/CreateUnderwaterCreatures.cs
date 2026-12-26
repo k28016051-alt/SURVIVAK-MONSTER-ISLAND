@@ -61,11 +61,16 @@ public static class CreateUnderwaterCreatures
         Renderer renderer = creature.GetComponent<Renderer>();
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) shader = Shader.Find("Standard");
-        Material material = new Material(shader);
-        material.name = assetName + "_Material";
-        material.color = color;
         string materialPath = Root + "/" + assetName + "_Material.mat";
-        AssetDatabase.CreateAsset(material, materialPath);
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if (material == null)
+        {
+            material = new Material(shader);
+            material.name = assetName + "_Material";
+            AssetDatabase.CreateAsset(material, materialPath);
+        }
+        material.color = color;
+        EditorUtility.SetDirty(material);
         renderer.sharedMaterial = material;
 
         UnderwaterCreatureController controller = creature.AddComponent<UnderwaterCreatureController>();
