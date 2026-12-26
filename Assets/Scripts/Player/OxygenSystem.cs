@@ -20,7 +20,14 @@ public class OxygenSystem : MonoBehaviour
     [SerializeField] private Health health;
 
     public float CurrentOxygen { get; private set; }
-    public float MaxOxygen => maxOxygen + equipmentOxygenBonus;
+    public float MaxOxygen => maxOxygen + equipmentOxygenBonus + GetCarriedTankBonus();
+
+    private float GetCarriedTankBonus()
+    {
+        ItemInventory inventory = GetComponent<ItemInventory>();
+        bool carryingTank = scubaTankItem != null && scubaTankItem.IsScubaTank && inventory != null && inventory.CountItem(scubaTankItem) > 0;
+        return carryingTank ? scubaTankOxygenBonus : 0f;
+    }
     private float equipmentOxygenBonus;
     public bool IsDrowning => CurrentOxygen <= 0f;
     public event Action OnOxygenChanged;
