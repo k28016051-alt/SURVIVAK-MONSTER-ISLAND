@@ -11,6 +11,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
     _rng.seed = 734921
     _create_ocean()
+    _create_terrain()
     _create_beach()
     _create_hills()
     _create_trees()
@@ -20,6 +21,58 @@ func _ready() -> void:
     _create_ore_deposits()
     _create_cave_entrance()
     _create_underwater_reef()
+
+func _terrain_height(x: float, z: float) -> float:
+    var distance := Vector2(x, z).length()
+    var island_falloff := clampf(1.0 - distance / 101.0, 0.0, 1.0)
+    var broad_hills := sin(x * 0.035) * 1.7 + cos(z * 0.041) * 1.5
+    var ridges := sin((x + z) * 0.075) * 0.65 + cos((x - z) * 0.061) * 0.55
+    return maxf(-0.15, island_falloff * (2.0 + broad_hills + ridges + 4.5 * exp(-distance * distance / 1900.0)))
+
+func _create_terrain() -> void:
+    # Полноценная треугольная 3D-поверхность острова с физической коллизией.
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var cells := 72
+    var extent := 102.0
+    var step := extent * 2.0 / float(cells)
+    for z_index in cells:
+        for x_index in cells:
+            var x0 := -extent + float(x_index) * step
+            var x1 := x0 + step
+            var z0 := -extent + float(z_index) * step
+            var z1 := z0 + step
+            var a := Vector3(x0, _terrain_height(x0, z0), z0)
+            var b := Vector3(x1, _terrain_height(x1, z0), z0)
+            var c := Vector3(x0, _terrain_height(x0, z1), z1)
+            var d := Vector3(x1, _terrain_height(x1, z1), z1)
+            surface.set_uv(Vector2(float(x_index) / cells, float(z_index) / cells))
+            surface.add_vertex(a)
+            surface.set_uv(Vector2(float(x_index + 1) / cells, float(z_index) / cells))
+            surface.add_vertex(c)
+            surface.set_uv(Vector2(float(x_index) / cells, float(z_index + 1) / cells))
+            surface.add_vertex(b)
+            surface.set_uv(Vector2(float(x_index + 1) / cells, float(z_index) / cells))
+            surface.add_vertex(c)
+            surface.set_uv(Vector2(float(x_index + 1) / cells, float(z_index + 1) / cells))
+            surface.add_vertex(d)
+            surface.set_uv(Vector2(float(x_index) / cells, float(z_index + 1) / cells))
+            surface.add_vertex(b)
+    surface.generate_normals()
+    var terrain_mesh := surface.commit()
+    var terrain_material := _material(Color(0.20, 0.34, 0.16))
+    terrain_material.roughness = 1.0
+    terrain_mesh.surface_set_material(0, terrain_material)
+    var terrain_body := StaticBody3D.new()
+    terrain_body.name = "IslandTerrainCollision"
+    var terrain_visual := MeshInstance3D.new()
+    terrain_visual.name = "IslandTerrain"
+    terrain_visual.mesh = terrain_mesh
+    terrain_body.add_child(terrain_visual)
+    var terrain_collision := CollisionShape3D.new()
+    terrain_collision.shape = terrain_mesh.create_trimesh_shape()
+    terrain_body.add_child(terrain_collision)
+    add_child(terrain_body)
 
 func _create_ocean() -> void:
     var water := MeshInstance3D.new()
