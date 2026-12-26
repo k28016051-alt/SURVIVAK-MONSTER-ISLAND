@@ -58,6 +58,8 @@ public class CreatureAI : MonoBehaviour
 
     private void Update()
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned && !networkObject.IsServer) return;
         if(dead)return;
         if(isCompanion){UpdateCompanion();return;}
         FindTarget();
@@ -199,7 +201,13 @@ public class CreatureAI : MonoBehaviour
 
             CreatureAnimationDriver animationDriver=GetComponent<CreatureAnimationDriver>();
             if(animationDriver!=null)animationDriver.TriggerDeath();
-            else gameObject.SetActive(false);
+            Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+            if (networkObject != null && networkObject.IsSpawned && networkObject.IsServer)
+                networkObject.Despawn(true);
+            else if (networkObject == null || !networkObject.IsSpawned)
+            {
+                if (animationDriver == null) gameObject.SetActive(false);
+            }
         }
     }
 
