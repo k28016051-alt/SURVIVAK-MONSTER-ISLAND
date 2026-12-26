@@ -41,6 +41,13 @@ public class PlayerInteractor : MonoBehaviour
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance)) return;
 
+        SurvivalConsumablePickup consumable = hit.collider.GetComponentInParent<SurvivalConsumablePickup>();
+        if (consumable != null)
+        {
+            SurvivalNeeds needs = GetComponent<SurvivalNeeds>();
+            if (consumable.TryUse(needs)) return;
+        }
+
         SleepingBag bag = hit.collider.GetComponentInParent<SleepingBag>();
         if (bag != null)
         {
