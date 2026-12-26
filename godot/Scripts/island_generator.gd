@@ -1,4 +1,6 @@
 extends Node3D
+
+const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 ## Мобильный процедурный остров: холмы, берег, джунгли, скалы, пещерный вход и мелководный риф.
 @export var island_radius := 92.0
 @export var hill_count := 16
@@ -291,7 +293,4 @@ func _create_underwater_reef() -> void:
         add_child(coral)
 
 func _material(color: Color) -> StandardMaterial3D:
-    var material := StandardMaterial3D.new()
-    material.albedo_color = color
-    material.roughness = 1.0
-    return material
+    return SurfaceMaterials.make(color, 0.9, 0.0, Vector3(3.5, 3.5, 3.5))
