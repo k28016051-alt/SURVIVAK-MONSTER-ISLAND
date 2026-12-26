@@ -86,7 +86,7 @@ public static class CreateSurvivakCreaturePrefabs
         }
         zoneData.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(bossZoneObject);
-        EditorUtility.SetDirty(eggObject);
+        if (eggObject != null) EditorUtility.SetDirty(eggObject);
         EditorUtility.SetDirty(bearZoneObject);
     }
 
