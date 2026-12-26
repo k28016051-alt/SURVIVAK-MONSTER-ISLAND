@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Netcode;
 
 /// <summary>
 /// Шкаф территории: хранит ресурсы на содержание базы и запрещает чужое строительство в радиусе.
 /// ownerId задаётся идентификатором игрока; друзья добавляются в authorizedPlayerIds.
 /// </summary>
 [DisallowMultipleComponent]
-public class TerritoryCupboard : MonoBehaviour
+[RequireComponent(typeof(NetworkObject))]
+public class TerritoryCupboard : NetworkBehaviour
 {
     [Header("Владелец и территория")]
     [SerializeField] private string ownerId = "local_player";
@@ -33,6 +35,41 @@ public class TerritoryCupboard : MonoBehaviour
     private bool upkeepActive = true;
     private long lastClockUtcTicks;
     private const int MaxOfflineUpkeepCycles = 168;
+    private readonly NetworkVariable<int> netWood = new NetworkVariable<int>(0);
+    private readonly NetworkVariable<int> netStone = new NetworkVariable<int>(0);
+    private readonly NetworkVariable<int> netMetal = new NetworkVariable<int>(0);
+    private readonly NetworkVariable<bool> netUpkeepActive = new NetworkVariable<bool>(true);
+
+    public override void OnNetworkSpawn()
+    {
+        netWood.OnValueChanged += OnNetworkStateChanged;
+        netStone.OnValueChanged += OnNetworkStateChanged;
+        netMetal.OnValueChanged += OnNetworkStateChanged;
+        netUpkeepActive.OnValueChanged += OnNetworkUpkeepChanged;
+        if (IsServer) PublishNetworkState(); else ApplyNetworkState();
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        netWood.OnValueChanged -= OnNetworkStateChanged;
+        netStone.OnValueChanged -= OnNetworkStateChanged;
+        netMetal.OnValueChanged -= OnNetworkStateChanged;
+        netUpkeepActive.OnValueChanged -= OnNetworkUpkeepChanged;
+    }
+
+    private void OnNetworkStateChanged(int previous, int current) { if (!IsServer) ApplyNetworkState(); }
+    private void OnNetworkUpkeepChanged(bool previous, bool current) { if (!IsServer) upkeepActive = current; }
+    private void ApplyNetworkState()
+    {
+        storedWood = netWood.Value; storedStone = netStone.Value; storedMetal = netMetal.Value;
+        upkeepActive = netUpkeepActive.Value;
+    }
+    private void PublishNetworkState()
+    {
+        if (!IsServer || !IsSpawned) return;
+        netWood.Value = storedWood; netStone.Value = storedStone; netMetal.Value = storedMetal;
+        netUpkeepActive.Value = upkeepActive;
+    }
 
     public string OwnerId => ownerId;
     public float ProtectionRadius => protectionRadius;
@@ -68,6 +105,7 @@ public class TerritoryCupboard : MonoBehaviour
 
     public bool AuthorizePlayer(string playerId)
     {
+        if (IsSpawned && !IsServer) return false;
         if (string.IsNullOrWhiteSpace(playerId)) return false;
         playerId = playerId.Trim();
         if (playerId == ownerId) return true;
@@ -78,6 +116,7 @@ public class TerritoryCupboard : MonoBehaviour
 
     public bool RevokePlayer(string playerId)
     {
+        if (IsSpawned && !IsServer) return false;
         if (string.IsNullOrWhiteSpace(playerId) || playerId == ownerId) return false;
         return authorizedPlayerIds.Remove(playerId.Trim());
     }
@@ -96,54 +135,67 @@ public class TerritoryCupboard : MonoBehaviour
 
     public int DepositWood(Inventory inventory, int amount)
     {
+        if (IsSpawned && !IsServer) return 0;
         int accepted = Mathf.Min(Mathf.Max(0, amount), Mathf.Max(0, 100000 - storedWood));
         if (inventory == null || accepted <= 0 || !inventory.Spend(ResourceNode.ResourceType.Wood, accepted)) return 0;
         storedWood += accepted;
+        PublishNetworkState();
         return accepted;
     }
 
     public int DepositStone(Inventory inventory, int amount)
     {
+        if (IsSpawned && !IsServer) return 0;
         int accepted = Mathf.Min(Mathf.Max(0, amount), Mathf.Max(0, 100000 - storedStone));
         if (inventory == null || accepted <= 0 || !inventory.Spend(ResourceNode.ResourceType.Stone, accepted)) return 0;
         storedStone += accepted;
+        PublishNetworkState();
         return accepted;
     }
 
     public int DepositMetal(Inventory inventory, int amount)
     {
+        if (IsSpawned && !IsServer) return 0;
         int accepted = Mathf.Min(Mathf.Max(0, amount), Mathf.Max(0, 100000 - storedMetal));
         if (inventory == null || accepted <= 0 || !inventory.Spend(ResourceNode.ResourceType.Metal, accepted)) return 0;
         storedMetal += accepted;
+        PublishNetworkState();
         return accepted;
     }
 
     public int WithdrawWood(Inventory inventory, int amount)
     {
+        if (IsSpawned && !IsServer) return 0;
         int moved = Mathf.Min(Mathf.Max(0, amount), storedWood);
         if (inventory == null || moved <= 0 || !inventory.Add(ResourceNode.ResourceType.Wood, moved)) return 0;
         storedWood -= moved;
+        PublishNetworkState();
         return moved;
     }
 
     public int WithdrawStone(Inventory inventory, int amount)
     {
+        if (IsSpawned && !IsServer) return 0;
         int moved = Mathf.Min(Mathf.Max(0, amount), storedStone);
         if (inventory == null || moved <= 0 || !inventory.Add(ResourceNode.ResourceType.Stone, moved)) return 0;
         storedStone -= moved;
+        PublishNetworkState();
         return moved;
     }
 
     public int WithdrawMetal(Inventory inventory, int amount)
     {
+        if (IsSpawned && !IsServer) return 0;
         int moved = Mathf.Min(Mathf.Max(0, amount), storedMetal);
         if (inventory == null || moved <= 0 || !inventory.Add(ResourceNode.ResourceType.Metal, moved)) return 0;
         storedMetal -= moved;
+        PublishNetworkState();
         return moved;
     }
 
     private void Update()
     {
+        if (IsSpawned && !IsServer) return;
         AdvanceUpkeepClock();
     }
 
@@ -180,10 +232,12 @@ public class TerritoryCupboard : MonoBehaviour
             storedStone -= stonePerCycle;
             storedMetal -= metalPerCycle;
             upkeepActive = true;
+            PublishNetworkState();
         }
         else
         {
             upkeepActive = false;
+            PublishNetworkState();
             DamageProtectedStructures();
             Debug.LogWarning("SURVIVAK: шкаф территории — не хватает ресурсов на содержание базы. Прочность построек снижена.");
         }
@@ -266,6 +320,7 @@ public class TerritoryCupboard : MonoBehaviour
                 raidStartUtcHour = Mathf.Clamp(data.raidStartUtcHour, 0, 23);
                 raidDurationHours = Mathf.Clamp(data.raidDurationHours, 1, 24);
             }
+            PublishNetworkState();
         }
         catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки шкафа территории: " + e.Message); }
     }
