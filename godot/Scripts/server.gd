@@ -148,6 +148,19 @@ func _apply_monthly_wipe() -> void:
         var parsed = JSON.parse_string(FileAccess.get_file_as_string(WIPE_META))
         if typeof(parsed) == TYPE_DICTIONARY:
             previous = str(parsed.get("period", ""))
+    if previous.is_empty():
+        # First installation: initialize the month marker without deleting any data.
+        var initial_meta := FileAccess.open(WIPE_META, FileAccess.WRITE)
+        if initial_meta:
+            initial_meta.store_string(JSON.stringify({"period": period, "initialized_at_utc": Time.get_datetime_string_from_system(true)}))
+            initial_meta.close()
+        DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(WORLD_DIR))
+        DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PROFILE_DIR))
+        print("SURVIVAK monthly wipe schedule initialized for %s; existing data preserved." % period)
+        return
+    if previous.length() != 7 or previous.substr(4, 1) != "-" or not previous.substr(0, 4).is_valid_int() or not previous.substr(5, 2).is_valid_int():
+        push_error("SURVIVAK wipe marker is invalid; preserving world and profiles.")
+        return
     if previous == period:
         return
     _remove_tree(WORLD_DIR)
