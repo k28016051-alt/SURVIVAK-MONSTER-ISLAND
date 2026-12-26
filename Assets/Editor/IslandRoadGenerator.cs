@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using UnityEditor;
+using Unity.Netcode;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -134,6 +135,7 @@ public static class IslandRoadGenerator
             coral.transform.position = coralPositions[i];
             coral.transform.localScale = new Vector3(1.5f, 1.1f, 1.5f);
             ResourceNode node = coral.AddComponent<ResourceNode>();
+            EnsureNetworkResourceObject(coral);
             SerializedObject data = new SerializedObject(node);
             data.FindProperty("resourceType").enumValueIndex = (int)ResourceNode.ResourceType.Metal;
             data.FindProperty("amountRemaining").intValue = 8;
@@ -170,6 +172,7 @@ public static class IslandRoadGenerator
             rock.transform.position = new Vector3(35f + (i % 3) * 4f, -5.6f, 112f + (i / 3) * 4f);
             rock.transform.localScale = new Vector3(2f, 1.2f, 1.7f);
             ResourceNode node = rock.AddComponent<ResourceNode>();
+            EnsureNetworkResourceObject(rock);
             SerializedObject data = new SerializedObject(node);
             data.FindProperty("resourceType").enumValueIndex = (int)ResourceNode.ResourceType.Stone;
             data.FindProperty("amountRemaining").intValue = 12;
@@ -231,9 +234,16 @@ public static class IslandRoadGenerator
         }
     }
 
+    private static void EnsureNetworkResourceObject(GameObject target)
+    {
+        if (target.GetComponent<NetworkObject>() == null)
+            target.AddComponent<NetworkObject>();
+    }
+
     private static void ConfigureUnderwaterNode(GameObject target, ResourceNode.ResourceType type, int amount, int perHit)
     {
         ResourceNode node = target.AddComponent<ResourceNode>();
+        EnsureNetworkResourceObject(target);
         SerializedObject serialized = new SerializedObject(node);
         serialized.FindProperty("resourceType").enumValueIndex = (int)type;
         serialized.FindProperty("amountRemaining").intValue = amount;
