@@ -14,7 +14,7 @@ This repository contains a growing set of C# gameplay systems, Unity Editor gene
 
 Unity Editor cannot be run fully on an Android phone. GitHub can store and distribute the source project, and GitHub Actions can run source-level checks, but those checks do not compile the project with Unity or build an Android app.
 
-A real Unity build will eventually require access to a compatible computer or remote cloud machine with Unity Editor and Android Build Support. Do not send passwords, account credentials, 2FA codes, signing keys, or Unity license files to anyone.
+A real Unity build requires Unity license secrets and a compatible build environment. Manual GitHub Actions workflows are included for Android AAB and Linux Dedicated Server; they have not been run successfully yet. Do not send passwords, account credentials, 2FA codes, signing keys, or Unity license files to anyone.
 
 ## Project structure
 
@@ -23,6 +23,9 @@ A real Unity build will eventually require access to a compatible computer or re
 - `Packages/manifest.json` — Unity package dependencies
 - `ProjectSettings/ProjectVersion.txt` — target Unity Editor version
 - `.github/workflows/source-integrity.yml` — static C# source structure check
+- `.github/workflows/unity-android-build.yml` — manual Android AAB build (Unity license secrets required)
+- `.github/workflows/unity-linux-server-build.yml` — manual Linux Dedicated Server build (Unity license secrets required)
+- `.github/workflows/backend-check.yml` — .NET 8 account API compile check
 
 ## Editor setup (when Unity Editor is available)
 
@@ -61,10 +64,12 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 
 ## Automated checks
 
-GitHub Actions runs `python tools/validate_csharp_sources.py` and a .NET 8 build for ServerBackend. A manual Unity 6 Android AAB workflow is available but requires Unity license secrets. Source integrity and .NET backend build do not prove that Unity compiles the project.
+GitHub Actions runs `python tools/validate_csharp_sources.py` and a .NET 8 build for ServerBackend. Manual Unity 6 Android AAB and Linux Dedicated Server workflows are available but require Unity license secrets. Source integrity and .NET backend build do not prove that Unity compiles the project.
 
 - Server browser prototype: PvP-only catalog and mobile server selection panel. It does not yet connect players or show live server status; network backend and server transport remain future work.
 
 
 - Account API starter: `ServerBackend/README_RU.md`. The JSON user store is not production-ready; public release still requires PostgreSQL, HTTPS deployment, rate limiting, a dedicated game server, and secure secret configuration.
 - Server interaction RPCs: see `Docs/NETWORK_ITEMS_COMBAT_CREATURES_RU.md`. Chest/cupboard/door and taming paths have been added but still need in-Unity multi-client validation.
+
+- Account authentication starter and dedicated-server instructions: [ServerBackend/README_RU.md](ServerBackend/README_RU.md).
