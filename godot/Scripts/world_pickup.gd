@@ -19,6 +19,11 @@ func _ready() -> void:
     collision.shape = shape
     add_child(collision)
 
+func _process(delta: float) -> void:
+    if not _taken:
+        rotation.y += delta * 0.8
+        position.y = 0.6 + sin(float(Time.get_ticks_msec()) * 0.002) * 0.10
+
 func _on_body_entered(body: Node3D) -> void:
     if _taken or not body.is_in_group("player"):
         return
