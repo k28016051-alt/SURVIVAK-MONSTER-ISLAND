@@ -25,6 +25,7 @@ public static class IslandRoadGenerator
         Terrain terrain = CreateIslandTerrain(root.transform);
         CreateSea(root.transform);
         CreateUnderwaterMarkers(root.transform);
+        CreateUnderwaterSites(root.transform);
         CreateUnderwaterResources(root.transform);
         CreateRoad(root.transform, terrain);
         CreateForest(root.transform, terrain);
@@ -174,6 +175,69 @@ public static class IslandRoadGenerator
             data.FindProperty("amountPerHit").intValue = 2;
             data.ApplyModifiedPropertiesWithoutUndo();
         }
+    }
+
+
+    // Подводные точки интереса и ресурсы для кирки/топора.
+    private static void CreateUnderwaterSites(Transform parent)
+    {
+        GameObject sites = new GameObject("Underwater_Exploration_Sites");
+        sites.transform.SetParent(parent);
+
+        Vector3 coralCenter = new Vector3(112f, 0.45f, 28f);
+        GameObject coralSite = new GameObject("Coral_Garden_POI");
+        coralSite.transform.SetParent(sites.transform);
+        coralSite.transform.position = coralCenter;
+        for (int i = 0; i < 7; i++)
+        {
+            float angle = i * Mathf.PI * 2f / 7f;
+            Vector3 offset = new Vector3(Mathf.Cos(angle) * 3.2f, 0f, Mathf.Sin(angle) * 3.2f);
+            GameObject coral = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            coral.name = "Coral_Resource_Node";
+            coral.transform.SetParent(coralSite.transform);
+            coral.transform.position = coralCenter + offset + Vector3.up * Random.Range(0.2f, 0.8f);
+            coral.transform.localScale = new Vector3(1.1f, Random.Range(1.1f, 2f), 1.1f);
+            ConfigureUnderwaterNode(coral, ResourceNode.ResourceType.Scrap, Random.Range(4, 9), 1);
+        }
+
+        Vector3 wreckCenter = new Vector3(-108f, 0.35f, -35f);
+        GameObject wreck = new GameObject("Sunken_Wreck_POI");
+        wreck.transform.SetParent(sites.transform);
+        wreck.transform.position = wreckCenter;
+        for (int i = 0; i < 5; i++)
+        {
+            GameObject crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crate.name = "Wreck_Salvage_Crate";
+            crate.transform.SetParent(wreck.transform);
+            crate.transform.position = wreckCenter + new Vector3((i - 2) * 1.8f, Random.Range(0.1f, 0.8f), Random.Range(-1.5f, 1.5f));
+            crate.transform.rotation = Quaternion.Euler(Random.Range(-12f, 12f), Random.Range(0f, 360f), Random.Range(-12f, 12f));
+            crate.transform.localScale = new Vector3(1.3f, 0.9f, 1.1f);
+            ConfigureUnderwaterNode(crate, i % 2 == 0 ? ResourceNode.ResourceType.Metal : ResourceNode.ResourceType.Scrap, Random.Range(5, 12), 1);
+        }
+
+        Vector3 caveCenter = new Vector3(35f, 0.4f, 112f);
+        GameObject cave = new GameObject("Underwater_Cave_Resources_POI");
+        cave.transform.SetParent(sites.transform);
+        cave.transform.position = caveCenter;
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject ore = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ore.name = "Underwater_Metal_Ore_Node";
+            ore.transform.SetParent(cave.transform);
+            ore.transform.position = caveCenter + new Vector3((i - 1.5f) * 2.2f, Random.Range(0f, 0.5f), (i % 2) * 1.8f);
+            ore.transform.localScale = new Vector3(1.4f, 1.1f, 1.3f);
+            ConfigureUnderwaterNode(ore, ResourceNode.ResourceType.Metal, Random.Range(8, 15), 2);
+        }
+    }
+
+    private static void ConfigureUnderwaterNode(GameObject target, ResourceNode.ResourceType type, int amount, int perHit)
+    {
+        ResourceNode node = target.AddComponent<ResourceNode>();
+        SerializedObject serialized = new SerializedObject(node);
+        serialized.FindProperty("resourceType").enumValueIndex = (int)type;
+        serialized.FindProperty("amountRemaining").intValue = amount;
+        serialized.FindProperty("amountPerHit").intValue = perHit;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void CreateRoad(Transform parent, Terrain terrain)
