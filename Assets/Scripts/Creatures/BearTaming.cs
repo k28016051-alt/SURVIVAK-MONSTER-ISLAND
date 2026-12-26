@@ -27,7 +27,9 @@ public class BearTaming : NetworkBehaviour
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private readonly NetworkVariable<ulong> replicatedOwnerClientId = new NetworkVariable<ulong>(ulong.MaxValue,
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-    public bool IsKnockedOut => !IsTamed && Time.time < (IsSpawned ? replicatedKnockoutUntil.Value : knockoutUntil);
+    private float CurrentTime => IsSpawned && NetworkManager.Singleton != null
+        ? (float)NetworkManager.Singleton.ServerTime.Time : Time.time;
+    public bool IsKnockedOut => !IsTamed && CurrentTime < (IsSpawned ? replicatedKnockoutUntil.Value : knockoutUntil);
     public bool IsTamed => IsSpawned ? replicatedTamed.Value : tamed;
     public float KnockoutProgress => Mathf.Clamp01((IsSpawned ? replicatedTorpor.Value : torpor) / knockoutRequired);
     public float TamingProgress => Mathf.Clamp01((float)(IsSpawned ? replicatedFoodFed.Value : meatFed) / meatRequired);
@@ -93,7 +95,7 @@ public class BearTaming : NetworkBehaviour
         torpor = Mathf.Min(knockoutRequired, torpor + bluntDamage * torporPerClubHit / 20f);
         if (torpor >= knockoutRequired)
         {
-            knockoutUntil = Time.time + knockoutDuration;
+            knockoutUntil = CurrentTime + knockoutDuration;
             if (IsSpawned) replicatedKnockoutUntil.Value = knockoutUntil;
             if (creatureAI != null) creatureAI.enabled = false;
             Debug.Log("SURVIVAK: медведь оглушён. Дай ему мясо!");
