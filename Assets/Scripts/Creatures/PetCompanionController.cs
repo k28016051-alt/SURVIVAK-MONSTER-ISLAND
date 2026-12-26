@@ -56,6 +56,12 @@ public class PetCompanionController : MonoBehaviour
         return true;
     }
 
+    public void RestoreSavedCommand(Command command)
+    {
+        if (!isTamed || owner == null) return;
+        SetCommand(command);
+    }
+
     public bool AddExperience(float amount)
     {
         return isTamed && progression!=null && progression.AddExperience(amount);
