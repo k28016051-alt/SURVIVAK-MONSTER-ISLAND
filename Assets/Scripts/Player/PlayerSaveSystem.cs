@@ -5,16 +5,16 @@ public class PlayerSaveSystem : MonoBehaviour
     [SerializeField] private ItemInventory inventory;
     [SerializeField] private SurvivalNeeds needs;
     [SerializeField] private InventoryItemData[] itemCatalog;
-    [SerializeField] private bool saveOnPause = true;
+    [SerializeField] private bool saveOnPause = true;\n    [SerializeField] private Health health;\n    [SerializeField] private bool savePosition = true;
 
     private const string InventoryKey="SURVIVAK_PLAYER_INVENTORY_V1";
     private const string HungerKey="SURVIVAK_HUNGER_V1";
-    private const string ThirstKey="SURVIVAK_THIRST_V1";
+    private const string ThirstKey="SURVIVAK_THIRST_V1";\n    private const string HealthKey="SURVIVAK_HEALTH_V1";\n    private const string PositionKey="SURVIVAK_POSITION_V1";
 
     private void Awake()
     {
         if(inventory==null) inventory=GetComponent<ItemInventory>();
-        if(needs==null) needs=GetComponent<SurvivalNeeds>();
+        if(needs==null) needs=GetComponent<SurvivalNeeds>();\n        if(health==null) health=GetComponent<Health>();
     }
 
     private void Start() { Load(); }
@@ -27,7 +27,7 @@ public class PlayerSaveSystem : MonoBehaviour
             PlayerPrefs.SetFloat(HungerKey,needs.Hunger);
             PlayerPrefs.SetFloat(ThirstKey,needs.Thirst);
         }
-        PlayerPrefs.Save();
+        if(health!=null) PlayerPrefs.SetFloat(HealthKey,health.CurrentHealth);\n        if(savePosition) PlayerPrefs.SetString(PositionKey, JsonUtility.ToJson(new SavedPosition(transform.position, transform.rotation)));\n        PlayerPrefs.Save();
     }
 
     public void Load()
@@ -41,6 +41,6 @@ public class PlayerSaveSystem : MonoBehaviour
             needs.SetNeeds(PlayerPrefs.GetFloat(HungerKey),PlayerPrefs.GetFloat(ThirstKey));
     }
 
-    private void OnApplicationPause(bool paused) { if(saveOnPause && paused) Save(); }
+    [System.Serializable] private class SavedPosition\n    {\n        public Vector3 position; public Quaternion rotation;\n        public SavedPosition(Vector3 p, Quaternion r) { position=p; rotation=r; }\n    }\n\n    private void OnApplicationPause(bool paused) { if(saveOnPause && paused) Save(); }
     private void OnApplicationQuit() { Save(); }
 }
