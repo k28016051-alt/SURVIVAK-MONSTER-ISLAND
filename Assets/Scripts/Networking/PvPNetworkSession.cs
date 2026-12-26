@@ -172,7 +172,9 @@ public class PvPNetworkSession : MonoBehaviour
         if (parts.Length != 2) return false;
         try
         {
-            byte[] expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(tokenSigningSecret), Encoding.UTF8.GetBytes(parts[0]));
+            byte[] expected;
+            using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(tokenSigningSecret)))
+                expected = hmac.ComputeHash(Encoding.UTF8.GetBytes(parts[0]));
             byte[] supplied = FromBase64Url(parts[1]);
             if (expected.Length != supplied.Length) return false;
             int difference = 0;
