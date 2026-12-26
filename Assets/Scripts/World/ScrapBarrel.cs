@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 
 public class ScrapBarrel : MonoBehaviour
 {
@@ -10,6 +11,9 @@ public class ScrapBarrel : MonoBehaviour
 
     public void Hit(float damage, Inventory inventory)
     {
+        NetworkObject networkObject = GetComponent<NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned &&
+            (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         if (destroyed || inventory == null || damage <= 0f) return;
         durability -= damage;
         if (durability > 0f) return;
@@ -18,6 +22,7 @@ public class ScrapBarrel : MonoBehaviour
         int amount = Random.Range(minimumScrap, maximumScrap + 1);
         inventory.Add(ResourceNode.ResourceType.Scrap, amount);
         Debug.Log($"Бочка разбита. Получено скрапа: {amount}");
-        Destroy(gameObject);
+        if (networkObject != null && networkObject.IsSpawned) networkObject.Despawn(true);
+        else Destroy(gameObject);
     }
 }
