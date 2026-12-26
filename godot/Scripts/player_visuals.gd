@@ -1,4 +1,6 @@
 extends Node3D
+
+const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 ## Низкополигональный 3D-персонаж выжившего с простой процедурной ходьбой.
 var _time := 0.0
 var _left_leg: Node3D
@@ -26,11 +28,7 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, scale_value: Vector3, color
     node.mesh = mesh
     node.position = pos
     node.scale = scale_value
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = color
-    mat.roughness = 0.78
-    mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-    node.material_override = mat
+    node.material_override = SurfaceMaterials.make(color, 0.78, 0.0, Vector3(3.0, 3.0, 3.0))
     parent.add_child(node)
     return node
 
