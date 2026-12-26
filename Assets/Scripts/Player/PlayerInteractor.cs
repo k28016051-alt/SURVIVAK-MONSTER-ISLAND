@@ -12,6 +12,10 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField] private KeyCode testAttackKey = KeyCode.E;
     [SerializeField] private string attackAnimationTrigger = "Attack";
 
+    [Header("Взаимодействие")]
+    [SerializeField] private float interactDistance = 3.5f;
+    [SerializeField] private KeyCode testInteractKey = KeyCode.F;
+
     private float nextAttackTime;
 
     private void Awake()
@@ -24,6 +28,25 @@ public class PlayerInteractor : MonoBehaviour
     private void Update()
     {
         if (Input.GetKeyDown(testAttackKey)) Attack();
+        if (Input.GetKeyDown(testInteractKey)) Interact();
+    }
+
+    // Подключи к мобильной кнопке «Взаимодействовать».
+    public void Interact()
+    {
+        Health ownHealth = GetComponent<Health>();
+        if (ownHealth != null && ownHealth.IsDead) return;
+        if (playerCamera == null) return;
+
+        Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance)) return;
+
+        SleepingBag bag = hit.collider.GetComponentInParent<SleepingBag>();
+        if (bag != null)
+        {
+            bag.SetAsRespawnPoint(ownHealth);
+            return;
+        }
     }
 
     // Подключи к мобильной кнопке «Удар».
