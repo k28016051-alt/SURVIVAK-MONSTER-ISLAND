@@ -20,12 +20,12 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "survivak-
 app.MapPost("/auth/register", async (AuthRequest request) =>
 {
     var validation = ValidateRequest(request);
-    if (validation is not null) return Results.BadRequest(new { error = validation });
+    if (validation is not null) return (IResult)Results.BadRequest(new { error = validation });
     await gate.WaitAsync();
     try
     {
         if (users.Any(x => string.Equals(x.UserName, request.UserName.Trim(), StringComparison.OrdinalIgnoreCase)))
-            return Results.Conflict(new { error = "Username is already registered." });
+            return (IResult)Results.Conflict(new { error = "Username is already registered." });
         var user = new UserRecord
         {
             AccountId = Guid.NewGuid().ToString("N"),
@@ -37,7 +37,7 @@ app.MapPost("/auth/register", async (AuthRequest request) =>
         user.PasswordHash = HashPassword(request.Password, user.Salt);
         users.Add(user);
         await SaveUsersAsync();
-        return Results.Ok(new { token = IssueToken(user), accountId = user.AccountId, displayName = user.DisplayName });
+        return (IResult)Results.Ok(new { token = IssueToken(user), accountId = user.AccountId, displayName = user.DisplayName });
     }
     finally { gate.Release(); }
 });
@@ -45,13 +45,13 @@ app.MapPost("/auth/register", async (AuthRequest request) =>
 app.MapPost("/auth/login", async (AuthRequest request) =>
 {
     if (string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrEmpty(request.Password))
-        return Results.BadRequest(new { error = "Username and password are required." });
+        return (IResult)Results.BadRequest(new { error = "Username and password are required." });
     await gate.WaitAsync();
     try
     {
         var user = users.FirstOrDefault(x => string.Equals(x.UserName, request.UserName.Trim(), StringComparison.OrdinalIgnoreCase));
         if (user is null || !CryptographicOperations.FixedTimeEquals(HashPassword(request.Password, user.Salt), user.PasswordHash))
-            return Results.Unauthorized();
+            return (IResult)Results.Unauthorized();
         return Results.Ok(new { token = IssueToken(user), accountId = user.AccountId, displayName = user.DisplayName });
     }
     finally { gate.Release(); }
