@@ -25,7 +25,7 @@ public class TimedCombatExplosive : MonoBehaviour
     {
         yield return new WaitForSeconds(fuse);
         NetworkObject networkObject = GetComponent<NetworkObject>();
-        if (networkObject != null && networkObject.IsSpawned && !networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) yield break;
+        if (networkObject != null && networkObject.IsSpawned && (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) yield break;
         if(data!=null)
         {
             Collider[] hits=Physics.OverlapSphere(transform.position,Mathf.Max(1f,data.ExplosionRadius));
