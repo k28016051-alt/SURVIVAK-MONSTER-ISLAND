@@ -18,6 +18,9 @@ var player_inventories: Dictionary = {}
 var action_times: Dictionary = {}
 var movement_inputs: Dictionary = {}
 var movement_input_times: Dictionary = {}
+var survival_stats: Dictionary = {}
+var world_pickups: Dictionary = {}
+var _survival_elapsed := 0.0
 var _save_elapsed := 0.0
 const PLAYER_MOVE_SPEED := 5.5
 const PLAYER_INPUT_TIMEOUT := 0.35
@@ -34,6 +37,10 @@ func _process(delta: float) -> void:
     if not multiplayer.is_server():
         return
     _process_server_movement(delta)
+    _survival_elapsed += delta
+    if _survival_elapsed >= 1.0:
+        _survival_elapsed = 0.0
+        _tick_survival()
     _save_elapsed += delta
     if _save_elapsed >= 30.0:
         _save_elapsed = 0.0
@@ -77,7 +84,9 @@ func register_player_server(account_id: String) -> void:
     if not player_positions.has(account_id):
         player_positions[account_id] = [0.0, 0.0, 0.0]
     if not player_inventories.has(account_id):
-        player_inventories[account_id] = {}
+        player_inventories[account_id] = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, "meat": 5, "water": 3}
+    if not survival_stats.has(account_id):
+        survival_stats[account_id] = {"health": 100.0, "hunger": 100.0, "thirst": 100.0}
 
 func update_player_state_server(account_id: String, position: Vector3, inventory: Dictionary) -> void:
     if not multiplayer.is_server() or account_id.is_empty():
@@ -362,11 +371,11 @@ func _save_world() -> void:
     DirAccess.make_dir_recursive_absolute(profiles_absolute)
     var world_file := FileAccess.open("user://world/world_state.json", FileAccess.WRITE)
     if world_file:
-        world_file.store_string(JSON.stringify({"structures": structures}))
+        world_file.store_string(JSON.stringify({"structures": structures, "pickups": world_pickups}))
         world_file.close()
     var profiles_file := FileAccess.open("user://profiles/profiles.json", FileAccess.WRITE)
     if profiles_file:
-        profiles_file.store_string(JSON.stringify({"inventories": player_inventories}))
+        profiles_file.store_string(JSON.stringify({"inventories": player_inventories, "survival": survival_stats}))
         profiles_file.close()
 
 func _load_world() -> void:
@@ -377,6 +386,9 @@ func _load_world() -> void:
             var loaded = parsed.get("structures", {})
             if typeof(loaded) == TYPE_DICTIONARY:
                 structures = loaded
+            var loaded_pickups = parsed.get("pickups", {})
+            if typeof(loaded_pickups) == TYPE_DICTIONARY:
+                world_pickups = loaded_pickups
     var profiles_path := "user://profiles/profiles.json"
     if FileAccess.file_exists(profiles_path):
         var profiles = JSON.parse_string(FileAccess.get_file_as_string(profiles_path))
@@ -384,3 +396,138 @@ func _load_world() -> void:
             var inventories = profiles.get("inventories", {})
             if typeof(inventories) == TYPE_DICTIONARY:
                 player_inventories = inventories
+            var loaded_survival = profiles.get("survival", {})
+            if typeof(loaded_survival) == TYPE_DICTIONARY:
+                survival_stats = loaded_survival
+
+
+signal survival_snapshot_received(stats: Dictionary)
+signal pickup_removed_received(pickup_id: String)
+signal structure_removed_received(structure_id: String)
+
+func _tick_survival() -> void:
+    for account_id in survival_stats.keys():
+        var stats: Dictionary = survival_stats[account_id]
+        stats["hunger"] = maxf(0.0, float(stats.get("hunger", 100.0)) - 0.12)
+        stats["thirst"] = maxf(0.0, float(stats.get("thirst", 100.0)) - 0.20)
+        if float(stats["hunger"]) <= 0.0 or float(stats["thirst"]) <= 0.0:
+            stats["health"] = maxf(0.0, float(stats.get("health", 100.0)) - 0.8)
+        survival_stats[account_id] = stats
+        var peer_id := _peer_for_account(account_id)
+        if peer_id > 0:
+            survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
+
+func _peer_for_account(account_id: String) -> int:
+    var root := get_parent()
+    if root == null or not root.has_method("get_account_id"):
+        return 0
+    for peer_id in multiplayer.get_peers():
+        if str(root.get_account_id(peer_id)) == account_id:
+            return peer_id
+    return 0
+
+func register_offline_player() -> void:
+    if multiplayer.multiplayer_peer != null:
+        return
+    register_player_server("offline_player")
+
+func request_pickup(pickup_id: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty() or not world_pickups.has(pickup_id):
+        return
+    var pickup: Dictionary = world_pickups[pickup_id]
+    var player_position := _to_vector3(player_positions.get(account_id, [0.0, 0.0, 0.0]))
+    if player_position.distance_to(_to_vector3(pickup.get("position", [0.0, 0.0, 0.0]))) > 3.0:
+        return
+    var inventory: Dictionary = player_inventories.get(account_id, {})
+    var item_id := str(pickup.get("item", "wood"))
+    inventory[item_id] = int(inventory.get(item_id, 0)) + int(pickup.get("amount", 1))
+    player_inventories[account_id] = inventory
+    world_pickups.erase(pickup_id)
+    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    pickup_removed.rpc(pickup_id)
+
+func request_use_consumable(item_id: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty():
+        return
+    var inventory: Dictionary = player_inventories.get(account_id, {})
+    if int(inventory.get(item_id, 0)) < 1 or not ["meat", "water"].has(item_id):
+        return
+    inventory[item_id] = int(inventory[item_id]) - 1
+    player_inventories[account_id] = inventory
+    var stats: Dictionary = survival_stats.get(account_id, {})
+    if item_id == "meat":
+        stats["hunger"] = minf(100.0, float(stats.get("hunger", 100.0)) + 35.0)
+    else:
+        stats["thirst"] = minf(100.0, float(stats.get("thirst", 100.0)) + 45.0)
+    survival_stats[account_id] = stats
+    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
+
+func request_place_building(kind: String, position: Vector3) -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty() or not ["foundation", "wall", "door", "chest", "campfire"].has(kind):
+        return
+    if not player_positions.has(account_id):
+        return
+    var player_position := _to_vector3(player_positions[account_id])
+    if player_position.distance_to(position) > 8.0 or position.y < -2.0 or position.y > 20.0:
+        return
+    var inventory: Dictionary = player_inventories.get(account_id, {})
+    if int(inventory.get("wood", 0)) < 20:
+        return
+    inventory["wood"] = int(inventory["wood"]) - 20
+    player_inventories[account_id] = inventory
+    var structure_id := "build_%s_%d" % [account_id.validate_filename(), Time.get_ticks_msec()]
+    register_structure_server(structure_id, kind, position, account_id)
+    var entry: Dictionary = structures[structure_id]
+    entry["health"] = 500.0
+    structures[structure_id] = entry
+    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    _publish_structure(structure_id)
+
+func request_melee_attack(target_id: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty() or not structures.has(target_id) or not player_positions.has(account_id):
+        return
+    var entry: Dictionary = structures[target_id]
+    if not ["dinosaur", "bear", "leviathan", "wall", "door"].has(str(entry.get("kind", ""))):
+        return
+    if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > 3.2:
+        return
+    var now := Time.get_ticks_msec() / 1000.0
+    if now - float(action_times.get(peer_id, 0.0)) < 0.65:
+        return
+    action_times[peer_id] = now
+    entry["health"] = float(entry.get("health", 100.0)) - 25.0
+    if float(entry["health"]) <= 0.0:
+        structures.erase(target_id)
+        structure_removed.rpc(target_id)
+    else:
+        structures[target_id] = entry
+        _publish_structure(target_id)
+
+@rpc("authority", "call_remote", "reliable")
+func survival_snapshot(stats: Dictionary) -> void:
+    survival_snapshot_received.emit(stats)
+
+@rpc("authority", "call_remote", "reliable")
+func pickup_removed(pickup_id: String) -> void:
+    pickup_removed_received.emit(pickup_id)
+
+@rpc("authority", "call_remote", "reliable")
+func structure_removed(structure_id: String) -> void:
+    structure_removed_received.emit(structure_id)
