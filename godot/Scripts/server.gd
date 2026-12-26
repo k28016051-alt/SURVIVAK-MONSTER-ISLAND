@@ -12,6 +12,14 @@ var authenticated: Dictionary = {}
 var auth_url := "http://127.0.0.1:8080/auth/verify"
 var server_mode := false
 var _pending_token := ""
+var _wipe_check_elapsed := 0.0
+
+func _process(delta: float) -> void:
+    if server_mode:
+        _wipe_check_elapsed += delta
+        if _wipe_check_elapsed >= 60.0:
+            _wipe_check_elapsed = 0.0
+            _apply_monthly_wipe()
 
 func _ready() -> void:
     auth_url = OS.get_environment("SURVIVAK_AUTH_URL")
@@ -53,7 +61,12 @@ func _start_dedicated_server() -> void:
 
 func _on_peer_connected(peer_id: int) -> void:
     authenticated.erase(peer_id)
+    get_tree().create_timer(12.0).timeout.connect(_kick_if_unauthenticated.bind(peer_id))
     print("Peer %d connected; waiting for account token." % peer_id)
+
+func _kick_if_unauthenticated(peer_id: int) -> void:
+    if multiplayer.is_server() and multiplayer.get_peers().has(peer_id) and not authenticated.has(peer_id):
+        multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 
 func _on_peer_disconnected(peer_id: int) -> void:
     authenticated.erase(peer_id)
