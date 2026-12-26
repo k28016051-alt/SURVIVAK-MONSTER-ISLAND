@@ -418,6 +418,12 @@ public static class CreateSurvivakStarterPlayer
 
         // The scene preview player stays offline; only the prefab asset is spawned by Netcode.
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkPlayerPersistence>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkClanPanel>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkClanCommands>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkBuildingCommands>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkDinosaurTamingCommands>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<PvPPlayerIdentity>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<PlayerChatManager>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkWeaponAuthority>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkBuildCommand>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkGameplayCommands>());
