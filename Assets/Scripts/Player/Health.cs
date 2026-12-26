@@ -32,6 +32,13 @@ public class Health : MonoBehaviour
     private PlayerInteractor interactor;
     private CombatArmor combatArmor;
     private OxygenSystem oxygenSystem;
+    private Vector3 savedRespawnPosition;
+    private Quaternion savedRespawnRotation;
+    private bool hasSavedRespawnPoint;
+
+    public bool HasCustomRespawnPoint => respawnPoint != null || hasSavedRespawnPoint;
+    public Vector3 RespawnPosition => respawnPoint != null ? respawnPoint.position : savedRespawnPosition;
+    public Quaternion RespawnRotation => respawnPoint != null ? respawnPoint.rotation : savedRespawnRotation;
 
     private void Awake()
     {
@@ -90,8 +97,8 @@ public class Health : MonoBehaviour
     {
         yield return new WaitForSeconds(respawnDelay);
 
-        Vector3 position = respawnPoint != null ? respawnPoint.position : initialPosition;
-        Quaternion rotation = respawnPoint != null ? respawnPoint.rotation : initialRotation;
+        Vector3 position = HasCustomRespawnPoint ? RespawnPosition : initialPosition;
+        Quaternion rotation = HasCustomRespawnPoint ? RespawnRotation : initialRotation;
 
         transform.SetPositionAndRotation(position, rotation);
         CurrentHealth = maxHealth;
@@ -112,7 +119,21 @@ public class Health : MonoBehaviour
 
     public void SetRespawnPoint(Transform point)
     {
-        if (point != null) respawnPoint = point;
+        if (point != null)
+        {
+            respawnPoint = point;
+            savedRespawnPosition = point.position;
+            savedRespawnRotation = point.rotation;
+            hasSavedRespawnPoint = true;
+        }
+    }
+
+    public void SetRespawnPoint(Vector3 position, Quaternion rotation)
+    {
+        respawnPoint = null;
+        savedRespawnPosition = position;
+        savedRespawnRotation = rotation;
+        hasSavedRespawnPoint = true;
     }
 
     public void SetHealthForLoad(float value)
