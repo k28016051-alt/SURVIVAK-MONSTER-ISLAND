@@ -1,0 +1,38 @@
+using UnityEngine;
+
+public class DinosaurTaming : MonoBehaviour
+{
+    [SerializeField] private InventoryItemData preferredFood;
+    [SerializeField,Min(1)] private int foodRequired=5;
+    [SerializeField] private CreatureAI creatureAI;
+    [SerializeField] private FlyingDragonMount mountController;
+    [SerializeField] private bool tamed;
+    private int foodGiven;
+
+    public bool IsTamed=>tamed;
+
+    private void Awake()
+    {
+        if(creatureAI==null)creatureAI=GetComponent<CreatureAI>();
+        if(mountController==null)mountController=GetComponent<FlyingDragonMount>();
+    }
+
+    public bool Feed(ItemInventory inventory)
+    {
+        if(tamed || inventory==null || preferredFood==null || !inventory.RemoveItem(preferredFood,1))return false;
+        foodGiven++;
+        if(foodGiven>=foodRequired)
+        {
+            tamed=true;
+            if(creatureAI!=null)creatureAI.enabled=false;
+            Debug.Log("SURVIVAK: существо приручено — "+name);
+        }
+        return true;
+    }
+
+    public bool TryMount(Transform player)
+    {
+        if(!tamed || mountController==null)return false;
+        return mountController.Mount(player);
+    }
+}
