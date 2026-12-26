@@ -20,3 +20,5 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Build authentication API
         run: dotnet build ServerBackend/ServerBackend.csproj --configuration Release
+      - name: Smoke test registration and login
+        run: bash ServerBackend/smoke-test.sh
