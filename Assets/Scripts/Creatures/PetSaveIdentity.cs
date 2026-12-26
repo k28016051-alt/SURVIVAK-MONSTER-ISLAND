@@ -80,6 +80,8 @@ public class PetSaveIdentity : MonoBehaviour
     {
         DinosaurTaming land = GetComponent<DinosaurTaming>();
         if (land != null) land.SetTamedForLoad();
+        UnderwaterCreatureTaming water = GetComponent<UnderwaterCreatureTaming>();
+        if (water != null) water.SetTamedForLoad();
         PetCompanionController companion = GetComponent<PetCompanionController>();
         if (companion != null) companion.SetTamed(true);
     }
