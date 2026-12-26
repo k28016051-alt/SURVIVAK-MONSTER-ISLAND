@@ -17,6 +17,10 @@ func _ready() -> void:
     if multiplayer.is_server():
         _load_world()
 
+func initialize_server() -> void:
+    if multiplayer.is_server():
+        _load_world()
+
 func _process(delta: float) -> void:
     if not multiplayer.is_server():
         return
@@ -98,7 +102,7 @@ func request_chest_transfer(structure_id: String, resource_id: String, amount: i
     var stored := int(contents.get(resource_id, 0))
     var moved := 0
     if deposit:
-        moved = mini(amount, carried, maxi(0, int(entry.get("capacity", 500)) - _sum_values(contents)))
+        moved = mini(amount, mini(carried, maxi(0, int(entry.get("capacity", 500)) - _sum_values(contents))))
         if moved > 0:
             inventory[resource_id] = carried - moved
             contents[resource_id] = stored + moved
@@ -133,7 +137,7 @@ func request_cupboard_transfer(structure_id: String, resource_id: String, amount
     var stored := int(contents.get(resource_id, 0))
     var moved := 0
     if deposit:
-        moved = mini(amount, carried, maxi(0, 100000 - stored))
+        moved = mini(amount, mini(carried, maxi(0, 100000 - stored)))
         if moved > 0:
             inventory[resource_id] = carried - moved
             contents[resource_id] = stored + moved
