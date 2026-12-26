@@ -36,6 +36,20 @@ ACCOUNT_ID="$(printf '%s' "$REGISTER" | jq -r '.accountId')"
 test -n "$TOKEN" && test "$TOKEN" != "null"
 test -n "$ACCOUNT_ID" && test "$ACCOUNT_ID" != "null"
 
+VERIFY="$(curl --silent --show-error --fail \
+  -H 'Content-Type: application/json' \
+  -d "{\\"token\\":\\"$TOKEN\\"}" \
+  "$BASE/auth/verify")"
+VERIFY_ID="$(printf '%s' "$VERIFY" | jq -r '.accountId')"
+test "$VERIFY_ID" = "$ACCOUNT_ID"
+
+TAMPERED_TOKEN="${TOKEN}x"
+VERIFY_STATUS="$(curl --silent -o /dev/null -w '%{http_code}' \
+  -H 'Content-Type: application/json' \
+  -d "{\\"token\\":\\"$TAMPERED_TOKEN\\"}" \
+  "$BASE/auth/verify")"
+test "$VERIFY_STATUS" = "401"
+
 LOGIN="$(curl --silent --show-error --fail \
   -H 'Content-Type: application/json' \
   -d '{"userName":"smoke_user","password":"correct-horse-battery"}' \
@@ -55,4 +69,4 @@ STATUS="$(curl --silent -o /dev/null -w '%{http_code}' \
   "$BASE/auth/register")"
 test "$STATUS" = "409"
 
-echo "SURVIVAK Auth API smoke test passed: health, register, login, invalid password, duplicate account."
+echo "SURVIVAK Auth API smoke test passed: health, register, login, token verification, tampered token rejection, invalid password, duplicate account."
