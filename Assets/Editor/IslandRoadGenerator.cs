@@ -24,6 +24,7 @@ public static class IslandRoadGenerator
         GameObject root = new GameObject("SURVIVAK_Test_Island");
         Terrain terrain = CreateIslandTerrain(root.transform);
         CreateSea(root.transform);
+        CreateUnderwaterMarkers(root.transform);
         CreateRoad(root.transform, terrain);
         CreateForest(root.transform, terrain);
         CreateResourceRocks(root.transform, terrain);
@@ -84,6 +85,31 @@ public static class IslandRoadGenerator
         sea.transform.localScale = new Vector3(30f, 1f, 30f);
         Collider collider = sea.GetComponent<Collider>();
         if (collider != null) Object.DestroyImmediate(collider);
+
+        GameObject volume = new GameObject("Ocean_Swimming_Volume");
+        volume.transform.SetParent(parent);
+        volume.transform.position = new Vector3(0f, SeaLevel, 0f);
+        WaterVolume water = volume.AddComponent<WaterVolume>();
+        water.Configure(SeaLevel, new Vector3(500f, 14f, 500f));
+    }
+
+    private static void CreateUnderwaterMarkers(Transform parent)
+    {
+        GameObject root = new GameObject("Underwater_Exploration_References");
+        root.transform.SetParent(parent);
+        Vector3[] locations =
+        {
+            new Vector3(112f, -4f, 28f),
+            new Vector3(-108f, -4f, -35f),
+            new Vector3(35f, -4f, 112f)
+        };
+        string[] names = { "Underwater_Coral_Reference", "Underwater_Wreck_Reference", "Underwater_Cave_Reference" };
+        for (int i = 0; i < locations.Length; i++)
+        {
+            GameObject marker = new GameObject(names[i]);
+            marker.transform.SetParent(root.transform);
+            marker.transform.position = locations[i];
+        }
     }
 
     private static void CreateRoad(Transform parent, Terrain terrain)
