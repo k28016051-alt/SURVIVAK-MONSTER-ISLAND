@@ -206,6 +206,20 @@ public class WeaponCombatController : MonoBehaviour
         SpendDurability();
     }
 
+    // Вызывается только сервером после серверной проверки запроса на перезарядку.
+    public bool StartServerReload()
+    {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject == null || !networkObject.IsSpawned || networkObject.NetworkManager == null ||
+            !networkObject.NetworkManager.IsServer || equippedItem == null || !equippedItem.UsesAmmo ||
+            reloading || currentAmmo >= equippedItem.MagazineSize || equippedItem.AmmoInventoryItem == null)
+            return false;
+        ItemInventory serverInventory = GetComponent<ItemInventory>();
+        if (serverInventory == null || !serverInventory.HasItem(equippedItem.AmmoInventoryItem, 1)) return false;
+        StartCoroutine(ReloadRoutine(equippedItem));
+        return true;
+    }
+
     public void ReloadEquipped()
     {
         Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
