@@ -24,8 +24,15 @@ func _ready() -> void:
     _survival_hud.set_script(load("res://Scripts/survival_hud.gd"))
     add_child(_survival_hud)
     _authority = get_tree().current_scene.get_node_or_null("WorldAuthority")
-    if _authority != null and _authority.has_signal("player_position_snapshot_received"):
-        _authority.player_position_snapshot_received.connect(_on_remote_player_position)
+    if _authority != null:
+        if _authority.has_signal("player_position_snapshot_received"):
+            _authority.player_position_snapshot_received.connect(_on_remote_player_position)
+        if _authority.has_signal("inventory_snapshot_received"):
+            _authority.inventory_snapshot_received.connect(_on_inventory_snapshot)
+        if _authority.has_signal("survival_snapshot_received"):
+            _authority.survival_snapshot_received.connect(_on_survival_snapshot)
+        if _authority.has_signal("structure_snapshot_received"):
+            _authority.structure_snapshot_received.connect(_on_structure_snapshot)
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     mobile_controls.jump_pressed.connect(_jump)
@@ -119,6 +126,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
         _place_local_building()
 
 func _place_local_building() -> void:
+    if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
+        var requested_position := global_position + (-global_transform.basis.z * 3.0)
+        _authority.request_place_building.rpc_id(1, "foundation", requested_position)
+        return
     if int(inventory.get("wood", 0)) < 20:
         return
     inventory["wood"] = int(inventory["wood"]) - 20
@@ -168,3 +179,38 @@ func _on_remote_player_position(account_id: String, remote_position: Vector3) ->
         world_players.add_child(avatar)
         _remote_avatars[account_id] = avatar
     avatar.global_position = remote_position
+
+func _on_inventory_snapshot(next_inventory: Dictionary) -> void:
+    inventory = next_inventory.duplicate(true)
+    _refresh_inventory()
+
+func _on_survival_snapshot(stats: Dictionary) -> void:
+    if is_instance_valid(_survival_hud):
+        _survival_hud.set_stats(float(stats.get("health", 100.0)), float(stats.get("hunger", 100.0)), float(stats.get("thirst", 100.0)))
+
+func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
+    if _remote_avatars.has("structure_" + structure_id):
+        return
+    var visual := StaticBody3D.new()
+    visual.name = "Structure_" + structure_id.validate_filename()
+    var mesh := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = Vector3(3.0, 1.0, 3.0) if str(state.get("kind", "")) == "foundation" else Vector3(2.0, 2.5, 0.35)
+    mesh.mesh = box
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.40, 0.27, 0.15)
+    mesh.material_override = material
+    visual.add_child(mesh)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = box.size
+    collision.shape = shape
+    visual.add_child(collision)
+    var root := get_tree().current_scene
+    var world := root.get_node_or_null("World")
+    if world != null:
+        world.add_child(visual)
+        var pos = state.get("position", [0.0, 0.0, 0.0])
+        if pos is Array and pos.size() >= 3:
+            visual.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+        _remote_avatars["structure_" + structure_id] = visual
