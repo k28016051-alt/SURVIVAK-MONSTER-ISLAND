@@ -10,7 +10,7 @@ public class NetworkDinosaurTamingCommands : NetworkBehaviour
 
     public void RequestPetCommand(NetworkObject pet, int command)
     {
-        if (IsOwner && IsSpawned && pet != null && pet.IsSpawned && command >= 0 && command <= 2)
+        if (IsOwner && IsSpawned && pet != null && pet.IsSpawned && command >= 0 && command <= 3)
             PetCommandServerRpc(new NetworkObjectReference(pet), command);
     }
 
@@ -18,13 +18,28 @@ public class NetworkDinosaurTamingCommands : NetworkBehaviour
     private void PetCommandServerRpc(NetworkObjectReference reference, int command)
     {
         NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
-        if (!IsServer || authority == null || authority.Health.Value <= 0f ||
+        if (!IsServer || !IsSpawned || authority == null || authority.Health.Value <= 0f ||
+            command < 0 || command > 3 || Time.time < nextFeedTime ||
             !reference.TryGet(out NetworkObject petObject) || petObject == null || !petObject.IsSpawned ||
             Vector3.Distance(transform.position, petObject.transform.position) > 18f) return;
-        UnderwaterCreatureTaming tame = petObject.GetComponentInChildren<UnderwaterCreatureTaming>(true);
-        UnderwaterCreatureController controller = petObject.GetComponentInChildren<UnderwaterCreatureController>(true);
-        if (tame == null || controller == null || !tame.IsOwnedBy(transform)) return;
-        controller.SetPetCommand((UnderwaterCreatureController.PetCommand)command);
+
+        DinosaurTaming dinosaur = petObject.GetComponentInChildren<DinosaurTaming>(true);
+        PetCompanionController landPet = petObject.GetComponentInChildren<PetCompanionController>(true);
+        if (dinosaur != null && landPet != null && dinosaur.IsTamed && landPet.IsOwnedBy(transform))
+        {
+            landPet.SetCommand((PetCompanionController.Command)command);
+            nextFeedTime = Time.time + 0.25f;
+            return;
+        }
+
+        UnderwaterCreatureTaming underwaterTame = petObject.GetComponentInChildren<UnderwaterCreatureTaming>(true);
+        UnderwaterCreatureController underwaterPet = petObject.GetComponentInChildren<UnderwaterCreatureController>(true);
+        if (command <= 2 && underwaterTame != null && underwaterPet != null &&
+            underwaterTame.IsOwnedBy(transform))
+        {
+            underwaterPet.SetPetCommand((UnderwaterCreatureController.PetCommand)command);
+            nextFeedTime = Time.time + 0.25f;
+        }
     }
 
     public void RequestFeed(NetworkObject creature)
