@@ -10,6 +10,7 @@ const PROFILE_DIR := "user://profiles"
 const PLAYER_SCENE: PackedScene = preload("res://Scenes/Player.tscn")
 
 var authenticated: Dictionary = {}
+var local_account_id := ""
 var auth_url := "http://127.0.0.1:8080/auth/verify"
 var server_mode := false
 var _pending_token := ""
@@ -128,11 +129,12 @@ func _on_auth_verified(result: int, response_code: int, _headers: PackedStringAr
         world_authority.register_player_server(account_id)
     _load_profile(account_id)
     print("Authenticated account %s (%s)" % [account_id, display_name])
-    auth_result.rpc_id(peer_id, true, display_name)
+    auth_result.rpc_id(peer_id, true, display_name, account_id)
 
 @rpc("authority", "call_remote", "reliable")
-func auth_result(accepted: bool, display_name: String) -> void:
+func auth_result(accepted: bool, display_name: String, account_id: String) -> void:
     if accepted:
+        local_account_id = account_id
         print("SURVIVAK account authenticated: %s" % display_name)
         _spawn_local_player()
     else:
