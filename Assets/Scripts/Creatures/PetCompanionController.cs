@@ -28,6 +28,7 @@ public class PetCompanionController : MonoBehaviour
     {
         if(!isTamed || player==null)return false;
         owner=player;
+        if(creatureAI!=null)creatureAI.enabled=true;
         SetCommand(Command.Follow);
         return true;
     }
