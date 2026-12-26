@@ -1,0 +1,89 @@
+using UnityEngine;
+
+public class CreatureGenetics : MonoBehaviour
+{
+    public enum GeneRarity { Common, Uncommon, Rare, Epic, Legendary }
+    public enum Element { None, Fire, Ice, Storm, Shadow }
+
+    [Header("Наследственность")]
+    [SerializeField] private GeneRarity rarity;
+    [SerializeField] private Element element;
+    [SerializeField] private Color bodyColor=Color.white;
+    [SerializeField,Range(.8f,1.2f)] private float healthMultiplier=1f;
+    [SerializeField,Range(.8f,1.2f)] private float damageMultiplier=1f;
+    [SerializeField,Range(.8f,1.2f)] private float speedMultiplier=1f;
+    [SerializeField] private Renderer[] bodyRenderers;
+
+    public GeneRarity Rarity=>rarity;
+    public Element CreatureElement=>element;
+    public float HealthMultiplier=>healthMultiplier;
+    public float DamageMultiplier=>damageMultiplier;
+    public float SpeedMultiplier=>speedMultiplier;
+    public Color BodyColor=>bodyColor;
+
+    private void Awake()
+    {
+        if(bodyRenderers==null || bodyRenderers.Length==0)
+            bodyRenderers=GetComponentsInChildren<Renderer>();
+    }
+
+    public void RollRandomGenes()
+    {
+        float roll=Random.value;
+        rarity=roll<.01f?GeneRarity.Legendary:
+               roll<.05f?GeneRarity.Epic:
+               roll<.18f?GeneRarity.Rare:
+               roll<.42f?GeneRarity.Uncommon:GeneRarity.Common;
+
+        float bonus=rarity==GeneRarity.Legendary?.20f:
+                    rarity==GeneRarity.Epic?.14f:
+                    rarity==GeneRarity.Rare?.09f:
+                    rarity==GeneRarity.Uncommon?.04f:0f;
+        healthMultiplier=Random.Range(1f-bonus*.35f,1f+bonus);
+        damageMultiplier=Random.Range(1f-bonus*.35f,1f+bonus);
+        speedMultiplier=Random.Range(1f-bonus*.35f,1f+bonus);
+
+        Element[] elements={Element.None,Element.Fire,Element.Ice,Element.Storm,Element.Shadow};
+        element=rarity>=GeneRarity.Rare?elements[Random.Range(0,elements.Length)]:Element.None;
+        bodyColor=PickColor(element,rarity);
+        ApplyAppearance();
+    }
+
+    private Color PickColor(Element type,GeneRarity geneRarity)
+    {
+        switch(type)
+        {
+            case Element.Fire:return new Color(1f,.42f,.18f);
+            case Element.Ice:return new Color(.48f,.85f,1f);
+            case Element.Storm:return new Color(.75f,.68f,1f);
+            case Element.Shadow:return new Color(.38f,.28f,.48f);
+            default:
+                if(geneRarity==GeneRarity.Legendary)return new Color(1f,.78f,.25f);
+                if(geneRarity==GeneRarity.Epic)return new Color(.85f,.48f,1f);
+                if(geneRarity==GeneRarity.Rare)return new Color(.4f,1f,.65f);
+                if(geneRarity==GeneRarity.Uncommon)return new Color(.7f,.85f,.55f);
+                return Color.white;
+        }
+    }
+
+    public void ApplyAppearance()
+    {
+        if(bodyRenderers==null)return;
+        foreach(Renderer body in bodyRenderers)
+        {
+            if(body==null)continue;
+            foreach(Material material in body.materials)
+                if(material.HasProperty("_Color"))material.color=bodyColor;
+        }
+    }
+
+    public string GetDisplayName()
+    {
+        string prefix=rarity==GeneRarity.Legendary?"Легендарный":
+            rarity==GeneRarity.Epic?"Эпический":
+            rarity==GeneRarity.Rare?"Редкий":
+            rarity==GeneRarity.Uncommon?"Необычный":"Обычный";
+        string suffix=element==Element.None?"": " ("+element+")";
+        return prefix+suffix;
+    }
+}
