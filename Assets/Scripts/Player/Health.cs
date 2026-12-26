@@ -27,6 +27,7 @@ public class Health : MonoBehaviour
     private Renderer[] playerRenderers;
     private ThirdPersonPlayer movement;
     private PlayerInteractor interactor;
+    private CombatArmor combatArmor;
 
     private void Awake()
     {
@@ -37,13 +38,15 @@ public class Health : MonoBehaviour
         playerRenderers = GetComponentsInChildren<Renderer>(true);
         movement = GetComponent<ThirdPersonPlayer>();
         interactor = GetComponent<PlayerInteractor>();
+        combatArmor = GetComponent<CombatArmor>();
     }
 
     public void TakeDamage(float damage)
     {
         if (damage <= 0f || IsDead || CurrentHealth <= 0f) return;
 
-        CurrentHealth = Mathf.Max(0f, CurrentHealth - damage);
+        float finalDamage = combatArmor != null ? combatArmor.Absorb(damage) : damage;
+        CurrentHealth = Mathf.Max(0f, CurrentHealth - finalDamage);
         Debug.Log($"{name}: здоровье {CurrentHealth}/{maxHealth}");
 
         if (CurrentHealth <= 0f) Die();
