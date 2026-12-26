@@ -42,6 +42,35 @@ public class PlayerInteractor : MonoBehaviour
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance)) return;
 
+        BearTaming bear = hit.collider.GetComponentInParent<BearTaming>();
+        if (bear != null)
+        {
+            Unity.Netcode.NetworkObject bearNetworkObject = bear.GetComponent<Unity.Netcode.NetworkObject>();
+            NetworkCreatureCommands creatureCommands = GetComponent<NetworkCreatureCommands>();
+            if (bearNetworkObject != null && bearNetworkObject.IsSpawned)
+            {
+                if (creatureCommands != null) creatureCommands.RequestFeedBear(bearNetworkObject);
+                return;
+            }
+            ItemInventory bearInventory = GetComponent<ItemInventory>();
+            if (bearInventory != null) bear.FeedFood(bearInventory, transform);
+            return;
+        }
+
+        GodzillaEgg godzillaEgg = hit.collider.GetComponentInParent<GodzillaEgg>();
+        if (godzillaEgg != null)
+        {
+            Unity.Netcode.NetworkObject eggNetworkObject = godzillaEgg.GetComponent<Unity.Netcode.NetworkObject>();
+            NetworkCreatureCommands creatureCommands = GetComponent<NetworkCreatureCommands>();
+            if (eggNetworkObject != null && eggNetworkObject.IsSpawned)
+            {
+                if (creatureCommands != null) creatureCommands.RequestIncubateGodzillaEgg(eggNetworkObject);
+                return;
+            }
+            godzillaEgg.BeginIncubation();
+            return;
+        }
+
         UnderwaterBaitPickup baitPickup = hit.collider.GetComponentInParent<UnderwaterBaitPickup>();
         if (baitPickup != null)
         {
@@ -143,6 +172,28 @@ public class PlayerInteractor : MonoBehaviour
 
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, attackDistance)) return;
+
+        Unity.Netcode.NetworkObject selfNetworkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        bool networkedPlayer = selfNetworkObject != null && selfNetworkObject.IsSpawned;
+        if (networkedPlayer)
+        {
+            ResourceNode networkNode = hit.collider.GetComponentInParent<ResourceNode>();
+            if (networkNode != null)
+            {
+                Unity.Netcode.NetworkObject nodeObject = networkNode.GetComponent<Unity.Netcode.NetworkObject>();
+                NetworkGameplayCommands gameplay = GetComponent<NetworkGameplayCommands>();
+                if (nodeObject != null && nodeObject.IsSpawned && gameplay != null)
+                    gameplay.RequestHarvest(nodeObject);
+                return;
+            }
+
+            Unity.Netcode.NetworkObject targetObject = hit.collider.GetComponentInParent<Unity.Netcode.NetworkObject>();
+            NetworkWeaponAuthority weaponAuthority = GetComponent<NetworkWeaponAuthority>();
+            if (targetObject != null && targetObject.IsSpawned && weaponAuthority != null)
+                weaponAuthority.RequestAttack(targetObject);
+            // Сетевой игрок не применяет локальный урон и не собирает ресурсы на клиенте.
+            return;
+        }
 
         ScrapBarrel barrel = hit.collider.GetComponentInParent<ScrapBarrel>();
         if (barrel != null)
