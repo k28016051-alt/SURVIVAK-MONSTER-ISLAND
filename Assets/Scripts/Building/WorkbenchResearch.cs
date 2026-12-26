@@ -4,60 +4,110 @@ using UnityEngine;
 
 public class WorkbenchResearch : MonoBehaviour
 {
+    public enum ResearchBranch { Weapons, Tools }
+
     [Serializable]
     public class ResearchRecipe
     {
-        public string itemId = "stone_axe";
-        public string displayName = "Каменный топор";
-        [Min(0)] public int scrapCost = 25;
-        [Min(0)] public int woodCost = 10;
+        public string itemId;
+        public string displayName;
+        public ResearchBranch branch;
+        [Min(0)] public int scrapCost;
+        [Min(0)] public int woodCost;
+        public string prerequisiteId;
     }
 
     [Header("Инвентарь игрока")]
     [SerializeField] private Inventory inventory;
-    [Header("Чертежи для изучения")]
+    [Header("Чертежи. Если список пуст, загрузится стандартное дерево изучения.")]
     [SerializeField] private List<ResearchRecipe> recipes = new List<ResearchRecipe>();
 
     private readonly HashSet<string> unlockedItems = new HashSet<string>();
 
-    public bool IsUnlocked(string itemId) => !string.IsNullOrEmpty(itemId) && unlockedItems.Contains(itemId);
+    public Inventory PlayerInventory => inventory;
+    public IReadOnlyList<ResearchRecipe> Recipes => recipes;
 
-    // Передай номер рецепта из кнопки верстака.
-    public void ResearchRecipeAt(int recipeIndex)
+    private void Awake()
     {
-        if (recipeIndex < 0 || recipeIndex >= recipes.Count)
-        {
-            Debug.LogWarning("Такого чертежа на верстаке нет.");
-            return;
-        }
-        ResearchRecipe recipe = recipes[recipeIndex];
-        if (recipe == null || string.IsNullOrWhiteSpace(recipe.itemId)) return;
-        if (IsUnlocked(recipe.itemId))
-        {
-            Debug.Log($"Уже изучено: {recipe.displayName}");
-            return;
-        }
-        if (inventory == null)
-        {
-            Debug.LogWarning("Назначь Inventory игрока в WorkbenchResearch.");
-            return;
-        }
-        if (!inventory.Has(ResourceNode.ResourceType.Scrap, recipe.scrapCost) ||
-            !inventory.Has(ResourceNode.ResourceType.Wood, recipe.woodCost))
-        {
-            Debug.Log($"Не хватает ресурсов. Нужно: скрап {recipe.scrapCost}, дерево {recipe.woodCost}.");
-            return;
-        }
+        if (inventory == null) inventory = GetComponent<Inventory>();
+        if (recipes.Count == 0) CreateDefaultTree();
+    }
 
-        // Сначала проверяем оба ресурса, затем списываем их.
-        if (!inventory.Spend(ResourceNode.ResourceType.Scrap, recipe.scrapCost)) return;
+    private void CreateDefaultTree()
+    {
+        // Две отдельные ветви: оружие и инструменты. Каждый следующий уровень требует предыдущий.
+        Add("weapon_stone_spear", "Каменное копьё", ResearchBranch.Weapons, 10, 15, "");
+        Add("weapon_bow", "Лук", ResearchBranch.Weapons, 20, 25, "weapon_stone_spear");
+        Add("weapon_crossbow", "Арбалет", ResearchBranch.Weapons, 45, 35, "weapon_bow");
+        Add("weapon_revolver", "Револьвер", ResearchBranch.Weapons, 90, 50, "weapon_crossbow");
+        Add("weapon_shotgun", "Дробовик", ResearchBranch.Weapons, 150, 70, "weapon_revolver");
+        Add("weapon_rifle", "Штурмовая винтовка", ResearchBranch.Weapons, 250, 100, "weapon_shotgun");
+        Add("weapon_advanced_rifle", "Современная винтовка", ResearchBranch.Weapons, 400, 150, "weapon_rifle");
+
+        Add("tool_stone_axe", "Каменный топор", ResearchBranch.Tools, 8, 15, "");
+        Add("tool_stone_pickaxe", "Каменная кирка", ResearchBranch.Tools, 15, 20, "tool_stone_axe");
+        Add("tool_metal_axe", "Металлический топор", ResearchBranch.Tools, 35, 30, "tool_stone_pickaxe");
+        Add("tool_metal_pickaxe", "Металлическая кирка", ResearchBranch.Tools, 60, 40, "tool_metal_axe");
+        Add("tool_quality_axe", "Топор высокого качества", ResearchBranch.Tools, 110, 60, "tool_metal_pickaxe");
+        Add("tool_quality_pickaxe", "Кирка высокого качества", ResearchBranch.Tools, 180, 80, "tool_quality_axe");
+        Add("tool_jackhammer", "Отбойный молоток", ResearchBranch.Tools, 300, 120, "tool_quality_pickaxe");
+    }
+
+    private void Add(string id, string title, ResearchBranch branch, int scrap, int wood, string prerequisite)
+    {
+        recipes.Add(new ResearchRecipe {
+            itemId = id, displayName = title, branch = branch,
+            scrapCost = scrap, woodCost = wood, prerequisiteId = prerequisite
+        });
+    }
+
+    public bool IsUnlocked(string itemId) =>
+        !string.IsNullOrEmpty(itemId) && unlockedItems.Contains(itemId);
+
+    public bool IsAvailable(ResearchRecipe recipe)
+    {
+        if (recipe == null || IsUnlocked(recipe.itemId)) return false;
+        return string.IsNullOrEmpty(recipe.prerequisiteId) || IsUnlocked(recipe.prerequisiteId);
+    }
+
+    public bool HasResources(ResearchRecipe recipe)
+    {
+        return recipe != null && inventory != null &&
+            inventory.Has(ResourceNode.ResourceType.Scrap, recipe.scrapCost) &&
+            inventory.Has(ResourceNode.ResourceType.Wood, recipe.woodCost);
+    }
+
+    public string GetStatus(ResearchRecipe recipe)
+    {
+        if (recipe == null) return "Ошибка чертежа";
+        if (IsUnlocked(recipe.itemId)) return "ИЗУЧЕНО";
+        if (!IsAvailable(recipe)) return "Сначала изучи предыдущий уровень";
+        if (!HasResources(recipe)) return "Не хватает ресурсов";
+        return "Можно изучить";
+    }
+
+    public bool Research(string itemId)
+    {
+        ResearchRecipe recipe = recipes.Find(r => r != null && r.itemId == itemId);
+        if (recipe == null || !IsAvailable(recipe) || !HasResources(recipe)) return false;
+
+        // Списание выполняется только после проверки обоих ресурсов.
+        if (!inventory.Spend(ResourceNode.ResourceType.Scrap, recipe.scrapCost)) return false;
         if (!inventory.Spend(ResourceNode.ResourceType.Wood, recipe.woodCost))
         {
             inventory.Add(ResourceNode.ResourceType.Scrap, recipe.scrapCost);
-            return;
+            return false;
         }
 
         unlockedItems.Add(recipe.itemId);
-        Debug.Log($"Изучено: {recipe.displayName}. Теперь предмет можно открыть для изготовления.");
+        Debug.Log("Изучен чертёж: " + recipe.displayName);
+        return true;
+    }
+
+    // Совместимость со старой кнопкой, которая передавала индекс рецепта.
+    public void ResearchRecipeAt(int recipeIndex)
+    {
+        if (recipeIndex >= 0 && recipeIndex < recipes.Count)
+            Research(recipes[recipeIndex].itemId);
     }
 }
