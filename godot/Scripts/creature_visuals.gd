@@ -89,6 +89,17 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
     if spiked:
         for i in 7:
             _cone(root, Vector3(0, (2.05 - float(i) * 0.08) * size, (-0.78 + float(i) * 0.34) * size), Vector3(0.16, 0.38, 0.16) * size, skin.darkened(0.22))
+    # Небольшие костяные щитки и чешуйчатый рисунок вдоль боков.
+    var scale_mesh := SphereMesh.new()
+    scale_mesh.radial_segments = 10
+    scale_mesh.rings = 6
+    for side in [-1.0, 1.0]:
+        for row in 2:
+            for index in 5:
+                var scale_z: float = -0.62 + float(index) * 0.28
+                var scale_y: float = 1.35 + float(row) * 0.25
+                var scale_color := skin.lightened(0.10 + float((index + row) % 3) * 0.035)
+                _add(root, scale_mesh, Vector3(side * 0.665, scale_y, scale_z) * size, Vector3(0.075, 0.065, 0.11) * size, scale_color)
     if size > 1.5:
         for side in [-1.0, 1.0]:
             _sphere(root, Vector3(side * 0.25, 1.82, -1.20) * size, Vector3(0.13, 0.10, 0.12) * size, Color(0.92, 0.15, 0.04))
