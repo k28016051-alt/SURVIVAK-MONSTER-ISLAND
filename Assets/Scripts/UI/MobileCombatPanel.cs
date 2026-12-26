@@ -8,14 +8,16 @@ public class MobileCombatPanel : MonoBehaviour
 [SerializeField] private bool createCanvasAutomatically=true;
 [SerializeField,Min(.1f)] private float refreshInterval=.25f;
 private Text weaponStatus,armorStatus,ammoStatus;
+private GameObject canvasObject;
 private Text[] quickSlotLabels=new Text[4];
 private float refreshTimer;
 private void Awake(){if(inventory==null)inventory=GetComponent<ItemInventory>();if(combat==null)combat=GetComponent<WeaponCombatController>();if(armor==null)armor=GetComponent<CombatArmor>();}
-private void Start(){if(createCanvasAutomatically)BuildPanel();Refresh();}
-private void Update(){refreshTimer+=Time.unscaledDeltaTime;if(refreshTimer>=refreshInterval){refreshTimer=0;Refresh();}}
+private void Start(){Unity.Netcode.NetworkObject n=GetComponent<Unity.Netcode.NetworkObject>();if(n!=null&&n.IsSpawned&&!n.IsOwner)return;if(createCanvasAutomatically)BuildPanel();Refresh();}
+private void Update(){Unity.Netcode.NetworkObject n=GetComponent<Unity.Netcode.NetworkObject>();if(n!=null&&n.IsSpawned&&!n.IsOwner)return;if(n==null&&Unity.Netcode.NetworkManager.Singleton!=null&&Unity.Netcode.NetworkManager.Singleton.IsClient&&canvasObject!=null)canvasObject.SetActive(false);refreshTimer+=Time.unscaledDeltaTime;if(refreshTimer>=refreshInterval){refreshTimer=0;Refresh();}}
 private void BuildPanel()
 {
 GameObject co=new GameObject("SURVIVAK_CombatCanvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+canvasObject=co;
 Canvas c=co.GetComponent<Canvas>();c.renderMode=RenderMode.ScreenSpaceOverlay;c.sortingOrder=120;
 CanvasScaler cs=co.GetComponent<CanvasScaler>();cs.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;cs.referenceResolution=new Vector2(1920,1080);cs.matchWidthOrHeight=.5f;
 GameObject p=new GameObject("CombatPanel",typeof(RectTransform),typeof(Image));p.transform.SetParent(co.transform,false);
@@ -43,11 +45,13 @@ GameObject lo=new GameObject("Label",typeof(RectTransform),typeof(Text));lo.tran
 RectTransform lr=lo.GetComponent<RectTransform>();lr.anchorMin=Vector2.zero;lr.anchorMax=Vector2.one;lr.offsetMin=new Vector2(5,3);lr.offsetMax=new Vector2(-5,-3);
 Text t=lo.GetComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.fontSize=16;t.alignment=TextAnchor.MiddleCenter;t.color=Color.white;t.text=caption;t.raycastTarget=false;return b;
 }
-public void EquipSlot(int index){if(combat!=null && inventory!=null && !combat.EquipFromInventory(index))Debug.Log("В слоте нет экипировки.");Refresh();}
-public void UseEquipped(){if(combat!=null)combat.UseEquipped();Refresh();}
-public void Reload(){if(combat!=null)combat.ReloadEquipped();Refresh();}
+private MobileCombatPanel ResolveLocalPanel(){Unity.Netcode.NetworkManager m=Unity.Netcode.NetworkManager.Singleton;if(m!=null&&m.IsClient&&m.LocalClient!=null&&m.LocalClient.PlayerObject!=null){MobileCombatPanel p=m.LocalClient.PlayerObject.GetComponent<MobileCombatPanel>();if(p!=null&&p!=this)return p;}return this;}
+public void EquipSlot(int index){MobileCombatPanel p=ResolveLocalPanel();if(p!=this){p.EquipSlot(index);return;}if(combat!=null&&inventory!=null&&!combat.EquipFromInventory(index))Debug.Log("В слоте нет экипировки.");Refresh();}
+public void UseEquipped(){MobileCombatPanel p=ResolveLocalPanel();if(p!=this){p.UseEquipped();return;}if(combat!=null)combat.UseEquipped();Refresh();}
+public void Reload(){MobileCombatPanel p=ResolveLocalPanel();if(p!=this){p.Reload();return;}if(combat!=null)combat.ReloadEquipped();Refresh();}
 private void Refresh()
 {
+MobileCombatPanel local=ResolveLocalPanel();if(local!=this){local.Refresh();return;}
 if(inventory!=null)for(int i=0;i<quickSlotLabels.Length;i++){if(quickSlotLabels[i]==null)continue;ItemInventory.Slot s=inventory.GetSlot(i);quickSlotLabels[i].text=s==null||s.item==null?"Слот "+(i+1)+"\nПусто":(s.item.CombatItem!=null?s.item.CombatItem.DisplayName:s.item.ItemName)+"\nx"+s.amount;}
 if(weaponStatus!=null)weaponStatus.text=combat==null||combat.EquippedItem==null?"ОРУЖИЕ: не выбрано":combat.EquippedItem.DisplayName+" | прочность "+Mathf.CeilToInt(combat.CurrentDurability)+"/"+Mathf.CeilToInt(combat.EquippedItem.Durability);
 if(armorStatus!=null)armorStatus.text=armor==null||armor.EquippedArmor==null?"БРОНЯ: не надета":armor.EquippedArmor.DisplayName+" | прочность "+Mathf.CeilToInt(armor.CurrentDurability)+"/"+Mathf.CeilToInt(armor.EquippedArmor.Durability);
