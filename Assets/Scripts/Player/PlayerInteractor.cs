@@ -42,6 +42,25 @@ public class PlayerInteractor : MonoBehaviour
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance)) return;
 
+        UnderwaterCreatureTaming underwaterCreature = hit.collider.GetComponentInParent<UnderwaterCreatureTaming>();
+        if (underwaterCreature != null)
+        {
+            ThirdPersonPlayer swimmer = GetComponent<ThirdPersonPlayer>();
+            ItemInventory underwaterInventory = GetComponent<ItemInventory>();
+            if (swimmer == null || !swimmer.IsSwimming)
+            {
+                Debug.Log("SURVIVAK: чтобы приручить подводное существо, нужно находиться в воде.");
+                return;
+            }
+            if (underwaterInventory == null)
+            {
+                Debug.LogWarning("Добавь ItemInventory на игрока для приручения подводных существ.");
+                return;
+            }
+            underwaterCreature.Feed(underwaterInventory, transform);
+            return;
+        }
+
         UnderwaterLootCrate underwaterCrate = hit.collider.GetComponentInParent<UnderwaterLootCrate>();
         if (underwaterCrate != null)
         {
