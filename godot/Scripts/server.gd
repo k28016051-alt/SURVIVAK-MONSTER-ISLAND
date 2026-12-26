@@ -11,6 +11,7 @@ const PROFILE_DIR := "user://profiles"
 var authenticated: Dictionary = {}
 var auth_url := "http://127.0.0.1:8080/auth/verify"
 var server_mode := false
+var _pending_token := ""
 
 func _ready() -> void:
     auth_url = OS.get_environment("SURVIVAK_AUTH_URL")
@@ -22,6 +23,24 @@ func _ready() -> void:
     if server_mode:
         _start_dedicated_server()
         _apply_monthly_wipe()
+
+func connect_and_authenticate(address: String, port: int, token: String) -> Error:
+    if token.is_empty() or token.length() > 4096:
+        return ERR_INVALID_PARAMETER
+    _pending_token = token
+    var peer := ENetMultiplayerPeer.new()
+    var err := peer.create_client(address, port)
+    if err != OK:
+        return err
+    multiplayer.multiplayer_peer = peer
+    if not multiplayer.connected_to_server.is_connected(_on_connected_to_server):
+        multiplayer.connected_to_server.connect(_on_connected_to_server)
+    return OK
+
+func _on_connected_to_server() -> void:
+    if not _pending_token.is_empty():
+        submit_auth_token.rpc_id(1, _pending_token)
+        _pending_token = ""
 
 func _start_dedicated_server() -> void:
     var peer := ENetMultiplayerPeer.new()
@@ -84,8 +103,12 @@ func _on_auth_verified(result: int, response_code: int, _headers: PackedStringAr
     auth_result.rpc_id(peer_id, true, display_name)
 
 @rpc("authority", "call_remote", "reliable")
-func auth_result(_accepted: bool, _display_name: String) -> void:
-    pass
+func auth_result(accepted: bool, display_name: String) -> void:
+    if accepted:
+        print("SURVIVAK account authenticated: %s" % display_name)
+    else:
+        push_warning("SURVIVAK account authentication failed.")
+        multiplayer.multiplayer_peer = null
 
 func is_peer_authenticated(peer_id: int) -> bool:
     return authenticated.has(peer_id)
