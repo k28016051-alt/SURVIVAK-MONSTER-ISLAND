@@ -25,6 +25,7 @@ public static class IslandRoadGenerator
         Terrain terrain = CreateIslandTerrain(root.transform);
         CreateSea(root.transform);
         CreateUnderwaterMarkers(root.transform);
+        CreateUnderwaterResources(root.transform);
         CreateRoad(root.transform, terrain);
         CreateForest(root.transform, terrain);
         CreateResourceRocks(root.transform, terrain);
@@ -109,6 +110,69 @@ public static class IslandRoadGenerator
             GameObject marker = new GameObject(names[i]);
             marker.transform.SetParent(root.transform);
             marker.transform.position = locations[i];
+        }
+    }
+
+    private static void CreateUnderwaterResources(Transform parent)
+    {
+        GameObject root = new GameObject("Underwater_Resources_Blockout");
+        root.transform.SetParent(parent);
+
+        // Коралловые узлы дают металл как условный редкий подводный ресурс.
+        Vector3[] coralPositions =
+        {
+            new Vector3(105f, -5.2f, 22f), new Vector3(116f, -5.4f, 34f),
+            new Vector3(96f, -5.1f, 39f), new Vector3(88f, -5.3f, 18f),
+            new Vector3(120f, -5.5f, 12f)
+        };
+        for (int i = 0; i < coralPositions.Length; i++)
+        {
+            GameObject coral = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            coral.name = "Coral_Metal_Resource_Node";
+            coral.transform.SetParent(root.transform);
+            coral.transform.position = coralPositions[i];
+            coral.transform.localScale = new Vector3(1.5f, 1.1f, 1.5f);
+            ResourceNode node = coral.AddComponent<ResourceNode>();
+            SerializedObject data = new SerializedObject(node);
+            data.FindProperty("resourceType").enumValueIndex = (int)ResourceNode.ResourceType.Metal;
+            data.FindProperty("amountRemaining").intValue = 8;
+            data.FindProperty("amountPerHit").intValue = 1;
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Обломки затонувшего судна и контейнеры — ориентир для будущей системы лута.
+        GameObject wreck = new GameObject("Sunken_Wreck_Blockout");
+        wreck.transform.SetParent(root.transform);
+        wreck.transform.position = new Vector3(-108f, -5.8f, -35f);
+        GameObject hull = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        hull.name = "Wreck_Hull";
+        hull.transform.SetParent(wreck.transform);
+        hull.transform.localPosition = Vector3.zero;
+        hull.transform.localRotation = Quaternion.Euler(0f, 18f, 12f);
+        hull.transform.localScale = new Vector3(13f, 2.2f, 4f);
+        for (int i = 0; i < 3; i++)
+        {
+            GameObject crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crate.name = "Sunken_Supply_Crate_Reference";
+            crate.transform.SetParent(wreck.transform);
+            crate.transform.localPosition = new Vector3(-3.5f + i * 3f, 1.5f, 2.2f);
+            crate.transform.localScale = new Vector3(1.5f, 1.2f, 1.5f);
+        }
+
+        // Подводная каменная гряда с обычными узлами камня.
+        for (int i = 0; i < 6; i++)
+        {
+            GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            rock.name = "Underwater_Stone_Node";
+            rock.transform.SetParent(root.transform);
+            rock.transform.position = new Vector3(35f + (i % 3) * 4f, -5.6f, 112f + (i / 3) * 4f);
+            rock.transform.localScale = new Vector3(2f, 1.2f, 1.7f);
+            ResourceNode node = rock.AddComponent<ResourceNode>();
+            SerializedObject data = new SerializedObject(node);
+            data.FindProperty("resourceType").enumValueIndex = (int)ResourceNode.ResourceType.Stone;
+            data.FindProperty("amountRemaining").intValue = 12;
+            data.FindProperty("amountPerHit").intValue = 2;
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 
