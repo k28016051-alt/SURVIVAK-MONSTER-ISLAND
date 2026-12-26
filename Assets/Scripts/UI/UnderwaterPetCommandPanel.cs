@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
@@ -45,6 +46,32 @@ public class UnderwaterPetCommandPanel : MonoBehaviour
 
     private void SendCommand(UnderwaterCreatureController.PetCommand command)
     {
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            NetworkObject playerObject = NetworkManager.Singleton.LocalClient != null
+                ? NetworkManager.Singleton.LocalClient.PlayerObject : null;
+            NetworkDinosaurTamingCommands networkCommands = playerObject != null
+                ? playerObject.GetComponent<NetworkDinosaurTamingCommands>() : null;
+            UnderwaterCreatureTaming[] networkPets = FindObjectsByType<UnderwaterCreatureTaming>(FindObjectsSortMode.None);
+            int sent = 0;
+            if (networkCommands != null)
+            {
+                foreach (UnderwaterCreatureTaming pet in networkPets)
+                {
+                    if (pet == null) continue;
+                    NetworkObject petObject = pet.GetComponent<NetworkObject>();
+                    if (petObject == null) petObject = pet.GetComponentInParent<NetworkObject>();
+                    if (petObject == null) continue;
+                    networkCommands.RequestPetCommand(petObject, (int)command);
+                    sent++;
+                }
+            }
+            if (statusText != null)
+                statusText.text = sent > 0 ? "Команды отправлены серверу. Он проверит владельца питомца." :
+                    "Сетевые питомцы не найдены";
+            return;
+        }
+
         UnderwaterCreatureTaming[] pets = FindObjectsByType<UnderwaterCreatureTaming>(FindObjectsSortMode.None);
         int commanded = 0;
         foreach (UnderwaterCreatureTaming pet in pets)
