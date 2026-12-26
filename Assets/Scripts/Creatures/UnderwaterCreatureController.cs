@@ -227,6 +227,8 @@ public class UnderwaterCreatureController : MonoBehaviour
             CreatureAI landEnemy = hit.GetComponentInParent<CreatureAI>();
             if (landEnemy != null && !landEnemy.IsDead)
             {
+                DinosaurTaming landTaming = landEnemy.GetComponent<DinosaurTaming>();
+                if (landTaming != null && landTaming.IsTamed) continue;
                 float distance = Vector3.Distance(transform.position, landEnemy.transform.position);
                 if (distance < bestDistance)
                 {
