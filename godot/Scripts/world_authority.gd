@@ -194,6 +194,16 @@ func _tick_creatures() -> void:
                     ability_damage = 10.0
                     ability_cooldown = 5.0
                     ability_name = "tail_slam"
+                "boss_dragon":
+                    ability_range = 13.0
+                    ability_damage = 30.0
+                    ability_cooldown = 7.0
+                    ability_name = "fire_breath"
+                "boss_titan":
+                    ability_range = 16.0
+                    ability_damage = 38.0
+                    ability_cooldown = 10.0
+                    ability_name = "seismic_roar"
             var now_ability := Time.get_ticks_msec() / 1000.0
             var ability_ready := float(entry.get("ability_ready_at", 0.0))
             if ability_range > 0.0 and target_distance <= ability_range and now_ability >= ability_ready:
