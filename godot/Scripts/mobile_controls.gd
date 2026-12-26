@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends Control
 ## Простое сенсорное управление: виртуальный джойстик, камера и кнопки.
 signal jump_pressed
 signal attack_pressed
