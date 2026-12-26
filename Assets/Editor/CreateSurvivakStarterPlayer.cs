@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityEditor.Events;
 using UnityEngine.SceneManagement;
 
 /// <summary>Добавляет базового игрока, камеру и мобильные системы в открытую сцену.</summary>
@@ -62,9 +64,121 @@ public static class CreateSurvivakStarterPlayer
         camera.transform.rotation = Quaternion.LookRotation(
             player.transform.position + Vector3.up * 1.4f - camera.transform.position);
 
+        CreateMobileControls(player.transform, camera, player.GetComponent<ThirdPersonPlayer>(),
+            player.GetComponent<PlayerInteractor>(), player.GetComponent<MobileInventoryPanel>());
+
         Selection.activeGameObject = player;
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         Debug.Log("SURVIVAK: базовый игрок, камера, HUD, инвентарь и локальные сохранения добавлены. Сохрани сцену и проверь Play Mode.");
+    }
+
+
+    private static void CreateMobileControls(Transform player, Camera camera,
+        ThirdPersonPlayer movement, PlayerInteractor interactor, MobileInventoryPanel inventory)
+    {
+        GameObject canvasObject = new GameObject("SURVIVAK_MobileControls",
+            typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        Canvas canvas = canvasObject.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 90;
+
+        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        GameObject root = new GameObject("MobileControlsRoot", typeof(RectTransform));
+        root.transform.SetParent(canvasObject.transform, false);
+        root.AddComponent<MobileControlLayout>();
+
+        GameObject joystick = CreateImage(root.transform, "Joystick_Area",
+            new Vector2(0f, 0f), new Vector2(145f, 135f), new Vector2(260f, 260f),
+            new Color(0.05f, 0.08f, 0.1f, 0.38f));
+        RectTransform joystickRect = joystick.GetComponent<RectTransform>();
+        GameObject handle = CreateImage(joystick.transform, "Joystick_Handle",
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(112f, 112f),
+            new Color(0.55f, 0.72f, 0.78f, 0.72f));
+        MobileJoystick joystickInput = joystick.AddComponent<MobileJoystick>();
+        joystickInput.Configure(joystickRect, handle.GetComponent<RectTransform>(), movement);
+
+        CreateActionButton(root.transform, "ПРЫЖОК", new Vector2(1f, 0f),
+            new Vector2(-135f, 130f), new Vector2(165f, 82f), movement.Jump);
+        CreateActionButton(root.transform, "ПРИСЕСТЬ", new Vector2(1f, 0f),
+            new Vector2(-315f, 130f), new Vector2(165f, 82f), movement.ToggleCrouch);
+        CreateActionButton(root.transform, "ВЗАИМОДЕЙСТВИЕ", new Vector2(1f, 0f),
+            new Vector2(-135f, 230f), new Vector2(165f, 82f), interactor.Interact);
+        CreateActionButton(root.transform, "АТАКА", new Vector2(1f, 0f),
+            new Vector2(-315f, 230f), new Vector2(165f, 82f), interactor.Attack);
+        if (inventory != null)
+            CreateActionButton(root.transform, "ИНВЕНТАРЬ", new Vector2(1f, 0f),
+                new Vector2(-135f, 330f), new Vector2(165f, 82f), inventory.TogglePanel);
+
+        CreateHoldButton(root.transform, "ВСПЛЫТЬ", new Vector2(1f, 0f),
+            new Vector2(-315f, 330f), new Vector2(165f, 82f), movement, true);
+        CreateHoldButton(root.transform, "ПОГРУЗИТЬСЯ", new Vector2(1f, 0f),
+            new Vector2(-495f, 330f), new Vector2(165f, 82f), movement, false);
+    }
+
+    private static GameObject CreateImage(Transform parent, string objectName,
+        Vector2 anchor, Vector2 position, Vector2 size, Color color)
+    {
+        GameObject go = new GameObject(objectName, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        go.GetComponent<Image>().color = color;
+        return go;
+    }
+
+    private static void CreateActionButton(Transform parent, string caption,
+        Vector2 anchor, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction action)
+    {
+        GameObject go = CreateImage(parent, caption, anchor, position, size,
+            new Color(0.08f, 0.2f, 0.27f, 0.78f));
+        Button button = go.AddComponent<Button>();
+        button.targetGraphic = go.GetComponent<Image>();
+        UnityEventTools.AddPersistentListener(button.onClick, action);
+
+        GameObject label = new GameObject("Label", typeof(RectTransform), typeof(Text));
+        label.transform.SetParent(go.transform, false);
+        RectTransform rect = label.GetComponent<RectTransform>();
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(5f, 4f);
+        rect.offsetMax = new Vector2(-5f, -4f);
+        Text text = label.GetComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.fontSize = 17;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = Color.white;
+        text.text = caption;
+        text.raycastTarget = false;
+    }
+
+    private static void CreateHoldButton(Transform parent, string caption,
+        Vector2 anchor, Vector2 position, Vector2 size, ThirdPersonPlayer player, bool swimUp)
+    {
+        GameObject go = CreateImage(parent, caption, anchor, position, size,
+            new Color(0.04f, 0.3f, 0.42f, 0.78f));
+        go.AddComponent<MobileSwimButton>().Configure(player, swimUp);
+
+        GameObject label = new GameObject("Label", typeof(RectTransform), typeof(Text));
+        label.transform.SetParent(go.transform, false);
+        RectTransform rect = label.GetComponent<RectTransform>();
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(5f, 4f);
+        rect.offsetMax = new Vector2(-5f, -4f);
+        Text text = label.GetComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.fontSize = 17;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = Color.white;
+        text.text = caption;
+        text.raycastTarget = false;
     }
 
     private static void EnsureGround()
