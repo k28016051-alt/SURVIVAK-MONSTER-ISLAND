@@ -59,4 +59,4 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 
 GitHub Actions runs `python tools/validate_csharp_sources.py`. This checks source structure (strings, comments, and bracket balance). A passing result does not prove that Unity compiles the project.
 
-- Server browser prototype: local PvE/PvP catalog, filters and mobile selection panel. It does not yet connect players or show live server status; network backend and server transport remain future work.
+- Server browser prototype: PvP-only catalog and mobile server selection panel. It does not yet connect players or show live server status; network backend and server transport remain future work.
