@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 using UnityEngine.UI;
 
 /// <summary>Простая панель ресурсов шкафа территории. Назначь методы кнопкам UI.</summary>
@@ -20,6 +21,12 @@ public class TerritoryCupboardPanel : MonoBehaviour
 
     public void Refresh()
     {
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening &&
+            NetworkManager.Singleton.LocalClient != null && NetworkManager.Singleton.LocalClient.PlayerObject != null)
+        {
+            PvPPlayerIdentity identity = NetworkManager.Singleton.LocalClient.PlayerObject.GetComponent<PvPPlayerIdentity>();
+            if (identity != null) playerId = identity.PlayerId;
+        }
         if (statusText == null) return;
         if (cupboard == null) { statusText.text = "Шкаф не выбран"; return; }
         if (!cupboard.CanAccess(playerId)) { statusText.text = "Нет доступа к шкафу"; return; }
@@ -31,6 +38,15 @@ public class TerritoryCupboardPanel : MonoBehaviour
 
     private void TransferDeposit(int type)
     {
+        if (cupboard == null) return;
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            NetworkObject target = cupboard.GetComponent<NetworkObject>();
+            NetworkObject player = NetworkManager.Singleton.LocalClient != null ? NetworkManager.Singleton.LocalClient.PlayerObject : null;
+            NetworkBuildingCommands commands = player != null ? player.GetComponent<NetworkBuildingCommands>() : null;
+            if (target != null && commands != null) commands.RequestCupboardTransfer(target, type, transferAmount, true);
+            return;
+        }
         if (!CanUse()) return;
         if (type == 0) cupboard.DepositWood(playerInventory, transferAmount);
         else if (type == 1) cupboard.DepositStone(playerInventory, transferAmount);
@@ -40,6 +56,15 @@ public class TerritoryCupboardPanel : MonoBehaviour
 
     private void TransferWithdraw(int type)
     {
+        if (cupboard == null) return;
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            NetworkObject target = cupboard.GetComponent<NetworkObject>();
+            NetworkObject player = NetworkManager.Singleton.LocalClient != null ? NetworkManager.Singleton.LocalClient.PlayerObject : null;
+            NetworkBuildingCommands commands = player != null ? player.GetComponent<NetworkBuildingCommands>() : null;
+            if (target != null && commands != null) commands.RequestCupboardTransfer(target, type, transferAmount, false);
+            return;
+        }
         if (!CanUse()) return;
         if (type == 0) cupboard.WithdrawWood(playerInventory, transferAmount);
         else if (type == 1) cupboard.WithdrawStone(playerInventory, transferAmount);
