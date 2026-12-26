@@ -85,6 +85,9 @@ public class BuildSystem : MonoBehaviour
             position.z = Mathf.Round(position.z / gridSize) * gridSize;
         }
 
+        if (!TryPayPlacementCost(selectedTier))
+            return;
+
         GameObject placed = Instantiate(prefab, position, Quaternion.Euler(0f, rotationY, 0f));
         BuildableStructure marker = placed.GetComponent<BuildableStructure>();
         if (marker == null) marker = placed.AddComponent<BuildableStructure>();
@@ -163,6 +166,44 @@ public class BuildSystem : MonoBehaviour
         if (upgradedMarker == null) upgradedMarker = upgraded.AddComponent<BuildableStructure>();
         upgradedMarker.SetData(structure.Type, nextTier);
         Destroy(structure.gameObject);
+    }
+
+    private bool TryPayPlacementCost(BuildableStructure.MaterialTier tier)
+    {
+        if (inventory == null)
+        {
+            Debug.LogWarning("Для строительства назначь инвентарь игрока.");
+            return false;
+        }
+
+        ResourceNode.ResourceType resource;
+        int amount = 10;
+
+        switch (tier)
+        {
+            case BuildableStructure.MaterialTier.Wood:
+                resource = ResourceNode.ResourceType.Wood;
+                break;
+            case BuildableStructure.MaterialTier.Stone:
+                resource = ResourceNode.ResourceType.Stone;
+                break;
+            case BuildableStructure.MaterialTier.Metal:
+                resource = ResourceNode.ResourceType.Metal;
+                break;
+            case BuildableStructure.MaterialTier.HighQualityMetal:
+                resource = ResourceNode.ResourceType.HighQualityMetal;
+                break;
+            default:
+                return false;
+        }
+
+        if (!inventory.Spend(resource, amount))
+        {
+            Debug.Log($"Не хватает материала {resource}: для установки нужно {amount}.");
+            return false;
+        }
+
+        return true;
     }
 
     private GameObject GetPrefab(BuildableStructure.PieceType piece, BuildableStructure.MaterialTier tier)
