@@ -1,4 +1,4 @@
- #if UNITY_EDITOR
+#if UNITY_EDITOR
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -227,6 +227,8 @@ public static class CreateSurvivakStarterPlayer
             scenePlayer.AddComponent<NetworkResourceInventorySync>();
         if (scenePlayer.GetComponent<NetworkGameplayCommands>() == null)
             scenePlayer.AddComponent<NetworkGameplayCommands>();
+        if (scenePlayer.GetComponent<NetworkBuildCommand>() == null)
+            scenePlayer.AddComponent<NetworkBuildCommand>();
         if (scenePlayer.GetComponent<NetworkWeaponAuthority>() == null)
             scenePlayer.AddComponent<NetworkWeaponAuthority>();
 
