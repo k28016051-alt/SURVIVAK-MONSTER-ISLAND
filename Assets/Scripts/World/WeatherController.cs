@@ -12,8 +12,15 @@ public class WeatherController : MonoBehaviour
     [SerializeField] private float fogFogDensity = 0.025f;
     [SerializeField] private Color clearFogColor = new Color(0.65f, 0.75f, 0.85f);
     [SerializeField] private Color stormFogColor = new Color(0.28f, 0.32f, 0.38f);
+    [SerializeField, Range(0f, 1f)] private float stormSunMultiplier = 0.65f;
 
     public Weather CurrentWeather { get; private set; }
+    private float originalSunIntensity = 1f;
+
+    private void Awake()
+    {
+        if (sun != null) originalSunIntensity = sun.intensity;
+    }
 
     private void Start() { SetWeather(startingWeather); }
 
@@ -36,15 +43,12 @@ public class WeatherController : MonoBehaviour
             weather == Weather.Storm ? fogFogDensity * 0.65f : clearFogDensity;
         RenderSettings.fogColor = weather == Weather.Storm ? stormFogColor : clearFogColor;
 
+        if (sun != null)
+            sun.intensity = originalSunIntensity * (weather == Weather.Storm ? stormSunMultiplier : 1f);
         if (weather == Weather.Rain && rain != null) rain.Play();
-        if (weather == Weather.Storm)
-        {
-            if (stormRain != null) stormRain.Play();
-            if (sun != null) sun.intensity *= 0.65f;
-        }
+        if (weather == Weather.Storm && stormRain != null) stormRain.Play();
     }
 
-    // Назначь этот метод кнопке/событию молнии. Particle System должна иметь короткую вспышку.
     public void PlayLightning()
     {
         if (CurrentWeather == Weather.Storm && lightningFlash != null)
