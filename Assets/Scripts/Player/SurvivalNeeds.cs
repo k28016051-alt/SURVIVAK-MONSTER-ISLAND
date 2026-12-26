@@ -60,6 +60,13 @@ public class SurvivalNeeds : MonoBehaviour
         OnNeedsChanged?.Invoke();
     }
 
+    public void SetNeeds(float food, float water)
+    {
+        hunger = Mathf.Clamp(food, 0, 100);
+        thirst = Mathf.Clamp(water, 0, 100);
+        OnNeedsChanged?.Invoke();
+    }
+
     public void RestoreNeeds(float food, float water)
     {
         Eat(food);
