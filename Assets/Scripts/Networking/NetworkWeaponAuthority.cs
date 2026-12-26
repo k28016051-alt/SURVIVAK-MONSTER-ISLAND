@@ -13,6 +13,9 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     private ItemInventory inventory;
     private float nextAttack;
     [SerializeField] private CombatItemData[] weaponCatalog;
+    [SerializeField] private GameObject networkRocketPrefab;
+    [SerializeField] private GameObject networkC4Prefab;
+    [SerializeField, Min(0.1f)] private float c4FuseSeconds = 4f;
     private NetworkVariable<FixedString64Bytes> equippedAssetName = new NetworkVariable<FixedString64Bytes>(
         default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private NetworkVariable<int> serverAmmo = new NetworkVariable<int>(0,
@@ -70,6 +73,53 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     {
         if (IsOwner && IsSpawned && target != null && target.IsSpawned)
             AttackServerRpc(new NetworkObjectReference(target));
+    }
+
+    public void RequestExplosive()
+    {
+        if (IsOwner && IsSpawned) ExplosiveServerRpc();
+    }
+
+    [ServerRpc]
+    private void ExplosiveServerRpc()
+    {
+        if (!IsServer || weapon == null || weapon.EquippedItem == null ||
+            Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
+        CombatItemData item = weapon.EquippedItem;
+        if (item.ItemType != CombatItemType.RPG && item.ItemType != CombatItemType.C4) return;
+
+        if (item.ItemType == CombatItemType.RPG)
+        {
+            if (networkRocketPrefab == null || !item.UsesAmmo || serverAmmo.Value <= 0) return;
+            NetworkObject rocketObject = networkRocketPrefab.GetComponent<NetworkObject>();
+            if (rocketObject == null) return;
+            Vector3 direction = transform.forward;
+            Vector3 spawn = transform.position + Vector3.up * 1.2f + direction * 1.0f;
+            GameObject rocket = Instantiate(networkRocketPrefab, spawn, Quaternion.LookRotation(direction));
+            NetworkObject spawnedRocket = rocket.GetComponent<NetworkObject>();
+            spawnedRocket.Spawn(true);
+            RocketProjectile projectile = rocket.GetComponent<RocketProjectile>();
+            if (projectile == null) { spawnedRocket.Despawn(true); return; }
+            projectile.Launch(item, gameObject, direction);
+            serverAmmo.Value--;
+        }
+        else
+        {
+            if (networkC4Prefab == null) return;
+            NetworkObject chargePrefabObject = networkC4Prefab.GetComponent<NetworkObject>();
+            if (chargePrefabObject == null) return;
+            Vector3 position = transform.position + Vector3.up * 0.5f + transform.forward * 1.2f;
+            GameObject charge = Instantiate(networkC4Prefab, position, Quaternion.identity);
+            NetworkObject spawnedCharge = charge.GetComponent<NetworkObject>();
+            spawnedCharge.Spawn(true);
+            TimedCombatExplosive explosive = charge.GetComponent<TimedCombatExplosive>();
+            if (explosive == null) { spawnedCharge.Despawn(true); return; }
+            explosive.Initialize(item, c4FuseSeconds);
+        }
+
+        nextAttack = Time.time + item.Cooldown;
+        serverDurability.Value = Mathf.Max(0f, serverDurability.Value - 1f);
+        weapon.ApplyServerWeaponState(item, serverAmmo.Value, serverDurability.Value);
     }
 
     [ServerRpc]
