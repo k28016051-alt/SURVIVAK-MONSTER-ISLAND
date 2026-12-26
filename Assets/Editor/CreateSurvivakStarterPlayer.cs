@@ -379,6 +379,22 @@ public static class CreateSurvivakStarterPlayer
             for (int i = 0; i < registeredPrefabs.Length; i++)
                 prefabArray.GetArrayElementAtIndex(i).objectReferenceValue = registeredPrefabs[i];
             registryData.ApplyModifiedPropertiesWithoutUndo();
+
+            ServerWorldPersistence worldPersistence = manager.GetComponent<ServerWorldPersistence>();
+            if (worldPersistence == null) worldPersistence = manager.gameObject.AddComponent<ServerWorldPersistence>();
+            SerializedObject worldData = new SerializedObject(worldPersistence);
+            SerializedProperty buildingEntries = worldData.FindProperty("buildingPrefabs");
+            buildingEntries.arraySize = 24;
+            int buildingIndex = 0;
+            for (int piece = 0; piece < 6; piece++)
+            for (int tier = 0; tier < 4; tier++)
+            {
+                SerializedProperty entry = buildingEntries.GetArrayElementAtIndex(buildingIndex++);
+                entry.FindPropertyRelative("key").stringValue = buildPrefabs[piece, tier].name;
+                entry.FindPropertyRelative("prefab").objectReferenceValue = buildPrefabs[piece, tier];
+            }
+            worldData.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(worldPersistence);
             EditorUtility.SetDirty(manager);
         }
         EditorUtility.SetDirty(prefab);
