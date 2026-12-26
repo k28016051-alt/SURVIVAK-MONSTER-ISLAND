@@ -23,6 +23,7 @@ public class CreatureAI : MonoBehaviour
     private Vector3 wanderTarget;
     private Transform target;
     private bool dead;
+    private DinosaurEquipment equipment;
     private bool isCompanion;
     private Transform companionOwner;
     private PetCompanionController.Command companionCommand;
@@ -42,6 +43,7 @@ public class CreatureAI : MonoBehaviour
         }
         health=maxHealth;
         specialAbilities=GetComponent<CreatureCombatAbilities>();
+        equipment=GetComponent<DinosaurEquipment>();
         CreatureGenetics genes=GetComponent<CreatureGenetics>();
         if(genes!=null)ApplyGeneticModifiers(genes);
         ChooseWanderTarget();
@@ -178,7 +180,9 @@ public class CreatureAI : MonoBehaviour
     public void TakeDamage(float amount)
     {
         if(dead || amount<=0)return;
-        health=Mathf.Max(0,health-amount);
+        float reduction=equipment!=null?equipment.ArmorDamageReduction:0f;
+        float finalDamage=amount*(1f-Mathf.Clamp(reduction,0f,.8f));
+        health=Mathf.Max(0,health-finalDamage);
         if(health<=0){dead=true;gameObject.SetActive(false);}
     }
 
