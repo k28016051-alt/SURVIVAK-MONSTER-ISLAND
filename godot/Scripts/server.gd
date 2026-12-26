@@ -266,6 +266,10 @@ func _spawn_local_player() -> void:
     var player := PLAYER_SCENE.instantiate()
     player.name = "LocalPlayer"
     players.add_child(player)
-    player.global_position = Vector3(0.0, 1.1, 0.0)
+    var spawn_height: float = 1.1
+    var island := get_node_or_null("World")
+    if island != null and island.has_method("get_terrain_height"):
+        spawn_height = float(island.call("get_terrain_height", 0.0, 0.0)) + 1.1
+    player.global_position = Vector3(0.0, spawn_height, 0.0)
     _local_player_spawned = true
     print("SURVIVAK: local 3D player spawned.")
