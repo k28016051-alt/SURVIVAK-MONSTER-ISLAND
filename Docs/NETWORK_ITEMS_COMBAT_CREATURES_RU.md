@@ -49,7 +49,7 @@ GitHub Actions в этом проекте проверяет целостнос�
 ## Серверные команды и проверка UI
 
 После запуска меню генератора игрока новый Player Prefab получает серверные компоненты кланов, построек и приручения. Для UI вызовы должны идти через:
-- NetworkClanCommands.RequestCreate / RequestInvite / RequestAccept / RequestLeave / RequestKick / RequestTransferLeadership.
+- NetworkClanCommands.RequestCreate / RequestInvite / RequestAcceptFirstInvite / RequestAccept / RequestLeave / RequestKick / RequestPromote / RequestTransferLeadership.
 - NetworkBuildingCommands.RequestChestTransfer / RequestCupboardTransfer / RequestDoorUnlock.
 - NetworkDinosaurTamingCommands.RequestFeed.
 
@@ -57,6 +57,6 @@ GitHub Actions в этом проекте проверяет целостнос�
 
 ## Аккаунты, публичный сервер и сборка
 
-В проекте пока нет провайдера регистрации/входа, защищённого серверного хранилища учётных записей, выпуска токенов, хостинга или DNS. Текущий GUID игрока не является учётной записью. Нельзя открывать публичный сервер с текущей схемой идентификации: игрок может подменить GUID и попытаться получить чужой профиль. Для релиза требуется отдельный backend (регистрация, хеширование паролей, короткоживущие подписанные токены, проверка токена в ConnectionApproval), выделенный Linux-сервер, firewall/UDP-порт, резервные копии и мониторинг.
+Добавлен стартовый сервис регистрации/входа в ServerBackend (.NET 8): PBKDF2-SHA256 с индивидуальной солью, HMAC-SHA256 токен на 2 часа и JSON-хранилище пользователей. Мобильная панель отправляет логин/пароль по HTTPS и передаёт токен Netcode. PvPNetworkSession проверяет подпись/срок токена в ConnectionApproval и использует accountId как профиль. Чтобы включить обязательную проверку, в инспекторе PvPNetworkSession включи Require Account Token и задай серверу переменную окружения SURVIVAK_TOKEN_SECRET (не менее 32 байт; та же строка у Auth API и игрового сервера). Сейчас настройка по умолчанию выключена, поэтому анонимные подключения всё ещё возможны, пока администратор не включит её. JSON-хранилище и отсутствие rate limiting/защиты от ботов — только стартовый прототип, не production-ready. Для публичного релиза замени его на PostgreSQL, добавь rate limiting, антиабьюз, TLS reverse proxy, ротацию ключей, аудит и резервные копии. Выделенный Linux-сервер, firewall/UDP-порт, DNS, TLS и мониторинг всё ещё требуется развернуть самостоятельно.
 
-Добавлен workflow .github/workflows/unity-android-build.yml. Он запускается вручную и использует Unity 6.0.35f1/GameCI. Для него в GitHub Actions Secrets репозитория необходимо самостоятельно добавить UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD (или настроить другой поддерживаемый Unity-способ лицензирования). Workflow не содержит лицензии и не может пройти без действующих секретов. Успешная сборка должна выдать Android AAB как artifact; до запуска workflow APK/AAB не существует.
+Добавлен workflow .github/workflows/unity-android-build.yml. Он запускается вручную и использует Unity 6.0.35f1/GameCI. Для него в GitHub Actions Secrets репозитория необходимо самостоятельно добавить UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD (или настроить другой поддерживаемый Unity-способ лицензирования). Workflow не содержит лицензии и не может пройти без действующих секретов. Успешная сборка должна выдать Android AAB как artifact; до запуска workflow APK/AAB не существует. Workflow backend-check.yml отдельно собирает .NET 8 Auth API.
