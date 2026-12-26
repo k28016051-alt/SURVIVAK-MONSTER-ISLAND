@@ -252,7 +252,7 @@ func register_player_server(account_id: String) -> void:
     if not player_positions.has(account_id):
         player_positions[account_id] = [0.0, 0.0, 0.0]
     if not player_inventories.has(account_id):
-        player_inventories[account_id] = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, "meat": 5, "water": 3, "club": 1, "spear": 1, "bow": 1, "arrow": 20, "pistol": 1, "light_ammo": 30, "shotgun": 1, "shell": 12, "rifle": 1, "heavy_ammo": 30, "rpg": 1, "rocket": 3}
+        player_inventories[account_id] = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, "meat": 5, "water": 3, "club": 1, "spear": 1, "bow": 1, "arrow": 20, "pistol": 1, "light_ammo": 30, "shotgun": 1, "shell": 12, "rifle": 1, "heavy_ammo": 30, "rpg": 1, "rocket": 3, "grenade": 3, "grenade_ammo": 3, "c4": 2, "c4_charge": 2, "pickaxe": 1, "hatchet": 1, "wood_armor": 1, "metal_armor": 1}
     if not survival_stats.has(account_id):
         survival_stats[account_id] = {"health": 100.0, "hunger": 100.0, "thirst": 100.0}
 
@@ -755,12 +755,16 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
         "pistol": {"damage": 30.0, "range": 22.0, "ammo": "light_ammo"},
         "shotgun": {"damage": 85.0, "range": 9.0, "ammo": "shell"},
         "rifle": {"damage": 65.0, "range": 45.0, "ammo": "heavy_ammo"},
-        "rpg": {"damage": 220.0, "range": 55.0, "ammo": "rocket"}
+        "rpg": {"damage": 220.0, "range": 55.0, "ammo": "rocket"},
+        "grenade": {"damage": 125.0, "range": 18.0, "ammo": "grenade_ammo"},
+        "c4": {"damage": 400.0, "range": 5.0, "ammo": "c4_charge"},
+        "pickaxe": {"damage": 28.0, "range": 3.2, "ammo": ""},
+        "hatchet": {"damage": 32.0, "range": 3.2, "ammo": ""}
     }
     if not weapon_data.has(weapon_id):
         return
     var entry: Dictionary = structures[target_id]
-    if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
+    if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
         return
     var spec: Dictionary = weapon_data[weapon_id]
     var distance := _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", [])))
