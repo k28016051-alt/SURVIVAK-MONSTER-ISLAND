@@ -87,6 +87,12 @@ func _make_survivor() -> void:
     var strap := BoxMesh.new()
     strap.size = Vector3(0.10, 0.64, 0.07)
     _part(self, strap, Vector3(0.28, 1.42, -0.22), Vector3.ONE, Color(0.40, 0.29, 0.14))
+    # Походные подсумки, плечевые накладки и крепления снаряжения.
+    for side in [-1.0, 1.0]:
+        _box_detail(self, Vector3(side * 0.30, 0.91, -0.20), Vector3(0.18, 0.24, 0.16), Color(0.28, 0.25, 0.15))
+        _box_detail(self, Vector3(side * 0.43, 1.53, 0.0), Vector3(0.24, 0.20, 0.28), Color(0.16, 0.23, 0.19))
+        _box_detail(self, Vector3(side * 0.43, 1.38, -0.015), Vector3(0.22, 0.07, 0.25), Color(0.38, 0.31, 0.19))
+    _box_detail(self, Vector3(0, 1.06, 0.43), Vector3(0.32, 0.30, 0.12), Color(0.22, 0.18, 0.11))
     _left_leg = Node3D.new()
     _left_leg.position = Vector3(-0.20, 0.78, 0)
     add_child(_left_leg)
@@ -96,6 +102,8 @@ func _make_survivor() -> void:
     for leg in [_left_leg, _right_leg]:
         _capsule(leg, Vector3(0, -0.22, 0), Vector3(0.27, 0.55, 0.28), pants)
         _sphere(leg, Vector3(0, -0.52, -0.07), Vector3(0.29, 0.16, 0.40), boots)
+        _box_detail(leg, Vector3(0, -0.59, -0.08), Vector3(0.30, 0.055, 0.37), Color(0.24, 0.20, 0.14))
+        _box_detail(leg, Vector3(0, -0.39, -0.205), Vector3(0.22, 0.10, 0.045), Color(0.32, 0.27, 0.17))
         var knee := SphereMesh.new()
         knee.radial_segments = 12
         knee.rings = 8
@@ -110,3 +118,5 @@ func _make_survivor() -> void:
         _capsule(arm, Vector3(0, -0.25, 0), Vector3(0.23, 0.46, 0.23), shirt)
         _capsule(arm, Vector3(0, -0.57, -0.015), Vector3(0.18, 0.30, 0.18), skin)
         _sphere(arm, Vector3(0, -0.65, -0.02), Vector3(0.17, 0.13, 0.17), Color(0.24, 0.22, 0.16))
+        _box_detail(arm, Vector3(0, -0.40, -0.17), Vector3(0.20, 0.17, 0.08), Color(0.27, 0.25, 0.18))
+        _box_detail(arm, Vector3(0, -0.57, -0.13), Vector3(0.19, 0.055, 0.06), Color(0.48, 0.36, 0.20))
