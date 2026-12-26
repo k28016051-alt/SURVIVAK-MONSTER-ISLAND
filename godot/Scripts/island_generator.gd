@@ -26,17 +26,23 @@ func _ready() -> void:
 
 func _terrain_height(x: float, z: float) -> float:
     var distance := Vector2(x, z).length()
-    var island_falloff := clampf(1.0 - distance / 101.0, 0.0, 1.0)
-    var broad_hills := sin(x * 0.035) * 2.8 + cos(z * 0.041) * 2.4
-    var ridges := sin((x + z) * 0.075) * 1.0 + cos((x - z) * 0.061) * 0.85
-    var fine_detail := sin(x * 0.19 + cos(z * 0.12)) * 0.22 + cos(z * 0.17 - sin(x * 0.10)) * 0.18
-    return maxf(-0.15, island_falloff * (2.0 + broad_hills + ridges + fine_detail + 5.2 * exp(-distance * distance / 1900.0)))
+    # Берег опускается к воде, а не обрывается плоским краем сетки.
+    var island_falloff := clampf(1.0 - distance / 96.0, 0.0, 1.0)
+    var broad_hills := sin(x * 0.035) * 3.4 + cos(z * 0.041) * 3.0
+    var warped_x := x + sin(z * 0.055) * 4.0
+    var warped_z := z + cos(x * 0.052) * 4.0
+    var ridge_wave := abs(sin((warped_x + warped_z) * 0.072) * cos((warped_x - warped_z) * 0.058))
+    var sharp_ridges := pow(1.0 - ridge_wave, 3.0) * 3.4
+    var fine_detail := sin(x * 0.19 + cos(z * 0.12)) * 0.28 + cos(z * 0.17 - sin(x * 0.10)) * 0.24
+    var central_peak := 13.0 * exp(-distance * distance / 1450.0)
+    var outer_ridges := sharp_ridges * smoothstep(18.0, 72.0, distance)
+    return maxf(0.0, island_falloff * (1.7 + broad_hills + outer_ridges + fine_detail + central_peak))
 
 func _create_terrain() -> void:
     # Полноценная треугольная 3D-поверхность острова с физической коллизией.
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var cells := 112
+    var cells := 128
     var extent := 102.0
     var step := extent * 2.0 / float(cells)
     for z_index in cells:
@@ -166,7 +172,7 @@ void fragment() {
     float distance_tint = smoothstep(0.0, 100.0, radial_distance);
     vec3 water_color = mix(shallow_color.rgb, deep_color.rgb, distance_tint);
     water_color += vec3(0.025, 0.045, 0.05) * bands * 0.22;
-    float shore_foam = 1.0 - smoothstep(0.35, 2.4, abs(radial_distance - 76.0 + sin(TIME * 0.7 + radial_distance * 0.18) * 0.65));
+    float shore_foam = 1.0 - smoothstep(0.35, 2.4, abs(radial_distance - 93.0 + sin(TIME * 0.7 + radial_distance * 0.18) * 0.65));
     float foam_noise = sin(world_position.x * 0.31 + TIME * 1.4) * cos(world_position.z * 0.27 - TIME) * 0.5 + 0.5;
     water_color = mix(water_color, vec3(0.62, 0.78, 0.72), shore_foam * smoothstep(0.28, 0.82, foam_noise) * 0.62);
     float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
@@ -185,8 +191,8 @@ void fragment() {
 func _create_beach() -> void:
     var beach := MeshInstance3D.new()
     var ring := TorusMesh.new()
-    ring.inner_radius = 75.0
-    ring.outer_radius = 83.0
+    ring.inner_radius = 87.0
+    ring.outer_radius = 95.0
     ring.rings = 8
     ring.ring_segments = 48
     beach.mesh = ring
@@ -201,7 +207,7 @@ func _create_beach() -> void:
         patch_mesh.rings = 4
         patch.mesh = patch_mesh
         var angle := TAU * float(i) / 7.0
-        patch.position = Vector3(cos(angle) * 78.0, 0.035, sin(angle) * 78.0)
+        patch.position = Vector3(cos(angle) * 91.0, 0.035, sin(angle) * 91.0)
         patch.scale = Vector3(8.0, 0.025, 5.0)
         patch.rotation.y = angle
         patch.material_override = _material(Color(0.76, 0.67, 0.46))
