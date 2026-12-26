@@ -1,0 +1,131 @@
+extends RefCounted
+## Набор процедурных низкополигональных моделей ресурсов, оружия и построек.
+
+static func _mat(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.roughness = 0.82
+    m.metallic = metallic
+    return m
+
+static func _mesh(parent: Node3D, shape: Mesh, pos: Vector3, color: Color, scale_value: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+    var n := MeshInstance3D.new()
+    n.mesh = shape
+    n.position = pos
+    n.scale = scale_value
+    n.rotation = rot
+    n.material_override = _mat(color)
+    parent.add_child(n)
+    return n
+
+static func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
+    var m := BoxMesh.new()
+    m.size = size
+    _mesh(parent, m, pos, color, Vector3.ONE, rot)
+
+static func _sphere(parent: Node3D, pos: Vector3, scale_value: Vector3, color: Color) -> void:
+    var m := SphereMesh.new()
+    m.radial_segments = 8
+    m.rings = 5
+    _mesh(parent, m, pos, color, scale_value)
+
+static func _cylinder(parent: Node3D, pos: Vector3, height: float, top: float, bottom: float, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
+    var m := CylinderMesh.new()
+    m.height = height
+    m.top_radius = top
+    m.bottom_radius = bottom
+    m.radial_segments = 8
+    _mesh(parent, m, pos, color, Vector3.ONE, rot)
+
+static func create_resource(kind: String) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Resource_" + kind
+    match kind:
+        "wood":
+            _box(root, Vector3(0, 0.12, 0), Vector3(0.9, 0.24, 0.24), Color(0.42, 0.23, 0.10), Vector3(0, 0, 0.12))
+            _box(root, Vector3(0, 0.34, 0), Vector3(0.72, 0.18, 0.18), Color(0.56, 0.34, 0.16), Vector3(0, 0, -0.12))
+            _cylinder(root, Vector3(-0.47, 0.12, 0), 0.25, 0.12, 0.12, Color(0.72, 0.53, 0.31), Vector3(0, 0, PI * 0.5))
+        "stone":
+            _sphere(root, Vector3(0, 0.23, 0), Vector3(0.55, 0.42, 0.48), Color(0.40, 0.43, 0.44))
+            _sphere(root, Vector3(0.25, 0.16, 0.12), Vector3(0.25, 0.22, 0.28), Color(0.53, 0.55, 0.54))
+        "fiber":
+            for i in 5:
+                _cylinder(root, Vector3((float(i) - 2.0) * 0.09, 0.27, 0), 0.58, 0.025, 0.045, Color(0.55, 0.43, 0.20), Vector3(0, 0, (float(i) - 2.0) * 0.12))
+        "metal", "hq_metal":
+            var metal_color := Color(0.46, 0.53, 0.57) if kind == "metal" else Color(0.25, 0.68, 0.76)
+            _box(root, Vector3(0, 0.22, 0), Vector3(0.56, 0.38, 0.48), metal_color)
+            _box(root, Vector3(0, 0.44, 0), Vector3(0.38, 0.12, 0.34), metal_color.lightened(0.18))
+        "meat":
+            _sphere(root, Vector3(0, 0.20, 0), Vector3(0.48, 0.30, 0.36), Color(0.62, 0.17, 0.15))
+            _sphere(root, Vector3(0.31, 0.18, 0), Vector3(0.15, 0.13, 0.14), Color(0.82, 0.65, 0.55))
+        "water":
+            var bottle := CylinderMesh.new()
+            bottle.height = 0.62
+            bottle.top_radius = 0.16
+            bottle.bottom_radius = 0.20
+            _mesh(root, bottle, Vector3(0, 0.32, 0), Color(0.10, 0.48, 0.76, 0.82))
+            _cylinder(root, Vector3(0, 0.68, 0), 0.10, 0.09, 0.09, Color(0.85, 0.78, 0.30))
+        _:
+            _box(root, Vector3(0, 0.2, 0), Vector3(0.5, 0.4, 0.5), Color(0.7, 0.2, 0.7))
+    return root
+
+static func create_building(kind: String) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Building_" + kind
+    var wood := Color(0.39, 0.23, 0.12)
+    var plank := Color(0.53, 0.34, 0.19)
+    var stone := Color(0.38, 0.40, 0.40)
+    match kind:
+        "foundation":
+            for x in 3:
+                for z in 3:
+                    _box(root, Vector3((float(x) - 1.0) * 0.95, 0.18, (float(z) - 1.0) * 0.95), Vector3(0.88, 0.32, 0.88), plank)
+            _box(root, Vector3(0, 0.36, 0), Vector3(3.0, 0.12, 3.0), wood)
+        "wall":
+            for i in 5:
+                _box(root, Vector3(0, 0.25 + float(i) * 0.48, 0), Vector3(3.0, 0.44, 0.22), plank)
+            for x in [-1.35, 1.35]:
+                _box(root, Vector3(x, 1.2, 0), Vector3(0.18, 2.5, 0.32), wood)
+        "door":
+            for i in 5:
+                _box(root, Vector3(0, 0.25 + float(i) * 0.48, 0), Vector3(1.35, 0.44, 0.20), plank)
+            _box(root, Vector3(-0.72, 1.2, 0), Vector3(0.16, 2.5, 0.3), wood)
+            _box(root, Vector3(0.72, 1.2, 0), Vector3(0.16, 2.5, 0.3), wood)
+            _sphere(root, Vector3(0.48, 1.2, -0.16), Vector3(0.08, 0.08, 0.08), Color(0.85, 0.68, 0.25))
+        "chest":
+            _box(root, Vector3(0, 0.42, 0), Vector3(1.4, 0.8, 0.9), wood)
+            _box(root, Vector3(0, 0.86, 0), Vector3(1.45, 0.18, 0.96), plank)
+            _box(root, Vector3(0, 0.53, -0.47), Vector3(0.20, 0.34, 0.06), Color(0.75, 0.59, 0.22))
+        "campfire":
+            for i in 8:
+                var a := TAU * float(i) / 8.0
+                _cylinder(root, Vector3(cos(a) * 0.62, 0.12, sin(a) * 0.62), 0.28, 0.15, 0.15, stone, Vector3(0, 0, PI * 0.5))
+            _cylinder(root, Vector3(0, 0.24, 0), 0.48, 0.13, 0.20, Color(0.30, 0.13, 0.06), Vector3(0, 0, PI * 0.5))
+            _cone(root, Vector3(0, 0.65, 0), Vector3(0.48, 0.95, 0.48), Color(1.0, 0.32, 0.04))
+        _:
+            _box(root, Vector3(0, 0.5, 0), Vector3(2.0, 1.0, 0.3), wood)
+    return root
+
+static func create_weapon(kind: String) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Weapon_" + kind
+    var wood := Color(0.38, 0.22, 0.11)
+    var steel := Color(0.55, 0.62, 0.66)
+    match kind:
+        "club":
+            _cylinder(root, Vector3(0, 0, 0), 0.95, 0.09, 0.14, wood, Vector3(0, 0, PI * 0.5))
+            _sphere(root, Vector3(0.46, 0, 0), Vector3(0.20, 0.16, 0.18), wood)
+        "spear":
+            _cylinder(root, Vector3(0, 0, 0), 1.5, 0.045, 0.06, wood, Vector3(0, 0, PI * 0.5))
+            _mesh(root, ConeMesh.new(), Vector3(0.82, 0, 0), steel, Vector3(0.28, 0.16, 0.16), Vector3(0, 0, -PI * 0.5))
+        "bow":
+            _cylinder(root, Vector3(0, 0, 0), 1.0, 0.035, 0.035, wood, Vector3(0, 0, PI * 0.5))
+            _cylinder(root, Vector3(0, 0, 0), 0.92, 0.012, 0.012, Color(0.83, 0.75, 0.58), Vector3(0, 0, PI * 0.5))
+        "pistol", "shotgun", "rifle", "rpg":
+            var length := 1.0 if kind == "pistol" else (1.65 if kind == "rpg" else 1.45)
+            _box(root, Vector3(0, 0, 0), Vector3(length, 0.22, 0.20), Color(0.18, 0.21, 0.22))
+            _box(root, Vector3(-0.05, -0.19, 0), Vector3(0.25, 0.34, 0.18), wood)
+            _cylinder(root, Vector3(length * 0.55, 0.02, 0), length * 0.42, 0.055, 0.07, steel, Vector3(0, 0, PI * 0.5))
+            if kind == "rpg":
+                _cylinder(root, Vector3(0.12, 0.02, 0), 1.7, 0.18, 0.18, Color(0.30, 0.37, 0.20), Vector3(0, 0, PI * 0.5))
+    return root
