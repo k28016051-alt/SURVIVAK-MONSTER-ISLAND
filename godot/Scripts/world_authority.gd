@@ -412,7 +412,8 @@ func _to_vector3(value: Variant) -> Vector3:
 
 func _publish_structure(structure_id: String) -> void:
     if structures.has(structure_id):
-        structure_state_changed.rpc(structure_id, structures[structure_id].duplicate(true))
+        if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+            structure_state_changed.rpc(structure_id, structures[structure_id].duplicate(true))
         _save_world()
 
 func reset_for_monthly_wipe() -> void:
