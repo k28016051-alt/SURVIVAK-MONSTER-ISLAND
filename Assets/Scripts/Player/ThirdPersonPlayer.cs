@@ -100,8 +100,20 @@ public class ThirdPersonPlayer : MonoBehaviour
         hasMobileMoveInput = false;
     }
 
+    private NetworkPlayerAuthority ResolveNetworkAuthority()
+    {
+        NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+        if (authority != null && authority.IsSpawned) return authority;
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (manager != null && manager.IsClient && manager.LocalClient != null && manager.LocalClient.PlayerObject != null)
+            return manager.LocalClient.PlayerObject.GetComponent<NetworkPlayerAuthority>();
+        return null;
+    }
+
     public void Jump()
     {
+        NetworkPlayerAuthority networkAuthority = ResolveNetworkAuthority();
+        if (networkAuthority != null && networkAuthority.IsOwner) { networkAuthority.RequestJump(); return; }
         if (isSwimming)
         {
             SwimUp();
@@ -114,6 +126,8 @@ public class ThirdPersonPlayer : MonoBehaviour
 
     public void ToggleCrouch()
     {
+        NetworkPlayerAuthority networkAuthority = ResolveNetworkAuthority();
+        if (networkAuthority != null && networkAuthority.IsOwner) { networkAuthority.RequestCrouch(); return; }
         isCrouching = !isCrouching;
         controller.height = isCrouching ? crouchHeight : standingHeight;
         controller.center = isCrouching
