@@ -327,12 +327,15 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "godzilla_egg"]:
         var creature_script = load("res://Scripts/creature_visuals.gd")
         visual = creature_script.create(kind)
+    elif kind in ["foundation", "wall", "door", "chest", "campfire"]:
+        var prop_script = load("res://Scripts/prop_visuals.gd")
+        visual = prop_script.create_building(kind)
     else:
         visual = Node3D.new()
         visual.name = "WorldEntity_" + structure_id.validate_filename()
         var mesh := MeshInstance3D.new()
         var box := BoxMesh.new()
-        box.size = Vector3(3.0, 1.0, 3.0) if kind == "foundation" else Vector3(2.0, 2.5, 0.35)
+        box.size = Vector3(2.0, 2.5, 0.35)
         mesh.mesh = box
         var material := StandardMaterial3D.new()
         material.albedo_color = Color(0.40, 0.27, 0.15)
