@@ -23,6 +23,7 @@ public class CreatureAI : MonoBehaviour
 
     public bool IsDead=>dead;
     public float Health=>health;
+    public float MaxHealth=>maxHealth;
 
     private void Awake(){health=maxHealth;ChooseWanderTarget();}
 
