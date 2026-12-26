@@ -49,7 +49,7 @@ GitHub Actions в этом проекте проверяет целостнос�
 ## Серверные команды и проверка UI
 
 После запуска меню генератора игрока новый Player Prefab получает серверные компоненты кланов, построек и приручения. Для UI вызовы должны идти через:
-- NetworkClanCommands.RequestCreate / RequestInvite / RequestAcceptFirstInvite / RequestAccept / RequestLeave / RequestKick / RequestPromote / RequestTransferLeadership.
+- NetworkClanCommands.RequestCreate / RequestInvite / RequestAcceptFirstInvite / RequestAccept / RequestLeave / RequestKick / RequestPromote / RequestTransferLeadership. Для игрока генерируется мобильная панель NetworkClanPanel с созданием клана, приглашением ближайшего игрока, принятием приглашения, повышением, исключением, передачей лидерства и выходом.
 - NetworkBuildingCommands.RequestChestTransfer / RequestCupboardTransfer / RequestDoorUnlock.
 - NetworkDinosaurTamingCommands.RequestFeed.
 
