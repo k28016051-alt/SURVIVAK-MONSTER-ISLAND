@@ -383,6 +383,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     var pos = state.get("position", [0.0, 0.0, 0.0])
     if is_instance_valid(existing) and pos is Array and pos.size() >= 3:
         existing.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+        existing.rotation.y = float(state.get("rotation_y", existing.rotation.y))
         return
     if is_instance_valid(existing):
         existing.queue_free()
@@ -412,6 +413,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         world.add_child(visual)
         if pos is Array and pos.size() >= 3:
             visual.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+        visual.rotation.y = float(state.get("rotation_y", 0.0))
         _remote_avatars[key] = visual
 
 func _on_structure_removed(structure_id: String) -> void:
