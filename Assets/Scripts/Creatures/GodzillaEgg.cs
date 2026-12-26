@@ -1,4 +1,5 @@
 using System.Collections;
+using Unity.Netcode;
 using UnityEngine;
 [DisallowMultipleComponent]
 public class GodzillaEgg : MonoBehaviour
@@ -13,6 +14,8 @@ public class GodzillaEgg : MonoBehaviour
     private void Start() { if (startIncubationOnStart) BeginIncubation(); }
     public bool BeginIncubation()
     {
+        NetworkObject eggNetworkObject = GetComponent<NetworkObject>();
+        if (eggNetworkObject != null && eggNetworkObject.IsSpawned && !eggNetworkObject.IsServer) return false;
         if (incubating || godzillaHatchlingPrefab == null) return false;
         incubating = true;
         StartCoroutine(HatchRoutine());
@@ -22,9 +25,23 @@ public class GodzillaEgg : MonoBehaviour
     {
         yield return new WaitForSeconds(incubationSeconds);
         Transform point = hatchPoint != null ? hatchPoint : transform;
+        NetworkObject eggNetworkObject = GetComponent<NetworkObject>();
+        bool networked = eggNetworkObject != null && eggNetworkObject.IsSpawned;
         GameObject baby = Instantiate(godzillaHatchlingPrefab, point.position, point.rotation);
         baby.name = "Godzilla_Hatchling";
+        if (networked)
+        {
+            NetworkObject babyNetworkObject = baby.GetComponent<NetworkObject>();
+            if (babyNetworkObject == null)
+            {
+                Debug.LogError("SURVIVAK: сетевой детёныш Годзиллы должен иметь NetworkObject.");
+                Destroy(baby);
+                yield break;
+            }
+            babyNetworkObject.Spawn(true);
+            eggNetworkObject.Despawn(true);
+        }
+        else Destroy(gameObject);
         Debug.Log("SURVIVAK: вылупился детёныш Годзиллы!");
-        Destroy(gameObject);
     }
 }
