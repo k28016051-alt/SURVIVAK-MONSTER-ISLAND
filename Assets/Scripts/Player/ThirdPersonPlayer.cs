@@ -13,6 +13,11 @@ public class ThirdPersonPlayer : MonoBehaviour
     [SerializeField] private float crouchHeight = 1.1f;
     [SerializeField] private float crouchSpeedMultiplier = 0.55f;
 
+    [Header("Swimming")]
+    [SerializeField, Min(0.1f)] private float swimSpeed = 2.8f;
+    [SerializeField, Min(0.1f)] private float swimVerticalSpeed = 2.2f;
+    [SerializeField, Min(0f)] private float swimBuoyancy = 0.15f;
+
     private CharacterController controller;
     private float verticalVelocity;
     private float standingHeight;
@@ -20,8 +25,11 @@ public class ThirdPersonPlayer : MonoBehaviour
     private Vector2 mobileMoveInput;
     private bool hasMobileMoveInput;
     private bool isCrouching;
+    private bool isSwimming;
+    private float swimVerticalInput;
 
     public bool IsCrouching => isCrouching;
+    public bool IsSwimming => isSwimming;
 
     private void Awake()
     {
@@ -57,17 +65,29 @@ public class ThirdPersonPlayer : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
 
-        if (controller.isGrounded && verticalVelocity < 0f)
-            verticalVelocity = -2f;
+        Vector3 velocity;
+        if (isSwimming)
+        {
+            float swimSpeedNow = swimSpeed * (isCrouching ? crouchSpeedMultiplier : 1f);
+            verticalVelocity = Mathf.MoveTowards(verticalVelocity,
+                swimVerticalInput * swimVerticalSpeed + swimBuoyancy, Time.deltaTime * 5f);
+            velocity = move * swimSpeedNow;
+            velocity.y = verticalVelocity;
+        }
+        else
+        {
+            if (controller.isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2f;
 
-        verticalVelocity += gravity * Time.deltaTime;
-        float speed = moveSpeed * (isCrouching ? crouchSpeedMultiplier : 1f);
-        Vector3 velocity = move * speed;
-        velocity.y = verticalVelocity;
+            verticalVelocity += gravity * Time.deltaTime;
+            float speed = moveSpeed * (isCrouching ? crouchSpeedMultiplier : 1f);
+            velocity = move * speed;
+            velocity.y = verticalVelocity;
+        }
+
         controller.Move(velocity * Time.deltaTime);
     }
 
-    // Подключи к этому методу скрипт экранного джойстика.
     public void SetMobileMoveInput(Vector2 input)
     {
         mobileMoveInput = Vector2.ClampMagnitude(input, 1f);
@@ -79,14 +99,18 @@ public class ThirdPersonPlayer : MonoBehaviour
         mobileMoveInput = Vector2.zero;
     }
 
-    // Подключи к экранной кнопке прыжка.
     public void Jump()
     {
+        if (isSwimming)
+        {
+            SwimUp();
+            return;
+        }
+
         if (controller.isGrounded && !isCrouching)
             verticalVelocity = Mathf.Sqrt(2f * 2.2f * -gravity);
     }
 
-    // Подключи к экранной кнопке приседания.
     public void ToggleCrouch()
     {
         isCrouching = !isCrouching;
@@ -95,4 +119,18 @@ public class ThirdPersonPlayer : MonoBehaviour
             ? new Vector3(standingCenter.x, crouchHeight * 0.5f, standingCenter.z)
             : standingCenter;
     }
+
+    public void SetSwimming(bool swimming)
+    {
+        if (isSwimming == swimming) return;
+        isSwimming = swimming;
+        swimVerticalInput = 0f;
+        if (swimming) verticalVelocity = 0f;
+        else verticalVelocity = Mathf.Min(verticalVelocity, -1f);
+    }
+
+    // Подключи к экранным кнопкам погружения и всплытия.
+    public void SwimUp() { if (isSwimming) swimVerticalInput = 1f; }
+    public void SwimDown() { if (isSwimming) swimVerticalInput = -1f; }
+    public void StopSwimVertical() { swimVerticalInput = 0f; }
 }
