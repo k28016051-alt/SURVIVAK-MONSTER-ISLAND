@@ -36,8 +36,7 @@ public class CreatureEgg : MonoBehaviour
             if(parentA!=null && parentB!=null)genes.InheritFrom(parentA,parentB);
             else genes.RollRandomGenes();
         }
-        CreatureAI ai=baby.GetComponent<CreatureAI>();
-        if(ai!=null && genes!=null)ai.ApplyGeneticModifiers(genes);
+        // CreatureAI применит уже унаследованные гены в Start, один раз.
         Destroy(gameObject);
     }
 }
