@@ -32,8 +32,9 @@ public class PlayerSaveSystem : MonoBehaviour
             PlayerPrefs.SetFloat(HungerKey, needs.Hunger);
             PlayerPrefs.SetFloat(ThirstKey, needs.Thirst);
         }
-        if (health != null) PlayerPrefs.SetFloat(HealthKey, health.CurrentHealth);
-        if (savePosition)
+        bool playerAlive = health == null || !health.IsDead;
+        if (health != null && playerAlive) PlayerPrefs.SetFloat(HealthKey, health.CurrentHealth);
+        if (savePosition && playerAlive)
         {
             SavedPosition saved = new SavedPosition(transform.position, transform.rotation);
             if (health != null && health.HasCustomRespawnPoint)
