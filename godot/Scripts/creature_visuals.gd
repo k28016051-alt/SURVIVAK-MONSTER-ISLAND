@@ -7,6 +7,19 @@ static func create(kind: String) -> Node3D:
     var root := Node3D.new()
     root.name = kind.capitalize() + "Model"
     match kind:
+        "raptor":
+            _build_species(root, Color(0.20, 0.43, 0.18), 0.72, true)
+        "triceratops":
+            _build_species(root, Color(0.46, 0.34, 0.19), 1.05, false)
+        "spinosaurus":
+            _build_species(root, Color(0.18, 0.34, 0.42), 1.25, true)
+        "pteranodon":
+            _build_species(root, Color(0.38, 0.29, 0.20), 0.82, false)
+        "boss_dragon":
+            _build_species(root, Color(0.34, 0.12, 0.10), 1.85, true)
+        "boss_titan":
+            _build_godzilla(root, false)
+            root.scale = Vector3.ONE * 1.7
         "bear":
             _build_bear(root)
         "lion":
@@ -50,6 +63,24 @@ static func _cone(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot
     mesh.top_radius = 0.0
     mesh.radial_segments = 12
     _add(parent, mesh, pos, size, color, rot)
+
+static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool) -> void:
+    var belly := skin.lightened(0.34)
+    _sphere(root, Vector3(0, 1.25, 0.05), Vector3(0.72, 0.78, 1.18) * size, skin)
+    _sphere(root, Vector3(0, 1.78, -0.78) * size, Vector3(0.42, 0.48, 0.62) * size, skin)
+    _sphere(root, Vector3(0, 1.48, -0.03) * size, Vector3(0.54, 0.35, 0.92) * size, belly)
+    _capsule(root, Vector3(0, 1.10, 1.0) * size, Vector3(0.25, 1.18, 0.26) * size, skin, Vector3(PI * 0.5, 0, 0))
+    for side in [-1.0, 1.0]:
+        _capsule(root, Vector3(side * 0.46, 0.52, 0.20) * size, Vector3(0.30, 0.60, 0.32) * size, skin)
+        _capsule(root, Vector3(side * 0.38, 1.35, -0.52) * size, Vector3(0.18, 0.42, 0.18) * size, skin)
+        _sphere(root, Vector3(side * 0.33, 1.92, -1.05) * size, Vector3(0.085, 0.09, 0.07) * size, Color(1.0, 0.76, 0.12))
+        _sphere(root, Vector3(side * 0.33, 1.92, -1.10) * size, Vector3(0.032, 0.045, 0.03) * size, Color(0.02, 0.02, 0.015))
+    if spiked:
+        for i in 7:
+            _cone(root, Vector3(0, (2.05 - float(i) * 0.08) * size, (-0.78 + float(i) * 0.34) * size), Vector3(0.16, 0.38, 0.16) * size, skin.darkened(0.22))
+    if size > 1.5:
+        for side in [-1.0, 1.0]:
+            _sphere(root, Vector3(side * 0.25, 1.82, -1.20) * size, Vector3(0.13, 0.10, 0.12) * size, Color(0.92, 0.15, 0.04))
 
 static func _build_bear(root: Node3D) -> void:
     var fur := Color(0.30, 0.16, 0.085)
