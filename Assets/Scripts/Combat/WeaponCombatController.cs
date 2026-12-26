@@ -42,6 +42,14 @@ public class WeaponCombatController : MonoBehaviour
         visualFeedback = GetComponent<WeaponVisualFeedback>();
     }
 
+    public void ApplyServerWeaponState(CombatItemData item, int ammo, float durability)
+    {
+        equippedItem = item;
+        currentAmmo = Mathf.Max(0, ammo);
+        currentDurability = Mathf.Max(0f, durability);
+        reloading = false;
+    }
+
     public bool Equip(CombatItemData item)
     {
         if (item == null || item.IsArmor) return false;
