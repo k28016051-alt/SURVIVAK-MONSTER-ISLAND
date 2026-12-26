@@ -23,6 +23,10 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     public NetworkList<InventoryEntry> Inventory { get; private set; }
     public NetworkVariable<float> Health = new NetworkVariable<float>(100f,
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    public NetworkVariable<float> Hunger = new NetworkVariable<float>(100f,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    public NetworkVariable<float> Thirst = new NetworkVariable<float>(100f,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     [SerializeField, Min(0.1f)] private float moveSpeed = 5f;
     [SerializeField, Min(1f)] private float maxHealth = 100f;
@@ -37,6 +41,7 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     private float verticalVelocity;
     private bool controlsEnabled = true;
     private float nextServerAttackTime;
+    private float nextNeedsSync;
 
     private void Awake()
     {
@@ -48,12 +53,41 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     {
         ThirdPersonPlayer oldMovement = GetComponent<ThirdPersonPlayer>();
         if (oldMovement != null) oldMovement.enabled = !IsSpawned;
-        if (IsServer) Health.Value = maxHealth;
+        if (IsServer)
+        {
+            Health.Value = maxHealth;
+            SurvivalNeeds needs = GetComponent<SurvivalNeeds>();
+            if (needs != null) { Hunger.Value = needs.Hunger; Thirst.Value = needs.Thirst; }
+        }
+        Hunger.OnValueChanged += OnNeedsChanged;
+        Thirst.OnValueChanged += OnNeedsChanged;
+        ApplyNeeds();
         if (IsOwner && oldMovement != null) oldMovement.enabled = false;
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        Hunger.OnValueChanged -= OnNeedsChanged;
+        Thirst.OnValueChanged -= OnNeedsChanged;
+    }
+
+    private void OnNeedsChanged(float previous, float current) => ApplyNeeds();
+
+    private void ApplyNeeds()
+    {
+        if (IsServer) return;
+        SurvivalNeeds needs = GetComponent<SurvivalNeeds>();
+        if (needs != null) needs.SetNeeds(Hunger.Value, Thirst.Value);
     }
 
     private void Update()
     {
+        if (IsServer && IsSpawned && Time.unscaledTime >= nextNeedsSync)
+        {
+            nextNeedsSync = Time.unscaledTime + 0.25f;
+            SurvivalNeeds needs = GetComponent<SurvivalNeeds>();
+            if (needs != null) { Hunger.Value = needs.Hunger; Thirst.Value = needs.Thirst; }
+        }
         // Mirror legacy server-side Health (bosses, drowning, fall damage, respawn) into the replicated value.
         if (IsServer && IsSpawned)
         {
