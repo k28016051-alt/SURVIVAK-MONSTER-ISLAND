@@ -57,6 +57,7 @@ public static class CreateSurvivakStarterPlayer
         player.AddComponent<WorldSaveSystem>();
         player.AddComponent<MobilePerformanceSettings>();
         player.AddComponent<PlayerStatusHUD>();
+        player.AddComponent<RaidWindowHUD>();
         player.AddComponent<MobileInventoryPanel>();
 
         FollowCamera follow = camera.GetComponent<FollowCamera>();
