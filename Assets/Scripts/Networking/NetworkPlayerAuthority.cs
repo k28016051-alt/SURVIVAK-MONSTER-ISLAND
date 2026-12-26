@@ -54,6 +54,13 @@ public class NetworkPlayerAuthority : NetworkBehaviour
 
     private void Update()
     {
+        // Mirror legacy server-side Health (bosses, drowning, fall damage, respawn) into the replicated value.
+        if (IsServer && IsSpawned)
+        {
+            global::Health legacyHealth = GetComponent<global::Health>();
+            if (legacyHealth != null && Mathf.Abs(Health.Value - legacyHealth.CurrentHealth) > 0.01f)
+                Health.Value = Mathf.Clamp(legacyHealth.CurrentHealth, 0f, maxHealth);
+        }
         if (!IsSpawned || !IsOwner || !controlsEnabled) return;
         Camera cam = Camera.main;
         if (cam == null) return;
