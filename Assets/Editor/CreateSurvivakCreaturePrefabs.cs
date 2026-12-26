@@ -32,9 +32,10 @@ public static class CreateSurvivakCreaturePrefabs
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         AssetDatabase.Refresh();
-        EditorUtility.DisplayDialog("SURVIVAK",
-            "Созданы сетевые префабы, зона появления Годзиллы, яйцо в гнезде и зона появления медведей. Годзилла использует атомное дыхание, хвост, топот и рёв; медведя можно оглушить и приручить мясом или рыбой.",
-            "OK");
+        if (!Application.isBatchMode)
+            EditorUtility.DisplayDialog("SURVIVAK",
+                "Созданы сетевые префабы, зона появления Годзиллы, яйцо в гнезде и зона появления медведей. Годзилла использует атомное дыхание, хвост, топот и рёв; медведя можно оглушить и приручить мясом или рыбой.",
+                "OK");
     }
 
     private static void CreateSceneSpawns(GameObject godzilla, GameObject eggPrefab, GameObject bear)
