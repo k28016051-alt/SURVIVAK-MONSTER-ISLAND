@@ -102,7 +102,7 @@ func register_player_server(account_id: String) -> void:
     if not player_positions.has(account_id):
         player_positions[account_id] = [0.0, 0.0, 0.0]
     if not player_inventories.has(account_id):
-        player_inventories[account_id] = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, "meat": 5, "water": 3}
+        player_inventories[account_id] = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, "meat": 5, "water": 3, "club": 1, "spear": 1, "bow": 1, "arrow": 20, "pistol": 1, "light_ammo": 30, "shotgun": 1, "shell": 12, "rifle": 1, "heavy_ammo": 30, "rpg": 1, "rocket": 3}
     if not survival_stats.has(account_id):
         survival_stats[account_id] = {"health": 100.0, "hunger": 100.0, "thirst": 100.0}
 
@@ -535,6 +535,56 @@ func request_place_building(kind: String, position: Vector3) -> void:
     structures[structure_id] = entry
     inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
     _publish_structure(structure_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_weapon_attack(target_id: String, weapon_id: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty() or not structures.has(target_id) or not player_positions.has(account_id):
+        return
+    var weapon_data := {
+        "club": {"damage": 35.0, "range": 3.5, "ammo": ""},
+        "spear": {"damage": 55.0, "range": 4.5, "ammo": ""},
+        "bow": {"damage": 45.0, "range": 28.0, "ammo": "arrow"},
+        "pistol": {"damage": 30.0, "range": 22.0, "ammo": "light_ammo"},
+        "shotgun": {"damage": 85.0, "range": 9.0, "ammo": "shell"},
+        "rifle": {"damage": 65.0, "range": 45.0, "ammo": "heavy_ammo"},
+        "rpg": {"damage": 220.0, "range": 55.0, "ammo": "rocket"}
+    }
+    if not weapon_data.has(weapon_id):
+        return
+    var entry: Dictionary = structures[target_id]
+    if not ["dinosaur", "bear", "leviathan", "godzilla", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
+        return
+    var spec: Dictionary = weapon_data[weapon_id]
+    var distance := _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", [])))
+    if distance > float(spec["range"]):
+        return
+    var now := Time.get_ticks_msec() / 1000.0
+    var cooldown := 0.9 if weapon_id in ["rpg", "shotgun", "rifle"] else 0.55
+    if now - float(action_times.get(peer_id, 0.0)) < cooldown:
+        return
+    var ammo_id := str(spec["ammo"])
+    var inventory: Dictionary = player_inventories.get(account_id, {})
+    if not ammo_id.is_empty():
+        if int(inventory.get(ammo_id, 0)) < 1:
+            return
+        inventory[ammo_id] = int(inventory[ammo_id]) - 1
+        player_inventories[account_id] = inventory
+        inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    action_times[peer_id] = now
+    var damage := float(spec["damage"])
+    if str(entry.get("kind", "")) == "godzilla" and weapon_id not in ["rpg", "rifle"]:
+        damage *= 0.25
+    entry["health"] = float(entry.get("health", 100.0)) - damage
+    if float(entry["health"]) <= 0.0:
+        structures.erase(target_id)
+        structure_removed.rpc(target_id)
+    else:
+        structures[target_id] = entry
+        _publish_structure(target_id)
 
 func request_melee_attack(target_id: String) -> void:
     if not multiplayer.is_server():
