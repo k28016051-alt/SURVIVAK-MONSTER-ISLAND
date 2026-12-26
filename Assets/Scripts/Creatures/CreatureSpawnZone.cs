@@ -63,7 +63,7 @@ public class CreatureSpawnZone : MonoBehaviour
         bool networkModeEntered = false;
         while (true)
         {
-            Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+            manager = Unity.Netcode.NetworkManager.Singleton;
             if (manager != null && manager.IsListening)
             {
                 if (!networkModeEntered)
