@@ -42,6 +42,20 @@ public class PlayerInteractor : MonoBehaviour
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance)) return;
 
+        UnderwaterLootCrate underwaterCrate = hit.collider.GetComponentInParent<UnderwaterLootCrate>();
+        if (underwaterCrate != null)
+        {
+            ItemInventory lootInventory = GetComponent<ItemInventory>();
+            if (lootInventory == null)
+            {
+                Debug.LogWarning("Добавь компонент ItemInventory на игрока, чтобы собирать подводный лут.");
+                return;
+            }
+            if (!underwaterCrate.Open(lootInventory))
+                Debug.Log("SURVIVAK: этот ящик уже открыт или инвентарь недоступен.");
+            return;
+        }
+
         SurvivalConsumablePickup consumable = hit.collider.GetComponentInParent<SurvivalConsumablePickup>();
         if (consumable != null)
         {
