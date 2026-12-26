@@ -8,6 +8,25 @@ public class NetworkDinosaurTamingCommands : NetworkBehaviour
     [SerializeField, Min(1f)] private float range = 4f;
     private float nextFeedTime;
 
+    public void RequestPetCommand(NetworkObject pet, int command)
+    {
+        if (IsOwner && IsSpawned && pet != null && pet.IsSpawned && command >= 0 && command <= 2)
+            PetCommandServerRpc(new NetworkObjectReference(pet), command);
+    }
+
+    [ServerRpc]
+    private void PetCommandServerRpc(NetworkObjectReference reference, int command)
+    {
+        NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || authority == null || authority.Health.Value <= 0f ||
+            !reference.TryGet(out NetworkObject petObject) || petObject == null || !petObject.IsSpawned ||
+            Vector3.Distance(transform.position, petObject.transform.position) > 18f) return;
+        UnderwaterCreatureTaming tame = petObject.GetComponentInChildren<UnderwaterCreatureTaming>(true);
+        UnderwaterCreatureController controller = petObject.GetComponentInChildren<UnderwaterCreatureController>(true);
+        if (tame == null || controller == null || !tame.IsOwnedBy(transform)) return;
+        controller.SetPetCommand((UnderwaterCreatureController.PetCommand)command);
+    }
+
     public void RequestFeed(NetworkObject creature)
     {
         if (IsOwner && IsSpawned && creature != null && creature.IsSpawned)
