@@ -159,6 +159,12 @@ public class ServerBrowserPanel : MonoBehaviour
             new Color(0.08f, 0.23f, 0.29f, 0.96f));
         Button button = go.AddComponent<Button>();
         button.targetGraphic = go.GetComponent<Image>();
+        if (parent == listRoot)
+        {
+            LayoutElement element = go.AddComponent<LayoutElement>();
+            element.minHeight = size.y;
+            element.preferredHeight = size.y;
+        }
         button.onClick.AddListener(action);
         Text label = AddText(go.transform, caption, new Vector2(0.5f, 0.5f),
             Vector2.zero, size - new Vector2(18, 12), 21);
