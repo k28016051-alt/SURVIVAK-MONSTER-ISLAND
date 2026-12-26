@@ -65,6 +65,7 @@
 ## Подключение старого геймплея к серверным командам (адаптеры)
 
 Добавлены адаптеры:
+- `NetworkResourceInventorySync` — реплицирует старые счётчики дерева/камня/волокна/металла/HQ-металла/скрапа с сервера на клиентов. Добавь на Player NetworkObject prefab.
 - `NetworkItemInventorySync` — реплицирует слоты старого `ItemInventory` через `NetworkList`. На prefab игрока добавь компонент, назначь в `Item Catalog` все используемые `InventoryItemData` ассеты. Слоты, изменённые на сервере, отображаются клиентам.
 - `NetworkBuildCommand` — сервер размещает и улучшает постройки, проверяет расстояние, стоимость и шкафы территории. Добавь его на Player NetworkObject prefab. В его массивах назначь те же 6 групп prefab, что и в `BuildSystem`. Каждый prefab постройки обязан иметь `NetworkObject` и быть зарегистрирован в `NetworkManager.NetworkConfig.Prefabs`.
 - Старый `BuildSystem` теперь передаёт команды серверу, если игрок — spawned NetworkObject. Локальный режим оставлен для одиночного теста.
