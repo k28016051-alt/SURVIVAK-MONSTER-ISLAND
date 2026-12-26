@@ -1,5 +1,5 @@
 extends RefCounted
-## Собранные низкополигональные 3D-модели существ для мобильной версии.
+## Детализированные процедурные 3D-модели существ для мобильного рендерера.
 
 static func create(kind: String) -> Node3D:
     var root := Node3D.new()
@@ -38,19 +38,19 @@ static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color:
 
 static func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
     var mesh := SphereMesh.new()
-    mesh.radial_segments = 16
-    mesh.rings = 10
+    mesh.radial_segments = 24
+    mesh.rings = 16
     _add(parent, mesh, pos, size, color)
 
 static func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
     var mesh := CapsuleMesh.new()
-    mesh.radial_segments = 12
-    mesh.rings = 6
+    mesh.radial_segments = 16
+    mesh.rings = 8
     _add(parent, mesh, pos, size, color, rot)
 
 static func _cone(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
     var mesh := ConeMesh.new()
-    mesh.radial_segments = 8
+    mesh.radial_segments = 12
     _add(parent, mesh, pos, size, color, rot)
 
 static func _build_bear(root: Node3D) -> void:
@@ -89,6 +89,19 @@ static func _build_dinosaur(root: Node3D, small: bool) -> void:
         _capsule(root, Vector3(side * 0.40, 1.35, -0.52), Vector3(0.18, 0.40, 0.18), green, Vector3(0, 0, side * -0.35))
     for i in 5:
         _cone(root, Vector3(0, 1.95 - float(i) * 0.12, -0.25 + float(i) * 0.38), Vector3(0.18, 0.34, 0.18), dark, Vector3(PI, 0, 0))
+    # Чешуя по бокам корпуса, ноздри, зубы и когти.
+    for side in [-1.0, 1.0]:
+        for row in 3:
+            for i in 6:
+                var z := -0.62 + float(i) * 0.25
+                var y := 1.18 + float(row) * 0.20
+                _sphere(root, Vector3(side * (0.53 + float(row) * 0.025), y, z), Vector3(0.07, 0.065, 0.09), light.darkened(float(i % 3) * 0.07))
+        _sphere(root, Vector3(side * 0.20, 2.12, -1.48), Vector3(0.045, 0.035, 0.035), dark)
+        for tooth in 3:
+            _cone(root, Vector3(side * (0.19 + float(tooth) * 0.10), 1.88, -1.56), Vector3(0.045, 0.13, 0.045), Color(0.88, 0.84, 0.68), Vector3(PI, 0, 0))
+        _cone(root, Vector3(side * 0.48, 0.24, -0.02), Vector3(0.07, 0.16, 0.07), Color(0.78, 0.76, 0.60))
+    for i in 5:
+        _sphere(root, Vector3(0, 1.95 - float(i) * 0.12, -0.25 + float(i) * 0.38), Vector3(0.12, 0.13, 0.13), light)
     _capsule(root, Vector3(0, 1.18, 1.05), Vector3(0.30, 1.25, 0.30), green, Vector3(PI * 0.5, 0, 0))
     if small:
         root.scale = Vector3.ONE * 0.62
@@ -111,6 +124,18 @@ static func _build_godzilla(root: Node3D, baby: bool) -> void:
         var z := -0.82 + float(i) * 0.47
         var y := 3.48 - abs(float(i) - 2.0) * 0.12
         _cone(root, Vector3(0, y, z), Vector3(0.38, 0.72, 0.34), plates)
+    # Мелкая чешуя на боках и дополнительные пластины на хвосте.
+    for side in [-1.0, 1.0]:
+        for row in 4:
+            for i in 5:
+                var z := -0.62 + float(i) * 0.30
+                var y := 1.72 + float(row) * 0.25
+                _sphere(root, Vector3(side * (0.91 + float(row) * 0.025), y, z), Vector3(0.075, 0.085, 0.10), scales.lightened(float((i + row) % 3) * 0.045))
+        for claw in 3:
+            _cone(root, Vector3(side * (0.92 + float(claw) * 0.12), 0.23, -0.30), Vector3(0.065, 0.19, 0.065), Color(0.72, 0.73, 0.66))
+    for side in [-1.0, 1.0]:
+        _sphere(root, Vector3(side * 0.49, 4.25, -1.72), Vector3(0.055, 0.06, 0.045), Color(0.025, 0.018, 0.012))
+        _sphere(root, Vector3(side * 0.50, 4.28, -1.75), Vector3(0.018, 0.02, 0.012), Color(1.0, 0.92, 0.72))
     _capsule(root, Vector3(0, 2.05, 1.55), Vector3(0.56, 2.0, 0.52), scales, Vector3(PI * 0.5, 0, 0))
     _sphere(root, Vector3(0, 1.86, 2.65), Vector3(0.48, 0.42, 0.65), scales)
     for i in 5:
