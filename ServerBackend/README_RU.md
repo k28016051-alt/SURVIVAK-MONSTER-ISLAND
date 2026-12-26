@@ -24,7 +24,7 @@ docker run -d --name survivak-auth --restart unless-stopped \
 - POST /auth/register: { "userName": "...", "password": "...", "displayName": "..." }
 - POST /auth/login: { "userName": "...", "password": "..." }
 
-Ответ содержит короткоживущий HMAC-SHA256 token. Пароли хешируются PBKDF2-SHA256 с индивидуальной случайной солью. Хранилище users.json — стартовая реализация для небольшого теста, не production database; для публичного релиза замени его на PostgreSQL, добавь rate limiting, email/anti-abuse, ротацию ключей, аудит и резервное копирование.
+Ответ содержит короткоживущий HMAC-SHA256 token. Пароли хешируются PBKDF2-SHA256 с индивидуальной случайной солью. Хранилище users.json — стартовая реализация для небольшого теста, не production database; для публичного релиза замени его на PostgreSQL, добавь подтверждение email, восстановление аккаунта, anti-abuse, ротацию ключей, аудит и резервное копирование. Сейчас регистрации и вход ограничены 10 запросами в минуту с IP через reverse proxy.
 
 Игровой сервер должен проверять подпись токена тем же секретом через Netcode ConnectionApproval. Не запускай публичный сервер до включения обязательной проверки токенов и HTTPS.
 
