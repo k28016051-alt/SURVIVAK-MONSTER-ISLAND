@@ -4,7 +4,8 @@ public class Health : MonoBehaviour
 {
     [SerializeField] private float maxHealth = 100f;
     [SerializeField] private bool destroyWhenHealthIsZero = false;
-    [SerializeField] private bool loseMarkedItemsOnDeath = true;
+    [SerializeField] private bool dropMarkedItemsOnDeath = true;
+    [SerializeField] private GameObject droppedItemPrefab;
 
     public float CurrentHealth { get; private set; }
     private bool deathHandled;
@@ -27,11 +28,11 @@ public class Health : MonoBehaviour
             if (!deathHandled)
             {
                 deathHandled = true;
-                if (loseMarkedItemsOnDeath)
+                if (dropMarkedItemsOnDeath)
                 {
                     ItemInventory inventory = GetComponent<ItemInventory>();
                     if (inventory != null)
-                        inventory.RemoveItemsMarkedForDeath();
+                        inventory.DropItemsMarkedForDeath(transform.position, droppedItemPrefab);
                 }
             }
 
