@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -15,6 +18,13 @@ public class PvPNetworkSession : MonoBehaviour
     [SerializeField, Min(1)] private ushort serverPort = 7777;
     [SerializeField, Range(1, 30)] private int maxPlayers = 30;
     [SerializeField] private bool requirePlayerPrefab = true;
+    [Header("Account authentication")]
+    [SerializeField] private bool requireAccountToken;
+    [SerializeField] private string tokenSigningSecret = "";
+    private string pendingAuthToken = "";
+    private readonly Dictionary<ulong, AuthClaims> approvedAccounts = new Dictionary<ulong, AuthClaims>();
+
+    [Serializable] private class AuthClaims { public string sub = ""; public string name = ""; public long exp; }
 
     private NetworkManager manager;
     private UnityTransport transport;
@@ -26,6 +36,10 @@ public class PvPNetworkSession : MonoBehaviour
     public bool IsClient => manager != null && manager.IsClient;
     public int ConnectedPlayers => manager != null ? manager.ConnectedClientsIds.Count : 0;
     public event Action<string> OnStatusChanged;
+
+    public void SetAuthToken(string token) { if (!IsListening) pendingAuthToken = token ?? string.Empty; }
+    public string GetAccountId(ulong clientId) => approvedAccounts.TryGetValue(clientId, out AuthClaims claims) ? claims.sub : string.Empty;
+    public bool RequiresAccountToken => requireAccountToken;
 
     private void Awake()
     {
@@ -79,6 +93,9 @@ public class PvPNetworkSession : MonoBehaviour
     public bool Connect()
     {
         if (!CanStart()) return false;
+        if (requireAccountToken && string.IsNullOrWhiteSpace(pendingAuthToken))
+        { Notify("Сначала войди в аккаунт."); return false; }
+        manager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(pendingAuthToken ?? string.Empty);
         transport.SetConnectionData(serverAddress, serverPort);
         bool started = manager.StartClient();
         Notify(started ? "Подключаемся к " + serverAddress + ":" + serverPort : "Не удалось начать подключение.");
@@ -114,22 +131,67 @@ public class PvPNetworkSession : MonoBehaviour
         NetworkManager.ConnectionApprovalResponse response)
     {
         bool hasRoom = manager.ConnectedClientsIds.Count < Mathf.Clamp(maxPlayers, 1, 30);
-        response.Approved = hasRoom;
-        response.CreatePlayerObject = hasRoom;
+        AuthClaims claims = null;
+        bool authenticated = !requireAccountToken || TryValidateToken(request.Payload, out claims);
+        response.Approved = hasRoom && authenticated;
+        response.CreatePlayerObject = hasRoom && authenticated;
         response.Pending = false;
-        response.Reason = hasRoom ? string.Empty : "Сервер заполнен (максимум 30 игроков).";
+        response.Reason = !hasRoom ? "Сервер заполнен (максимум 30 игроков)." :
+            (!authenticated ? "Требуется действующий аккаунт SURVIVAK." : string.Empty);
+        if (hasRoom && authenticated && claims != null)
+            approvedAccounts[request.ClientNetworkId] = claims;
     }
 
     private void HandleClientConnected(ulong clientId)
     {
+        if (IsServer && approvedAccounts.TryGetValue(clientId, out AuthClaims claims) &&
+            manager.ConnectedClients.TryGetValue(clientId, out NetworkClient client) && client.PlayerObject != null)
+        {
+            PvPPlayerIdentity identity = client.PlayerObject.GetComponent<PvPPlayerIdentity>();
+            if (identity != null) identity.Configure(claims.sub, claims.name, identity.FactionId);
+        }
         Notify("Игрок подключён. Сейчас на сервере: " + manager.ConnectedClientsIds.Count + "/"
             + Mathf.Clamp(maxPlayers, 1, 30));
     }
 
     private void HandleClientDisconnected(ulong clientId)
     {
+        approvedAccounts.Remove(clientId);
         Notify("Игрок отключился. Сейчас на сервере: " + manager.ConnectedClientsIds.Count + "/"
             + Mathf.Clamp(maxPlayers, 1, 30));
+    }
+
+
+    private bool TryValidateToken(byte[] payload, out AuthClaims claims)
+    {
+        claims = null;
+        if (string.IsNullOrWhiteSpace(tokenSigningSecret) || Encoding.UTF8.GetByteCount(tokenSigningSecret) < 32 ||
+            payload == null || payload.Length == 0 || payload.Length > 4096) return false;
+        string token = Encoding.UTF8.GetString(payload);
+        string[] parts = token.Split('.');
+        if (parts.Length != 2) return false;
+        try
+        {
+            byte[] expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(tokenSigningSecret), Encoding.UTF8.GetBytes(parts[0]));
+            byte[] supplied = FromBase64Url(parts[1]);
+            if (expected.Length != supplied.Length) return false;
+            int difference = 0;
+            for (int i = 0; i < expected.Length; i++) difference |= expected[i] ^ supplied[i];
+            if (difference != 0) return false;
+            byte[] json = FromBase64Url(parts[0]);
+            claims = JsonUtility.FromJson<AuthClaims>(Encoding.UTF8.GetString(json));
+            if (claims == null || string.IsNullOrWhiteSpace(claims.sub) || string.IsNullOrWhiteSpace(claims.name) ||
+                claims.exp <= DateTimeOffset.UtcNow.ToUnixTimeSeconds()) { claims = null; return false; }
+            return true;
+        }
+        catch { claims = null; return false; }
+    }
+
+    private static byte[] FromBase64Url(string value)
+    {
+        string normalized = value.Replace('-', '+').Replace('_', '/');
+        normalized = normalized.PadRight(normalized.Length + (4 - normalized.Length % 4) % 4, '=');
+        return Convert.FromBase64String(normalized);
     }
 
     private void Notify(string message)
