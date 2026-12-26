@@ -1,5 +1,6 @@
 using UnityEngine;
 
+
 public enum SurvivalItemType { None, Food, Water }
 public enum DinosaurEquipmentItemType { None, Saddle, Armor }
 
@@ -16,6 +17,9 @@ public class InventoryItemData : ScriptableObject
     [SerializeField] private SurvivalItemType survivalType = SurvivalItemType.None;
     [SerializeField, Min(0)] private float restoreAmount = 0f;
 
+    [Header("Экипировка игрока")]
+    [SerializeField] private CombatItemData combatItem;
+
     [Header("Экипировка динозавра")]
     [SerializeField] private DinosaurEquipmentItemType dinosaurEquipmentType;
     [SerializeField, Range(0f, .8f)] private float armorDamageReduction = .15f;
@@ -29,6 +33,7 @@ public class InventoryItemData : ScriptableObject
     public SurvivalItemType SurvivalType => survivalType;
     public float RestoreAmount => Mathf.Max(0, restoreAmount);
     public bool IsConsumable => survivalType != SurvivalItemType.None && restoreAmount > 0;
+    public CombatItemData CombatItem => combatItem;
     public DinosaurEquipmentItemType DinosaurEquipmentType => dinosaurEquipmentType;
     public float ArmorDamageReduction => Mathf.Clamp(armorDamageReduction, 0f, .8f);
     public float ArmorDurability => Mathf.Max(1f, armorDurability);
