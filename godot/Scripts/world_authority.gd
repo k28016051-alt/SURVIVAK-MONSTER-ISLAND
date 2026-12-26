@@ -32,6 +32,8 @@ func _ready() -> void:
 func initialize_server() -> void:
     if multiplayer.is_server():
         _load_world()
+        if not structures.has("training_dinosaur"):
+            register_structure_server("training_dinosaur", "dinosaur", Vector3(3.0, 0.0, 3.0), "wild")
 
 func _process(delta: float) -> void:
     if not multiplayer.is_server():
@@ -291,6 +293,15 @@ func structure_state_changed(structure_id: String, state: Dictionary) -> void:
 @rpc("authority", "call_remote", "reliable")
 func inventory_snapshot(inventory: Dictionary) -> void:
     inventory_snapshot_received.emit(inventory)
+
+
+func send_world_snapshot(peer_id: int) -> void:
+    if not multiplayer.is_server() or peer_id <= 0:
+        return
+    for structure_id in structures.keys():
+        structure_state_changed.rpc_id(peer_id, str(structure_id), structures[structure_id].duplicate(true))
+    for account_id in player_positions.keys():
+        player_state_changed.rpc_id(peer_id, str(account_id), _to_vector3(player_positions[account_id]))
 
 func _account_for_peer(peer_id: int) -> String:
     var root := get_parent()
