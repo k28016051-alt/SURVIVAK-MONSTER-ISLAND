@@ -202,6 +202,16 @@ public class WeaponCombatController : MonoBehaviour
         SpendDurability();
     }
 
+    // Called only by NetworkWeaponAuthority on the server to avoid routing the RPC back to itself.
+    public void StartServerReload()
+    {
+        if (equippedItem == null || !equippedItem.UsesAmmo || reloading ||
+            currentAmmo >= equippedItem.MagazineSize || equippedItem.AmmoInventoryItem == null) return;
+        ItemInventory inventory = GetComponent<ItemInventory>();
+        if (inventory == null || !inventory.HasItem(equippedItem.AmmoInventoryItem, 1)) return;
+        StartCoroutine(ReloadRoutine(equippedItem));
+    }
+
     public void ReloadEquipped()
     {
         Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
