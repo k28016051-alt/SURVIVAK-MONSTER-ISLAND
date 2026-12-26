@@ -97,6 +97,7 @@ public class ThirdPersonPlayer : MonoBehaviour
     public void ClearMobileMoveInput()
     {
         mobileMoveInput = Vector2.zero;
+        hasMobileMoveInput = false;
     }
 
     public void Jump()
