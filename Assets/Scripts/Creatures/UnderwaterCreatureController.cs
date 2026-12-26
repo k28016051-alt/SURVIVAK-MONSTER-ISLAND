@@ -1,10 +1,11 @@
 using UnityEngine;
 
-/// <summary>Простое трёхмерное плавание дикого и прирученного существа.</summary>
+/// <summary>Плавание, бой, команды и босс-поведение подводных существ.</summary>
 [DisallowMultipleComponent]
 public class UnderwaterCreatureController : MonoBehaviour
 {
     public enum Temperament { Passive, Defensive, Predator }
+    public enum PetCommand { Follow, Stay, Attack }
 
     [Header("Поведение")]
     [SerializeField] private Temperament temperament = Temperament.Passive;
@@ -15,6 +16,13 @@ public class UnderwaterCreatureController : MonoBehaviour
     [SerializeField, Min(0f)] private float attackDamage = 8f;
     [SerializeField, Min(0.2f)] private float attackCooldown = 2.5f;
     [SerializeField, Min(0.2f)] private float followDistance = 3f;
+
+    [Header("Здоровье существа")]
+    [SerializeField, Min(1f)] private float maxHealth = 100f;
+    [SerializeField] private bool isLeviathanBoss;
+    [SerializeField, Min(1f)] private float bossShockwaveRadius = 12f;
+    [SerializeField, Min(0f)] private float bossShockwaveDamage = 28f;
+    [SerializeField, Min(0.2f)] private float bossAbilityCooldown = 12f;
 
     [Header("Границы воды")]
     [SerializeField] private float waterSurfaceHeight;
@@ -27,8 +35,27 @@ public class UnderwaterCreatureController : MonoBehaviour
     private Vector3 wanderTarget;
     private float nextWanderTime;
     private float nextAttackTime;
+    private float nextBossAbilityTime;
+    private float currentHealth;
+    private PetCommand petCommand = PetCommand.Follow;
 
     public bool IsTamed => isTamed;
+    public bool IsLeviathanBoss => isLeviathanBoss;
+    public float CurrentHealth => currentHealth;
+    public float MaxHealth => maxHealth;
+    public PetCommand CurrentCommand => petCommand;
+
+    private void Awake()
+    {
+        currentHealth = maxHealth;
+        if (isLeviathanBoss)
+        {
+            temperament = Temperament.Predator;
+            detectionRange = Mathf.Max(detectionRange, 24f);
+            attackDamage = Mathf.Max(attackDamage, 30f);
+            attackCooldown = Mathf.Max(attackCooldown, 2.5f);
+        }
+    }
 
     public void ConfigureWater(float surfaceHeight, float minDepth, float maxDepth)
     {
@@ -42,12 +69,28 @@ public class UnderwaterCreatureController : MonoBehaviour
     {
         isTamed = true;
         owner = newOwner;
+        petCommand = PetCommand.Follow;
         target = null;
     }
 
-    private void Start()
+    public void SetPetCommand(PetCommand command)
     {
-        ChooseWanderTarget();
+        if (!isTamed) return;
+        petCommand = command;
+        target = null;
+        if (command == PetCommand.Attack) FindPetEnemy();
+        Debug.Log(name + ": команда питомца — " + command);
+    }
+
+    public void TakeDamage(float amount)
+    {
+        if (isTamed || amount <= 0f || currentHealth <= 0f) return;
+        currentHealth = Mathf.Max(0f, currentHealth - amount);
+        if (currentHealth <= 0f)
+        {
+            Debug.Log(name + " побеждён.");
+            Destroy(gameObject);
+        }
     }
 
     private void Update()
@@ -70,6 +113,7 @@ public class UnderwaterCreatureController : MonoBehaviour
                 nextAttackTime = Time.time + attackCooldown;
                 Health health = target.GetComponent<Health>();
                 if (health != null) health.TakeDamage(attackDamage);
+                if (isLeviathanBoss) TryBossShockwave();
             }
             return;
         }
@@ -106,14 +150,91 @@ public class UnderwaterCreatureController : MonoBehaviour
             target = null;
     }
 
+    private void TryBossShockwave()
+    {
+        if (Time.time < nextBossAbilityTime) return;
+        nextBossAbilityTime = Time.time + bossAbilityCooldown;
+        Collider[] hits = Physics.OverlapSphere(transform.position, bossShockwaveRadius);
+        foreach (Collider hit in hits)
+        {
+            Health health = hit.GetComponentInParent<Health>();
+            if (health == null || health.IsDead) continue;
+            ThirdPersonPlayer swimmer = health.GetComponent<ThirdPersonPlayer>();
+            if (swimmer != null && swimmer.IsSwimming)
+                health.TakeDamage(bossShockwaveDamage);
+        }
+        Debug.Log(name + " выпустил подводную ударную волну!");
+    }
+
     private void UpdatePet()
     {
         if (owner == null) return;
-        Vector3 followPoint = owner.position - Vector3.up * 1.2f;
-        if (Vector3.Distance(transform.position, followPoint) > followDistance)
-            MoveTowards(followPoint);
-        else
-            target = null;
+        if (petCommand == PetCommand.Stay) return;
+
+        if (petCommand == PetCommand.Follow)
+        {
+            Vector3 followPoint = owner.position - Vector3.up * 1.2f;
+            if (Vector3.Distance(transform.position, followPoint) > followDistance)
+                MoveTowards(followPoint);
+            return;
+        }
+
+        if (target == null || !target.gameObject.activeInHierarchy ||
+            Vector3.Distance(target.position, owner.position) > 18f)
+            FindPetEnemy();
+
+        if (target != null)
+        {
+            float distance = Vector3.Distance(transform.position, target.position);
+            if (distance > attackRange) MoveTowards(target.position);
+            else if (Time.time >= nextAttackTime)
+            {
+                nextAttackTime = Time.time + attackCooldown;
+                UnderwaterCreatureController underwaterEnemy = target.GetComponent<UnderwaterCreatureController>();
+                if (underwaterEnemy != null) underwaterEnemy.TakeDamage(attackDamage);
+                else
+                {
+                    CreatureAI creatureEnemy = target.GetComponent<CreatureAI>();
+                    if (creatureEnemy != null) creatureEnemy.TakeDamage(attackDamage);
+                }
+            }
+        }
+        else if (Vector3.Distance(transform.position, owner.position) > 5f)
+            MoveTowards(owner.position);
+    }
+
+    private void FindPetEnemy()
+    {
+        target = null;
+        if (owner == null) return;
+        Collider[] hits = Physics.OverlapSphere(owner.position, 14f);
+        float bestDistance = float.MaxValue;
+        foreach (Collider hit in hits)
+        {
+            UnderwaterCreatureController enemy = hit.GetComponentInParent<UnderwaterCreatureController>();
+            if (enemy != null && enemy != this && !enemy.IsTamed &&
+                enemy.CurrentHealth > 0f)
+            {
+                float distance = Vector3.Distance(transform.position, enemy.transform.position);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    target = enemy.transform;
+                }
+                continue;
+            }
+
+            CreatureAI landEnemy = hit.GetComponentInParent<CreatureAI>();
+            if (landEnemy != null && !landEnemy.IsDead)
+            {
+                float distance = Vector3.Distance(transform.position, landEnemy.transform.position);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    target = landEnemy.transform;
+                }
+            }
+        }
     }
 
     private void ChooseWanderTarget()
@@ -145,7 +266,7 @@ public class UnderwaterCreatureController : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = new Color(0.1f, 0.7f, 0.95f, 0.8f);
-        Gizmos.DrawWireSphere(transform.position, detectionRange);
+        Gizmos.color = isLeviathanBoss ? Color.red : new Color(0.1f, 0.7f, 0.95f, 0.8f);
+        Gizmos.DrawWireSphere(transform.position, isLeviathanBoss ? bossShockwaveRadius : detectionRange);
     }
 }
