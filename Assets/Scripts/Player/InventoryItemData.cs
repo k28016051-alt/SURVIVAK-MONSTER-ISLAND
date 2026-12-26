@@ -10,6 +10,8 @@ public class InventoryItemData : ScriptableObject
 [SerializeField] private Sprite icon;
 [Min(1)][SerializeField] private int maxStack=20;
 [SerializeField] private bool loseOnDeath=false;
+[Header("Подводное снаряжение")]
+[SerializeField] private bool scubaTank=false;
 [Header("Использование")]
 [SerializeField] private SurvivalItemType survivalType=SurvivalItemType.None;
 [SerializeField,Min(0)] private float restoreAmount;
@@ -26,6 +28,7 @@ public string Description=>description;
 public Sprite Icon=>icon;
 public int MaxStack=>Mathf.Max(1,maxStack);
 public bool LoseOnDeath=>loseOnDeath;
+public bool IsScubaTank=>scubaTank;
 public SurvivalItemType SurvivalType=>survivalType;
 public float RestoreAmount=>Mathf.Max(0,restoreAmount);
 public bool IsConsumable=>survivalType!=SurvivalItemType.None && restoreAmount>0;
