@@ -100,26 +100,31 @@ public class WeaponCombatController : MonoBehaviour
     public void UseEquipped()
     {
         if (equippedItem == null || reloading || Time.time < nextUseTime ||
-            currentDurability <= 0f || aimCamera == null) return;
+            currentDurability <= 0f) return;
 
-        if (networked &&
-            (equippedItem.ItemType == CombatItemType.RPG || equippedItem.ItemType == CombatItemType.C4))
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        bool networked = networkObject != null && networkObject.IsSpawned;
+        bool explosiveItem = equippedItem.ItemType == CombatItemType.RPG ||
+                             equippedItem.ItemType == CombatItemType.C4;
+
+        if (networked && explosiveItem)
         {
             NetworkWeaponAuthority networkWeapon = GetComponent<NetworkWeaponAuthority>();
-            if (networkWeapon != null) networkWeapon.RequestExplosive();
+            if (networkWeapon != null)
+            {
+                nextUseTime = Time.time + equippedItem.Cooldown;
+                networkWeapon.RequestExplosive();
+            }
             return;
         }
 
+        if (aimCamera == null) return;
         if (equippedItem.UsesAmmo && currentAmmo <= 0)
         {
             Debug.Log("Нет патронов. Нажми ПЕРЕЗАРЯДКА.");
             return;
         }
 
-        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
-        bool networked = networkObject != null && networkObject.IsSpawned;
-
-        // Проверяем локальные префабы только для одиночного режима.
         if (!networked && equippedItem.ItemType == CombatItemType.C4 && c4ChargePrefab == null)
         {
             Debug.LogWarning("SURVIVAK: назначь C4 Charge Prefab в WeaponCombatController.");
@@ -171,8 +176,7 @@ public class WeaponCombatController : MonoBehaviour
             Inventory resourceInventory = GetComponent<Inventory>();
             if (node != null && resourceInventory != null)
             {
-                Unity.Netcode.NetworkObject playerNetworkObject = GetComponent<Unity.Netcode.NetworkObject>();
-                if (playerNetworkObject != null && playerNetworkObject.IsSpawned)
+                if (networked)
                 {
                     Unity.Netcode.NetworkObject nodeNetworkObject = node.GetComponent<Unity.Netcode.NetworkObject>();
                     NetworkGameplayCommands commands = GetComponent<NetworkGameplayCommands>();
@@ -200,16 +204,6 @@ public class WeaponCombatController : MonoBehaviour
 
         if (equippedItem.UsesAmmo) currentAmmo--;
         SpendDurability();
-    }
-
-    // Called only by NetworkWeaponAuthority on the server to avoid routing the RPC back to itself.
-    public void StartServerReload()
-    {
-        if (equippedItem == null || !equippedItem.UsesAmmo || reloading ||
-            currentAmmo >= equippedItem.MagazineSize || equippedItem.AmmoInventoryItem == null) return;
-        ItemInventory inventory = GetComponent<ItemInventory>();
-        if (inventory == null || !inventory.HasItem(equippedItem.AmmoInventoryItem, 1)) return;
-        StartCoroutine(ReloadRoutine(equippedItem));
     }
 
     public void ReloadEquipped()
