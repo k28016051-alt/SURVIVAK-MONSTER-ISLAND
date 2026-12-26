@@ -60,9 +60,9 @@ public class PvPNetworkPanel : MonoBehaviour
         AddButton(panel.transform, "СОЗДАТЬ АККАУНТ", new Vector2(0.5f, 0.5f), new Vector2(0f, -230f), new Vector2(700f, 65f), () => StartCoroutine(AuthAndConnect(true)));
         AddButton(panel.transform, "ПОДКЛЮЧИТЬСЯ (БЕЗ НОВОГО ВХОДА)", new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(700f, 65f), Connect);
         AddButton(panel.transform, "HOST (ТЕСТ)", new Vector2(0.5f, 0.5f), new Vector2(0f, -430f), new Vector2(700f, 65f), StartHost);
-        AddButton(panel.transform, "ОТКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.5f), new Vector2(0f, -490f), new Vector2(400f, 55f), Disconnect);
+        AddButton(panel.transform, "ОТКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.5f), new Vector2(0f, -480f), new Vector2(400f, 55f), Disconnect);
         status = AddText(panel.transform, "Сервер не выбран. Для подключения нужен реальный IP.",
-            new Vector2(0.5f, 0.5f), new Vector2(0f, -550f), new Vector2(800f, 40f), 18);
+            new Vector2(0.5f, 0.5f), new Vector2(0f, -525f), new Vector2(800f, 30f), 18);
     }
 
 
