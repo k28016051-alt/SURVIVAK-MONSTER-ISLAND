@@ -24,13 +24,14 @@ public class UnderwaterCreatureSpawnZone : MonoBehaviour
     private readonly List<GameObject> alive = new List<GameObject>();
     private Coroutine routine;
 
-    public void Configure(float surfaceHeight, float radius, int population, float minDepth, float maxDepth)
+    public void Configure(float surfaceHeight, float radius, int population, float minDepth, float maxDepth, float respawnSeconds = -1f)
     {
         waterSurfaceHeight = surfaceHeight;
         spawnRadius = Mathf.Max(2f, radius);
         maxAlive = Mathf.Max(1, population);
         minimumDepth = Mathf.Max(0.2f, minDepth);
         maximumDepth = Mathf.Max(minimumDepth + 0.2f, maxDepth);
+        if (respawnSeconds > 0f) respawnInterval = respawnSeconds;
     }
 
     private void OnEnable()
