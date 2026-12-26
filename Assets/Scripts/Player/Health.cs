@@ -54,7 +54,9 @@ public class Health : MonoBehaviour
         if (survivalNeeds == null) survivalNeeds = GetComponent<SurvivalNeeds>();
     }
 
-    public void TakeDamage(float damage)
+    public void TakeDamage(float damage) { TakeDamage(damage, null); }
+
+    public void TakeDamage(float damage, GameObject attacker)
     {
         if (damage <= 0f || IsDead || CurrentHealth <= 0f) return;
 
@@ -62,13 +64,28 @@ public class Health : MonoBehaviour
         CurrentHealth = Mathf.Max(0f, CurrentHealth - finalDamage);
         Debug.Log($"{name}: здоровье {CurrentHealth}/{maxHealth}");
 
-        if (CurrentHealth <= 0f) Die();
+        if (CurrentHealth <= 0f) Die(attacker);
     }
 
-    private void Die()
+    private void Die(GameObject attacker)
     {
         if (IsDead) return;
         IsDead = true;
+
+        PvPPlayerIdentity victimIdentity = GetComponent<PvPPlayerIdentity>();
+        if (victimIdentity != null)
+        {
+            PvPPlayerIdentity killerIdentity = attacker != null ? attacker.GetComponent<PvPPlayerIdentity>() : null;
+            PvPPlayerStats victimStats = GetComponent<PvPPlayerStats>();
+            if (victimStats != null) victimStats.RecordDeath();
+            if (killerIdentity != null && killerIdentity != victimIdentity)
+            {
+                PvPPlayerStats killerStats = killerIdentity.GetComponent<PvPPlayerStats>();
+                if (killerStats != null) killerStats.RecordKill();
+                PvPKillFeed.Report(killerIdentity.DisplayName, victimIdentity.DisplayName);
+            }
+            else PvPKillFeed.Report("Мир", victimIdentity.DisplayName);
+        }
 
         if (dropMarkedItemsOnDeath)
         {
