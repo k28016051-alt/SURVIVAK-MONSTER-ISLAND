@@ -177,6 +177,16 @@ public class PlayerInteractor : MonoBehaviour
         bool networkedPlayer = selfNetworkObject != null && selfNetworkObject.IsSpawned;
         if (networkedPlayer)
         {
+            ScrapBarrel networkBarrel = hit.collider.GetComponentInParent<ScrapBarrel>();
+            if (networkBarrel != null)
+            {
+                Unity.Netcode.NetworkObject barrelObject = networkBarrel.GetComponent<Unity.Netcode.NetworkObject>();
+                NetworkGameplayCommands gameplay = GetComponent<NetworkGameplayCommands>();
+                if (barrelObject != null && barrelObject.IsSpawned && gameplay != null)
+                    gameplay.RequestHitScrapBarrel(barrelObject);
+                return;
+            }
+
             ResourceNode networkNode = hit.collider.GetComponentInParent<ResourceNode>();
             if (networkNode != null)
             {
