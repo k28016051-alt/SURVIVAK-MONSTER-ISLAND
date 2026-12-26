@@ -24,6 +24,8 @@ Early prototype setup. This repository is not yet a complete or playable game.
 
 ## Getting started
 
-Open the repository as a Unity 6 URP project. In Unity, use `SURVIVAK → Создать тестовый остров` to generate a disposable blockout scene, then save it and inspect the Console. Assign required references in the Inspector. The generated island is placeholder geometry, not final art.
+This repository currently contains source scripts and Editor generators, not a complete Unity project: scenes, prefabs, `Packages/manifest.json`, and `ProjectSettings` are not included yet. Create a new Unity 6 project with the Universal 3D (URP) template, then copy the `Assets` folder from this repository into it.
+
+In Unity, use `SURVIVAK → Создать тестовый остров`, save the scene, then use `SURVIVAK → Добавить игрока и мобильный интерфейс` and save again. Press Play and inspect the Console. Both generators create placeholder geometry; they do not produce final art or an Android build.
 
 Do not commit passwords, access tokens, signing keys, or Unity license files.
