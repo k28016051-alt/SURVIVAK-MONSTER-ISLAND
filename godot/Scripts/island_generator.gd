@@ -15,6 +15,7 @@ func _ready() -> void:
     _create_understory()
     _create_palms()
     _create_rocks()
+    _create_ore_deposits()
     _create_cave_entrance()
     _create_underwater_reef()
 
@@ -181,6 +182,52 @@ func _create_rocks() -> void:
         rock.scale = Vector3(_rng.randf_range(0.8, 1.5), 0.7, _rng.randf_range(0.8, 1.4))
         rock.material_override = _material(Color(0.30, 0.32, 0.31))
         add_child(rock)
+
+func _create_ore_deposits() -> void:
+    # Видимые залежи руды. Это пока декорации: добыча и коллизии для кирки ещё не подключены.
+    var deposits := [
+        {"position": Vector3(18.0, 0.0, 14.0), "kind": "iron"},
+        {"position": Vector3(-18.0, 0.0, 8.0), "kind": "iron"},
+        {"position": Vector3(42.0, 0.0, 10.0), "kind": "iron"},
+        {"position": Vector3(-46.0, 0.0, -12.0), "kind": "iron"},
+        {"position": Vector3(8.0, 0.0, -42.0), "kind": "crystal"},
+        {"position": Vector3(-12.0, 0.0, 43.0), "kind": "crystal"},
+        {"position": Vector3(53.0, 0.0, -32.0), "kind": "sulfur"},
+        {"position": Vector3(-55.0, 0.0, 34.0), "kind": "sulfur"}
+    ]
+    for deposit in deposits:
+        var center: Vector3 = deposit["position"]
+        var kind := str(deposit["kind"])
+        var root := Node3D.new()
+        root.name = "%s_ore_vein" % kind
+        root.position = center
+        add_child(root)
+        var base_material := _material(Color(0.20, 0.22, 0.22) if kind == "iron" else (Color(0.16, 0.24, 0.28) if kind == "crystal" else Color(0.30, 0.25, 0.13)))
+        for rock_index in 4:
+            var boulder := MeshInstance3D.new()
+            var boulder_mesh := SphereMesh.new()
+            boulder_mesh.radial_segments = 7
+            boulder_mesh.rings = 4
+            boulder_mesh.radius = _rng.randf_range(0.65, 1.15)
+            boulder_mesh.height = boulder_mesh.radius * _rng.randf_range(0.75, 1.25)
+            boulder.mesh = boulder_mesh
+            boulder.position = Vector3(_rng.randf_range(-1.25, 1.25), boulder_mesh.radius * 0.42, _rng.randf_range(-0.9, 0.9))
+            boulder.rotation = Vector3(_rng.randf_range(-0.25, 0.25), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.25, 0.25))
+            boulder.material_override = base_material
+            root.add_child(boulder)
+        var shard_color := Color(0.48, 0.57, 0.60) if kind == "iron" else (Color(0.12, 0.72, 0.88) if kind == "crystal" else Color(0.88, 0.62, 0.20))
+        var shard_material := _material(shard_color)
+        shard_material.metallic = 0.35 if kind == "iron" else 0.12
+        shard_material.roughness = 0.42
+        for shard_index in 5:
+            var shard := MeshInstance3D.new()
+            var shard_mesh := PrismMesh.new()
+            shard_mesh.size = Vector3(_rng.randf_range(0.22, 0.42), _rng.randf_range(0.8, 1.5), _rng.randf_range(0.22, 0.42))
+            shard.mesh = shard_mesh
+            shard.position = Vector3(_rng.randf_range(-1.0, 1.0), shard_mesh.size.y * 0.35, _rng.randf_range(-0.8, 0.8))
+            shard.rotation = Vector3(_rng.randf_range(-0.18, 0.18), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.18, 0.18))
+            shard.material_override = shard_material
+            root.add_child(shard)
 
 func _create_cave_entrance() -> void:
     var cave := Node3D.new()
