@@ -42,7 +42,11 @@ public class EggIncubator : MonoBehaviour
             yield return null;
         }
         Transform point=hatchPoint!=null?hatchPoint:transform;
-        Instantiate(hatchlingPrefab,point.position,point.rotation);
+        GameObject hatchling=Instantiate(hatchlingPrefab,point.position,point.rotation);
+        CreatureGenetics genes=hatchling.GetComponent<CreatureGenetics>();
+        if(genes!=null)genes.RollRandomGenes();
+        CreatureAI creature=hatchling.GetComponent<CreatureAI>();
+        if(creature!=null && genes!=null)creature.ApplyGeneticModifiers(genes);
         incubating=false;
         elapsed=0;
         Debug.Log("SURVIVAK: яйцо вылупилось!");
