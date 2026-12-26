@@ -2,21 +2,43 @@ using UnityEngine;
 using Unity.Netcode;
 
 [RequireComponent(typeof(BuildableStructure))]
-public class CombatStructureHealth : MonoBehaviour
+public class CombatStructureHealth : NetworkBehaviour
 {
     [SerializeField, Min(1f)] private float maxHealth = 1000f;
     [SerializeField] private float currentHealth = 1000f;
 
-    public float CurrentHealth => currentHealth;
+    private readonly NetworkVariable<float> replicatedHealth = new NetworkVariable<float>(1000f,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+    public float CurrentHealth => IsSpawned ? replicatedHealth.Value : currentHealth;
     public float MaxHealth => maxHealth;
     public bool IsDestroyed => currentHealth <= 0f;
 
     private void Awake()
     {
         maxHealth = Mathf.Max(1f, maxHealth);
-        if (currentHealth <= 0f)
-            currentHealth = maxHealth;
+        if (currentHealth <= 0f) currentHealth = maxHealth;
         currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        replicatedHealth.OnValueChanged += OnReplicatedHealthChanged;
+        if (IsServer) replicatedHealth.Value = currentHealth;
+        else currentHealth = replicatedHealth.Value;
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        replicatedHealth.OnValueChanged -= OnReplicatedHealthChanged;
+    }
+
+    private void OnReplicatedHealthChanged(float previous, float current) { currentHealth = current; }
+
+    private void SetCurrentHealth(float value)
+    {
+        currentHealth = Mathf.Clamp(value, 0f, maxHealth);
+        if (IsSpawned && IsServer) replicatedHealth.Value = currentHealth;
     }
 
     public void TakeDamage(float amount, CombatItemData source)
@@ -50,7 +72,7 @@ public class CombatStructureHealth : MonoBehaviour
             }
         }
 
-        currentHealth = Mathf.Max(0f, currentHealth - amount * multiplier);
+        SetCurrentHealth(currentHealth - amount * multiplier);
         if (currentHealth <= 0f) DestroyOrDespawn(networkObject);
     }
 
@@ -61,7 +83,7 @@ public class CombatStructureHealth : MonoBehaviour
         if (networkObject != null && networkObject.IsSpawned &&
             (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         if (IsDestroyed || amount <= 0f) return;
-        currentHealth = Mathf.Max(0f, currentHealth - amount);
+        SetCurrentHealth(currentHealth - amount);
         if (currentHealth <= 0f) DestroyOrDespawn(networkObject);
     }
 
@@ -73,14 +95,13 @@ public class CombatStructureHealth : MonoBehaviour
 
     public void Repair(float amount)
     {
-        if (amount > 0f && !IsDestroyed)
-            currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+        if (amount > 0f && !IsDestroyed) SetCurrentHealth(currentHealth + amount);
     }
 
     /// <summary>Восстанавливает прочность из локального сохранения.</summary>
     public void SetHealthForLoad(float savedHealth)
     {
         maxHealth = Mathf.Max(1f, maxHealth);
-        currentHealth = Mathf.Clamp(savedHealth, 1f, maxHealth);
+        SetCurrentHealth(Mathf.Clamp(savedHealth, 1f, maxHealth));
     }
 }
