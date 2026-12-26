@@ -315,47 +315,21 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     if is_instance_valid(existing):
         existing.queue_free()
     var kind := str(state.get("kind", ""))
-    var visual := Node3D.new()
-    visual.name = "WorldEntity_" + structure_id.validate_filename()
-    var mesh := MeshInstance3D.new()
-    var material := StandardMaterial3D.new()
-    var mesh_resource: Mesh
-    if kind in ["godzilla", "baby_godzilla"]:
-        var body := CapsuleMesh.new()
-        body.radius = 2.8 if kind == "godzilla" else 1.0
-        body.height = 9.0 if kind == "godzilla" else 3.2
-        mesh_resource = body
-        material.albedo_color = Color(0.10, 0.22, 0.18)
-        mesh.position.y = 4.5
-    elif kind == "bear":
-        var body := CapsuleMesh.new()
-        body.radius = 0.85
-        body.height = 2.2
-        mesh_resource = body
-        material.albedo_color = Color(0.30, 0.19, 0.12)
-        mesh.position.y = 1.1
-    elif kind == "dinosaur":
-        var body := CapsuleMesh.new()
-        body.radius = 0.7
-        body.height = 2.6
-        mesh_resource = body
-        material.albedo_color = Color(0.22, 0.48, 0.20)
-        mesh.position.y = 1.3
-    elif kind == "godzilla_egg":
-        var egg := SphereMesh.new()
-        egg.radius = 1.1
-        egg.height = 2.4
-        mesh_resource = egg
-        material.albedo_color = Color(0.18, 0.34, 0.28)
-        mesh.position.y = 1.1
+    var visual: Node3D
+    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "godzilla_egg"]:
+        var creature_script = load("res://Scripts/creature_visuals.gd")
+        visual = creature_script.create(kind)
     else:
+        visual = Node3D.new()
+        visual.name = "WorldEntity_" + structure_id.validate_filename()
+        var mesh := MeshInstance3D.new()
         var box := BoxMesh.new()
         box.size = Vector3(3.0, 1.0, 3.0) if kind == "foundation" else Vector3(2.0, 2.5, 0.35)
-        mesh_resource = box
+        mesh.mesh = box
+        var material := StandardMaterial3D.new()
         material.albedo_color = Color(0.40, 0.27, 0.15)
-    mesh.mesh = mesh_resource
-    mesh.material_override = material
-    visual.add_child(mesh)
+        mesh.material_override = material
+        visual.add_child(mesh)
     var world := get_tree().current_scene.get_node_or_null("World")
     if world != null:
         world.add_child(visual)
