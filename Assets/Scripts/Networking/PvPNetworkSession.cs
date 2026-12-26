@@ -45,6 +45,8 @@ public class PvPNetworkSession : MonoBehaviour
     {
         if (string.IsNullOrWhiteSpace(tokenSigningSecret))
             tokenSigningSecret = Environment.GetEnvironmentVariable("SURVIVAK_TOKEN_SECRET") ?? string.Empty;
+        if (string.Equals(Environment.GetEnvironmentVariable("SURVIVAK_REQUIRE_AUTH"), "1", StringComparison.Ordinal))
+            requireAccountToken = true;
         manager = GetComponent<NetworkManager>();
         transport = GetComponent<UnityTransport>();
         if (manager == null) manager = NetworkManager.Singleton;
@@ -76,6 +78,7 @@ public class PvPNetworkSession : MonoBehaviour
 
     public bool StartHost()
     {
+        if (requireAccountToken) { Notify("Локальный Host отключён при обязательной авторизации. Запусти Dedicated Server."); return false; }
         if (!CanStart()) return false;
         transport.SetConnectionData("127.0.0.1", serverPort, "0.0.0.0");
         bool started = manager.StartHost();
@@ -85,6 +88,8 @@ public class PvPNetworkSession : MonoBehaviour
 
     public bool StartDedicatedServer()
     {
+        if (requireAccountToken && (string.IsNullOrWhiteSpace(tokenSigningSecret) || Encoding.UTF8.GetByteCount(tokenSigningSecret) < 32))
+        { Notify("Для обязательной авторизации задай SURVIVAK_TOKEN_SECRET (минимум 32 байта)."); return false; }
         if (!CanStart()) return false;
         transport.SetConnectionData("127.0.0.1", serverPort, "0.0.0.0");
         bool started = manager.StartServer();
