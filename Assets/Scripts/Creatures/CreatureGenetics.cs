@@ -44,7 +44,7 @@ public class CreatureGenetics : MonoBehaviour
         speedMultiplier=Random.Range(1f-bonus*.35f,1f+bonus);
 
         Element[] elements={Element.None,Element.Fire,Element.Ice,Element.Storm,Element.Shadow};
-        element=rarity>=GeneRarity.Rare?elements[Random.Range(0,elements.Length)]:Element.None;
+        element=(int)rarity>=(int)GeneRarity.Rare?elements[Random.Range(0,elements.Length)]:Element.None;
         bodyColor=PickColor(element,rarity);
         ApplyAppearance();
     }
