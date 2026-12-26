@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class PetCompanionController : MonoBehaviour
 {
-    public enum Command { Follow, Stay, Defend }
+    public enum Command { Follow, Stay, Defend, Gather }
 
     [Header("Питомец")]
     [SerializeField] private string petName="Питомец";
@@ -11,6 +11,8 @@ public class PetCompanionController : MonoBehaviour
     [SerializeField] private Command currentCommand=Command.Follow;
     [SerializeField] private CreatureAI creatureAI;
     [SerializeField] private PetProgression progression;
+    [SerializeField] private DinosaurEquipment equipment;
+    [SerializeField] private ResourceNode.ResourceType gatherResource=ResourceNode.ResourceType.Wood;
 
     public string PetName=>petName;
     public Command CurrentCommand=>currentCommand;
@@ -20,6 +22,7 @@ public class PetCompanionController : MonoBehaviour
     {
         if(creatureAI==null)creatureAI=GetComponent<CreatureAI>();
         if(progression==null)progression=GetComponent<PetProgression>();
+        if(equipment==null)equipment=GetComponent<DinosaurEquipment>();
     }
 
     public void SetTamed(bool value){isTamed=value;}
@@ -45,6 +48,11 @@ public class PetCompanionController : MonoBehaviour
         if(!isTamed || owner==null)return false;
         currentCommand=command;
         if(creatureAI!=null)creatureAI.ConfigureCompanion(owner,command);
+        if(equipment!=null)
+        {
+            if(command==Command.Gather)equipment.BeginGathering(owner,gatherResource);
+            else equipment.StopGathering();
+        }
         return true;
     }
 
@@ -56,4 +64,20 @@ public class PetCompanionController : MonoBehaviour
     public bool UpgradeHealth(){return isTamed && progression!=null && progression.UpgradeHealth();}
     public bool UpgradeDamage(){return isTamed && progression!=null && progression.UpgradeDamage();}
     public bool UpgradeSpeed(){return isTamed && progression!=null && progression.UpgradeSpeed();}
+
+    public bool SetGatherResource(ResourceNode.ResourceType resource)
+    {
+        if(!isTamed || equipment==null)return false;
+        gatherResource=resource;
+        if(currentCommand==Command.Gather && owner!=null)equipment.BeginGathering(owner,gatherResource);
+        return true;
+    }
+
+    public bool CollectCargoToOwner()
+    {
+        return isTamed && equipment!=null && owner!=null && equipment.TransferCargoTo(owner.GetComponent<Inventory>());
+    }
+
+    public bool EquipArmor(float damageReduction){return isTamed && equipment!=null && equipment.EquipArmor(damageReduction);}
+    public bool InstallSaddle(){return isTamed && equipment!=null && equipment.InstallSaddle();}
 }
