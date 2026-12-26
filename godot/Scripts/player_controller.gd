@@ -27,6 +27,7 @@ func _ready() -> void:
     _authority = get_tree().current_scene.get_node_or_null("WorldAuthority")
     if _authority != null and multiplayer.multiplayer_peer == null and _authority.has_method("register_offline_player"):
         _authority.register_offline_player()
+        inventory = _authority.player_inventories.get("offline_player", inventory).duplicate(true)
     if _authority != null:
         if _authority.has_signal("player_position_snapshot_received"):
             _authority.player_position_snapshot_received.connect(_on_remote_player_position)
