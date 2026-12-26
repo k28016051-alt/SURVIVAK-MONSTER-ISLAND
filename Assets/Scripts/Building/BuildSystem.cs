@@ -88,6 +88,14 @@ public class BuildSystem : MonoBehaviour
             position.z = Mathf.Round(position.z / gridSize) * gridSize;
         }
 
+        NetworkBuildCommand networkBuild = GetComponent<NetworkBuildCommand>();
+        Unity.Netcode.NetworkObject playerNetworkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkBuild != null && playerNetworkObject != null && playerNetworkObject.IsSpawned)
+        {
+            networkBuild.RequestPlace(selectedPiece, selectedTier, position, Quaternion.Euler(0f, rotationY, 0f));
+            return;
+        }
+
         TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
         foreach (TerritoryCupboard cupboard in cupboards)
         {
@@ -127,6 +135,16 @@ public class BuildSystem : MonoBehaviour
         if (structure == null)
         {
             Debug.Log("Наведи прицел на свою постройку.");
+            return;
+        }
+
+        Unity.Netcode.NetworkObject playerNetworkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        Unity.Netcode.NetworkObject targetNetworkObject = structure.GetComponent<Unity.Netcode.NetworkObject>();
+        NetworkBuildCommand networkBuild = GetComponent<NetworkBuildCommand>();
+        if (networkBuild != null && playerNetworkObject != null && playerNetworkObject.IsSpawned)
+        {
+            if (targetNetworkObject != null && targetNetworkObject.IsSpawned)
+                networkBuild.RequestUpgrade(new Unity.Netcode.NetworkObjectReference(targetNetworkObject));
             return;
         }
 
