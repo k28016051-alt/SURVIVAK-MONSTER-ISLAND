@@ -24,7 +24,9 @@ public class DinosaurTaming : MonoBehaviour
         if(profile!=null){preferredFood=profile.preferredFood;foodRequired=profile.foodRequired;}
     }
 
-    public bool Feed(ItemInventory inventory)
+    public bool Feed(ItemInventory inventory) { return Feed(inventory, null); }
+
+    public bool Feed(ItemInventory inventory, Transform player)
     {
         if(tamed || inventory==null || preferredFood==null || !inventory.RemoveItem(preferredFood,1))return false;
         foodGiven++;
@@ -34,6 +36,8 @@ public class DinosaurTaming : MonoBehaviour
             if(breeding!=null)breeding.SetTamed(true);
             if(companion!=null)companion.SetTamed(true);
             if(creatureAI!=null)creatureAI.enabled=false;
+            PetSaveIdentity saveIdentity = GetComponent<PetSaveIdentity>();
+            if (saveIdentity != null && player != null) saveIdentity.BindOwner(player);
             Debug.Log("SURVIVAK: существо приручено — "+name);
         }
         return true;
