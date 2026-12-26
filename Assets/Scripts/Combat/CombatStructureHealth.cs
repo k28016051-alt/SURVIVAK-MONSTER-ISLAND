@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 
 [RequireComponent(typeof(BuildableStructure))]
 public class CombatStructureHealth : MonoBehaviour
@@ -20,6 +21,9 @@ public class CombatStructureHealth : MonoBehaviour
 
     public void TakeDamage(float amount, CombatItemData source)
     {
+        NetworkObject networkObject = GetComponent<NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned &&
+            (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         if (IsDestroyed || amount <= 0f) return;
 
         TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
@@ -47,16 +51,24 @@ public class CombatStructureHealth : MonoBehaviour
         }
 
         currentHealth = Mathf.Max(0f, currentHealth - amount * multiplier);
-        if (currentHealth <= 0f)
-            Destroy(gameObject);
+        if (currentHealth <= 0f) DestroyOrDespawn(networkObject);
     }
 
     /// <summary>Урон от отсутствия содержания базы.</summary>
     public void ApplyUpkeepDecay(float amount)
     {
+        NetworkObject networkObject = GetComponent<NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned &&
+            (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         if (IsDestroyed || amount <= 0f) return;
         currentHealth = Mathf.Max(0f, currentHealth - amount);
-        if (currentHealth <= 0f) Destroy(gameObject);
+        if (currentHealth <= 0f) DestroyOrDespawn(networkObject);
+    }
+
+    private void DestroyOrDespawn(NetworkObject networkObject)
+    {
+        if (networkObject != null && networkObject.IsSpawned) networkObject.Despawn(true);
+        else Destroy(gameObject);
     }
 
     public void Repair(float amount)
