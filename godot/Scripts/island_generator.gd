@@ -156,7 +156,8 @@ func _create_trees() -> void:
         trunk_mesh.height = height
         trunk_mesh.radial_segments = 7
         trunk.mesh = trunk_mesh
-        trunk.position = Vector3(x, height * 0.5, z)
+        var ground_y := _terrain_height(x, z)
+        trunk.position = Vector3(x, ground_y + height * 0.5, z)
         trunk.material_override = _material(Color(0.25, 0.13, 0.07))
         add_child(trunk)
         var foliage_color := Color(0.09, _rng.randf_range(0.25, 0.37), 0.12)
@@ -168,7 +169,7 @@ func _create_trees() -> void:
             crown_mesh.height = _rng.randf_range(2.0, 2.7)
             crown_mesh.bottom_radius = _rng.randf_range(1.05, 1.55) * (1.0 - float(tier) * 0.13)
             crown.mesh = crown_mesh
-            crown.position = Vector3(x, height * 0.62 + float(tier) * 0.72, z)
+            crown.position = Vector3(x, ground_y + height * 0.62 + float(tier) * 0.72, z)
             crown.rotation.y = _rng.randf_range(0.0, TAU)
             crown.material_override = _material(foliage_color.lightened(float(tier) * 0.035))
             add_child(crown)
@@ -179,7 +180,9 @@ func _create_understory() -> void:
     for i in 16:
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(8.0, island_radius * 0.68)
-        var center := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+        var bush_x := cos(angle) * distance
+        var bush_z := sin(angle) * distance
+        var center := Vector3(bush_x, _terrain_height(bush_x, bush_z), bush_z)
         var green := Color(0.08, _rng.randf_range(0.22, 0.34), 0.10)
         for part in 3:
             var bush := MeshInstance3D.new()
@@ -197,7 +200,9 @@ func _create_palms() -> void:
     # Несколько пальм у побережья дают острову узнаваемый тропический силуэт.
     for i in 4:
         var angle := TAU * float(i) / 4.0 + 0.35
-        var center := Vector3(cos(angle) * 66.0, 0.0, sin(angle) * 66.0)
+        var palm_x := cos(angle) * 66.0
+        var palm_z := sin(angle) * 66.0
+        var center := Vector3(palm_x, _terrain_height(palm_x, palm_z), palm_z)
         var trunk := MeshInstance3D.new()
         var trunk_mesh := CylinderMesh.new()
         trunk_mesh.top_radius = 0.12
@@ -235,7 +240,9 @@ func _create_rocks() -> void:
         rock.mesh = mesh
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(5.0, island_radius * 0.8)
-        rock.position = Vector3(cos(angle) * distance, mesh.radius * 0.42, sin(angle) * distance)
+        var rock_x := cos(angle) * distance
+        var rock_z := sin(angle) * distance
+        rock.position = Vector3(rock_x, _terrain_height(rock_x, rock_z) + mesh.radius * 0.42, rock_z)
         rock.rotation = Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.2, 0.2))
         rock.scale = Vector3(_rng.randf_range(0.8, 1.5), 0.7, _rng.randf_range(0.8, 1.4))
         rock.material_override = _material(Color(0.30, 0.32, 0.31))
@@ -258,7 +265,7 @@ func _create_ore_deposits() -> void:
         var kind := str(deposit["kind"])
         var root := Node3D.new()
         root.name = "%s_ore_vein" % kind
-        root.position = center
+        root.position = Vector3(center.x, _terrain_height(center.x, center.z), center.z)
         add_child(root)
         var base_material := _material(Color(0.20, 0.22, 0.22) if kind == "iron" else (Color(0.16, 0.24, 0.28) if kind == "crystal" else Color(0.30, 0.25, 0.13)))
         for rock_index in 4:
@@ -290,7 +297,7 @@ func _create_ore_deposits() -> void:
 func _create_cave_entrance() -> void:
     var cave := Node3D.new()
     cave.name = "RockCaveEntrance"
-    cave.position = Vector3(-34.0, 0.0, 27.0)
+    cave.position = Vector3(-34.0, _terrain_height(-34.0, 27.0), 27.0)
     add_child(cave)
     for side in [-1.0, 1.0]:
         var pillar := MeshInstance3D.new()
