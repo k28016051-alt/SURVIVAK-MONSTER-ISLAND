@@ -1,0 +1,77 @@
+using UnityEngine;
+using System;
+
+[DisallowMultipleComponent]
+public class OxygenSystem : MonoBehaviour
+{
+    [Header("Кислород")]
+    [SerializeField, Min(1f)] private float maxOxygen = 100f;
+    [SerializeField, Min(0.1f)] private float oxygenLossPerSecond = 8f;
+    [SerializeField, Min(0.1f)] private float oxygenRestorePerSecond = 18f;
+
+    [Header("Урон при удушье")]
+    [SerializeField, Min(0.1f)] private float damageInterval = 2f;
+    [SerializeField, Min(0f)] private float damagePerTick = 8f;
+
+    [Header("Связи")]
+    [SerializeField] private ThirdPersonPlayer player;
+    [SerializeField] private Health health;
+
+    public float CurrentOxygen { get; private set; }
+    public float MaxOxygen => maxOxygen;
+    public bool IsDrowning => CurrentOxygen <= 0f;
+    public event Action OnOxygenChanged;
+
+    private float damageTimer;
+
+    private void Awake()
+    {
+        if (player == null) player = GetComponent<ThirdPersonPlayer>();
+        if (health == null) health = GetComponent<Health>();
+        CurrentOxygen = maxOxygen;
+    }
+
+    private void Update()
+    {
+        if (health != null && health.IsDead) return;
+
+        bool underwater = player != null && player.IsSwimming;
+        float previous = CurrentOxygen;
+
+        if (underwater)
+            CurrentOxygen = Mathf.Max(0f, CurrentOxygen - oxygenLossPerSecond * Time.deltaTime);
+        else
+            CurrentOxygen = Mathf.Min(maxOxygen, CurrentOxygen + oxygenRestorePerSecond * Time.deltaTime);
+
+        if (!Mathf.Approximately(previous, CurrentOxygen))
+            OnOxygenChanged?.Invoke();
+
+        if (underwater && CurrentOxygen <= 0f)
+        {
+            damageTimer += Time.deltaTime;
+            if (damageTimer >= damageInterval)
+            {
+                damageTimer = 0f;
+                if (health != null) health.TakeDamage(damagePerTick);
+            }
+        }
+        else
+        {
+            damageTimer = 0f;
+        }
+    }
+
+    public void RestoreOxygen(float amount)
+    {
+        if (amount <= 0f) return;
+        CurrentOxygen = Mathf.Min(maxOxygen, CurrentOxygen + amount);
+        OnOxygenChanged?.Invoke();
+    }
+
+    public void RefillOxygen()
+    {
+        CurrentOxygen = maxOxygen;
+        damageTimer = 0f;
+        OnOxygenChanged?.Invoke();
+    }
+}
