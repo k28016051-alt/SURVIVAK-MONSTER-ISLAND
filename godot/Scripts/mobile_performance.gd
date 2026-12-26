@@ -7,7 +7,9 @@ extends Node
 @export var mobile_hill_count := 12
 
 func _ready() -> void:
-    if not OS.has_feature("mobile"):
+    var platform := OS.get_name()
+    var is_mobile := OS.has_feature("mobile") or platform == "Android" or platform == "iOS"
+    if not is_mobile:
         return
     Engine.max_fps = mobile_target_fps
     var world := get_parent()
