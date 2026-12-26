@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class DinosaurBreeding : MonoBehaviour
@@ -69,5 +70,28 @@ public class DinosaurBreeding : MonoBehaviour
             if(distance<=bestDistance){bestDistance=distance;best=candidate;}
         }
         return best;
+    }
+
+    [Serializable] private class BreedingSaveData { public Gender gender; public float cooldownRemaining; }
+
+    public string SaveToJson()
+    {
+        return JsonUtility.ToJson(new BreedingSaveData {
+            gender = gender,
+            cooldownRemaining = Mathf.Max(0f, nextBreedTime - Time.time)
+        });
+    }
+
+    public void LoadFromJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return;
+        try
+        {
+            BreedingSaveData data = JsonUtility.FromJson<BreedingSaveData>(json);
+            if (data == null) return;
+            gender = data.gender;
+            nextBreedTime = Time.time + Mathf.Clamp(data.cooldownRemaining, 0f, 86400f * 30f);
+        }
+        catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки размножения: " + e.Message); }
     }
 }
