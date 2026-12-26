@@ -80,4 +80,22 @@ public class PetCompanionController : MonoBehaviour
 
     public bool EquipArmor(float damageReduction){return isTamed && equipment!=null && equipment.EquipArmor(damageReduction);}
     public bool InstallSaddle(){return isTamed && equipment!=null && equipment.InstallSaddle();}
+
+    public bool EquipItemFromInventory(ItemInventory inventory,InventoryItemData item)
+    {
+        if(!isTamed || equipment==null || inventory==null || item==null ||
+            item.DinosaurEquipmentType==DinosaurEquipmentItemType.None || !inventory.HasItem(item,1))return false;
+        bool equipped=false;
+        if(item.DinosaurEquipmentType==DinosaurEquipmentItemType.Saddle)
+            equipped=equipment.InstallSaddle();
+        else if(item.DinosaurEquipmentType==DinosaurEquipmentItemType.Armor)
+            equipped=equipment.EquipArmor(item.ArmorDamageReduction,item.ArmorDurability);
+        if(equipped)inventory.RemoveItem(item,1);
+        return equipped;
+    }
+
+    public bool RepairArmor(float durabilityAmount)
+    {
+        return isTamed && equipment!=null && equipment.RepairArmor(durabilityAmount);
+    }
 }
