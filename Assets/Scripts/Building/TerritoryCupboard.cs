@@ -100,6 +100,7 @@ public class TerritoryCupboard : NetworkBehaviour
 
     public void ConfigureOwner(string id)
     {
+        if (IsSpawned && !IsServer) return;
         if (!string.IsNullOrWhiteSpace(id)) ownerId = id.Trim();
     }
 
