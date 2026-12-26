@@ -7,6 +7,9 @@ const PET_COMMAND_RANGE := 18.0
 const ACTION_COOLDOWN := 0.25
 const RESOURCE_IDS := ["wood", "stone", "fiber", "metal", "hq_metal"]
 
+signal structure_snapshot_received(structure_id: String, state: Dictionary)
+signal inventory_snapshot_received(inventory: Dictionary)
+
 var structures: Dictionary = {}
 var player_positions: Dictionary = {}
 var player_inventories: Dictionary = {}
@@ -114,6 +117,7 @@ func request_chest_transfer(structure_id: String, resource_id: String, amount: i
     if moved == 0:
         return
     player_inventories[account_id] = inventory
+    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
     entry["contents"] = contents
     structures[structure_id] = entry
     _publish_structure(structure_id)
@@ -149,6 +153,7 @@ func request_cupboard_transfer(structure_id: String, resource_id: String, amount
     if moved == 0:
         return
     player_inventories[account_id] = inventory
+    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
     entry["contents"] = contents
     structures[structure_id] = entry
     _publish_structure(structure_id)
@@ -206,6 +211,7 @@ func request_dinosaur_feed(structure_id: String) -> void:
         return
     inventory[food_id] = food_count - 1
     player_inventories[account_id] = inventory
+    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
     entry["food_given"] = int(entry.get("food_given", 0)) + 1
     if int(entry["food_given"]) >= maxi(1, int(entry.get("food_required", 5))):
         entry["tamed"] = true
@@ -231,8 +237,12 @@ func request_pet_command(structure_id: String, command: String) -> void:
     _publish_structure(structure_id)
 
 @rpc("authority", "call_remote", "reliable")
-func structure_state_changed(_structure_id: String, _state: Dictionary) -> void:
-    pass
+func structure_state_changed(structure_id: String, state: Dictionary) -> void:
+    structure_snapshot_received.emit(structure_id, state)
+
+@rpc("authority", "call_remote", "reliable")
+func inventory_snapshot(inventory: Dictionary) -> void:
+    inventory_snapshot_received.emit(inventory)
 
 func _account_for_peer(peer_id: int) -> String:
     var root := get_parent()
