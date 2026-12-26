@@ -55,8 +55,24 @@ public class BossSpawnZone : MonoBehaviour
         Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
         if (manager != null && manager.IsListening && !manager.IsServer) yield break;
         yield return new WaitForSeconds(3f);
+        bool networkModeEntered = false;
         while (true)
         {
+            Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+            if (manager != null && manager.IsListening)
+            {
+                if (!networkModeEntered)
+                {
+                    if (activeBoss != null)
+                    {
+                        Unity.Netcode.NetworkObject oldBoss = activeBoss.GetComponent<Unity.Netcode.NetworkObject>();
+                        if (oldBoss == null || !oldBoss.IsSpawned) Destroy(activeBoss);
+                    }
+                    activeBoss = null;
+                    networkModeEntered = true;
+                }
+                if (!manager.IsServer) yield break;
+            }
             if (IsBossGone())
             {
                 activeBoss = null;
