@@ -150,6 +150,12 @@ func _create_weapon_hud() -> void:
     armor_button.custom_minimum_size = Vector2(84, 40)
     armor_button.pressed.connect(_equip_armor.bind("metal"))
     layer.add_child(armor_button)
+    var shop_button := Button.new()
+    shop_button.text = "Магазин"
+    shop_button.position = Vector2(18, 188)
+    shop_button.custom_minimum_size = Vector2(104, 40)
+    shop_button.pressed.connect(_open_shop)
+    layer.add_child(shop_button)
 
 func _equip_weapon(weapon_id: String) -> void:
     if int(inventory.get(weapon_id, 0)) < 1:
@@ -158,6 +164,36 @@ func _equip_weapon(weapon_id: String) -> void:
     equipped_weapon = weapon_id
     _update_weapon_visual()
     print("SURVIVAK: выбрано оружие %s" % weapon_id)
+
+func _open_shop() -> void:
+    var layer := get_node_or_null("ShopHUD")
+    if layer != null:
+        layer.queue_free()
+        return
+    layer = CanvasLayer.new()
+    layer.name = "ShopHUD"
+    add_child(layer)
+    var panel := PanelContainer.new()
+    panel.position = Vector2(18, 238)
+    panel.custom_minimum_size = Vector2(300, 260)
+    layer.add_child(panel)
+    var column := VBoxContainer.new()
+    panel.add_child(column)
+    var heading := Label.new()
+    heading.text = "МАГАЗИН SURVIVAK"
+    column.add_child(heading)
+    for item_name in ["Багги — транспорт", "Коптер — транспорт", "Камнедробилка", "Слоты питомцев", "Скин Годзиллы"]:
+        var entry := Label.new()
+        entry.text = item_name + " — скоро"
+        column.add_child(entry)
+    var notice := Label.new()
+    notice.text = "Оплата Google Play ещё не подключена."
+    notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(notice)
+    var close_button := Button.new()
+    close_button.text = "Закрыть"
+    close_button.pressed.connect(func(): layer.queue_free())
+    column.add_child(close_button)
 
 func _equip_armor(kind: String) -> void:
     var item_id := "metal_armor" if kind == "metal" else "wood_armor"
