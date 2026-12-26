@@ -70,6 +70,23 @@ public class ItemInventory : MonoBehaviour
         return false;
     }
 
+    // Удаляет из инвентаря предметы, для которых включена потеря при смерти.
+    public void RemoveItemsMarkedForDeath()
+    {
+        bool changed = false;
+        foreach (Slot slot in slots)
+        {
+            if (slot.item != null && slot.item.LoseOnDeath)
+            {
+                slot.item = null;
+                slot.amount = 0;
+                changed = true;
+            }
+        }
+        if (changed) OnInventoryChanged?.Invoke();
+        Debug.Log("SURVIVAK: предметы с отметкой «терять при смерти» удалены из инвентаря.");
+    }
+
     // Сохраняет имя Unity-ассета предмета и количество в каждом слоте.
     public string SaveToJson()
     {
