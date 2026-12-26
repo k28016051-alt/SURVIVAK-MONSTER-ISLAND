@@ -74,6 +74,7 @@ public static class CreateSurvivakStarterPlayer
         player.AddComponent<WeaponCombatController>();
         player.AddComponent<CombatArmor>();
         player.AddComponent<MobileCombatPanel>();
+        player.AddComponent<BuildSystem>();
         player.AddComponent<ServerBrowserManager>();
         player.AddComponent<ServerBrowserPanel>();
         player.AddComponent<PvPNetworkPanel>();
@@ -239,6 +240,7 @@ public static class CreateSurvivakStarterPlayer
         GameObject droppedPrefab = EnsureNetworkDropPrefab(folder);
         GameObject rocketPrefab = EnsureNetworkRocketPrefab(folder);
         GameObject c4Prefab = EnsureNetworkC4Prefab(folder);
+        GameObject[,] buildPrefabs = EnsureNetworkBuildPrefabs(folder);
 
         string path = folder + "/SURVIVAK_Player.prefab";
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(scenePlayer, path);
@@ -254,6 +256,21 @@ public static class CreateSurvivakStarterPlayer
         CombatItemData[] weapons = AssetDatabase.FindAssets("t:CombatItemData")
             .Select(guid => AssetDatabase.LoadAssetAtPath<CombatItemData>(AssetDatabase.GUIDToAssetPath(guid)))
             .Where(item => item != null).ToArray();
+
+        NetworkBuildCommand buildCommand = prefab.GetComponent<NetworkBuildCommand>();
+        if (buildCommand != null)
+        {
+            SerializedObject serialized = new SerializedObject(buildCommand);
+            AssignBuildPrefabArrays(serialized, buildPrefabs);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+        BuildSystem buildSystem = prefab.GetComponent<BuildSystem>();
+        if (buildSystem != null)
+        {
+            SerializedObject serialized = new SerializedObject(buildSystem);
+            AssignBuildPrefabArrays(serialized, buildPrefabs);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         NetworkItemInventorySync itemSync = prefab.GetComponent<NetworkItemInventorySync>();
         if (itemSync != null)
@@ -293,10 +310,67 @@ public static class CreateSurvivakStarterPlayer
             if (rocketPrefab != null) manager.AddNetworkPrefab(rocketPrefab);
             if (c4Prefab != null) manager.AddNetworkPrefab(c4Prefab);
             if (droppedPrefab != null) manager.AddNetworkPrefab(droppedPrefab);
+            for (int piece = 0; piece < 6; piece++)
+                for (int tier = 0; tier < 4; tier++)
+                    if (buildPrefabs[piece, tier] != null) manager.AddNetworkPrefab(buildPrefabs[piece, tier]);
             EditorUtility.SetDirty(manager);
         }
         EditorUtility.SetDirty(prefab);
         Debug.Log("SURVIVAK: создан Assets/Prefabs/SURVIVAK_Player.prefab с сетевыми компонентами и каталогами предметов. Player Prefab назначен в NetworkManager.");
+    }
+
+    private static void AssignBuildPrefabArrays(SerializedObject serialized, GameObject[,] prefabs)
+    {
+        string[] fields = { "foundationPrefabs", "ceilingPrefabs", "halfWallPrefabs", "roofPrefabs", "wallPrefabs", "stairsPrefabs" };
+        for (int piece = 0; piece < fields.Length; piece++)
+        {
+            SerializedProperty array = serialized.FindProperty(fields[piece]);
+            if (array == null) continue;
+            array.arraySize = 4;
+            for (int tier = 0; tier < 4; tier++)
+                array.GetArrayElementAtIndex(tier).objectReferenceValue = prefabs[piece, tier];
+        }
+    }
+
+    private static GameObject[,] EnsureNetworkBuildPrefabs(string folder)
+    {
+        string buildFolder = folder + "/Building";
+        if (!AssetDatabase.IsValidFolder(buildFolder))
+            AssetDatabase.CreateFolder(folder, "Building");
+        GameObject[,] result = new GameObject[6, 4];
+        Vector3[] scales =
+        {
+            new Vector3(4f, 0.25f, 4f),
+            new Vector3(4f, 0.2f, 4f),
+            new Vector3(4f, 1.5f, 0.25f),
+            new Vector3(4f, 0.2f, 4f),
+            new Vector3(4f, 3f, 0.25f),
+            new Vector3(4f, 0.25f, 1.5f)
+        };
+        string[] pieceNames = { "Foundation", "Ceiling", "HalfWall", "Roof", "Wall", "Stairs" };
+        string[] tierNames = { "Wood", "Stone", "Metal", "HighQualityMetal" };
+        for (int piece = 0; piece < 6; piece++)
+        for (int tier = 0; tier < 4; tier++)
+        {
+            string path = buildFolder + "/" + pieceNames[piece] + "_" + tierNames[tier] + ".prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = pieceNames[piece] + "_" + tierNames[tier];
+                go.transform.localScale = scales[piece];
+                BuildableStructure marker = go.AddComponent<BuildableStructure>();
+                marker.SetData((BuildableStructure.PieceType)piece, (BuildableStructure.MaterialTier)tier);
+                go.AddComponent<NetworkObject>();
+                go.AddComponent<NetworkTransform>();
+                go.AddComponent<BuildingSaveIdentity>().Configure(go.name, string.Empty);
+                go.AddComponent<CombatStructureHealth>();
+                prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+                Object.DestroyImmediate(go);
+            }
+            result[piece, tier] = prefab;
+        }
+        return result;
     }
 
     private static GameObject EnsureNetworkDropPrefab(string folder)
