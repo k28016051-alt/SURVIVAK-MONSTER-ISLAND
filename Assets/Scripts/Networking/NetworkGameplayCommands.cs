@@ -27,7 +27,8 @@ public class NetworkGameplayCommands : NetworkBehaviour
 
         ResourceNode node = nodeObject.GetComponent<ResourceNode>();
         Inventory inventory = GetComponent<Inventory>();
-        if (node == null || inventory == null) return;
+        NetworkWeaponAuthority weapon = GetComponent<NetworkWeaponAuthority>();
+        if (node == null || inventory == null || weapon == null || !weapon.ServerCanHarvest) return;
 
         Vector3 origin = transform.position + Vector3.up;
         Vector3 target = node.transform.position;
@@ -40,6 +41,10 @@ public class NetworkGameplayCommands : NetworkBehaviour
 
         nextHarvestTime = Time.time + harvestCooldown;
         int amount = node.Harvest();
-        if (amount > 0) inventory.Add(node.Type, amount);
+        if (amount > 0)
+        {
+            inventory.Add(node.Type, amount);
+            weapon.ServerConsumeDurability(1f);
+        }
     }
 }
