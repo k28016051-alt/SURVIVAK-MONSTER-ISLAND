@@ -17,6 +17,18 @@ public class Inventory : MonoBehaviour
     public int HighQualityMetal => highQualityMetal;
     public int Scrap => scrap;
 
+
+    /// <summary>Применяет ресурсный снимок, полученный от сервера.</summary>
+    public void SetResourcesFromNetwork(int newWood, int newStone, int newFiber, int newMetal, int newHighQualityMetal, int newScrap)
+    {
+        wood = Mathf.Max(0, newWood);
+        stone = Mathf.Max(0, newStone);
+        fiber = Mathf.Max(0, newFiber);
+        metal = Mathf.Max(0, newMetal);
+        highQualityMetal = Mathf.Max(0, newHighQualityMetal);
+        scrap = Mathf.Max(0, newScrap);
+    }
+
     public bool Add(ResourceNode.ResourceType type, int amount)
     {
         if (amount <= 0) return false;
