@@ -53,6 +53,36 @@ public class ItemInventory : MonoBehaviour
         return true;
     }
 
+    public int CountItem(InventoryItemData item)
+    {
+        if (item == null) return 0;
+        int total = 0;
+        foreach (Slot slot in slots) if (slot.item == item) total += slot.amount;
+        return total;
+    }
+
+    public bool HasItem(InventoryItemData item, int amount)
+    {
+        return item != null && amount > 0 && CountItem(item) >= amount;
+    }
+
+    public bool RemoveItem(InventoryItemData item, int amount)
+    {
+        if (!HasItem(item, amount)) return false;
+        int remaining = amount;
+        for (int i = 0; i < slots.Count && remaining > 0; i++)
+        {
+            Slot slot = slots[i];
+            if (slot.item != item) continue;
+            int take = Mathf.Min(slot.amount, remaining);
+            slot.amount -= take;
+            remaining -= take;
+            if (slot.amount <= 0) { slot.amount = 0; slot.item = null; }
+        }
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
     public bool RemoveFromSlot(int index, int amount)
     {
         Slot s = GetSlot(index); if (s == null || s.item == null || amount <= 0 || s.amount < amount) return false;
