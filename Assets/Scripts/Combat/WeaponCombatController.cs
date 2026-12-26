@@ -55,6 +55,15 @@ public class WeaponCombatController : MonoBehaviour
 
     public bool EquipFromInventory(int slotIndex)
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned)
+        {
+            NetworkWeaponAuthority networkWeapon = GetComponent<NetworkWeaponAuthority>();
+            if (networkWeapon == null) return false;
+            networkWeapon.RequestEquip(slotIndex);
+            return true;
+        }
+
         ItemInventory inventory = GetComponent<ItemInventory>();
         if (inventory == null) return false;
 
@@ -176,6 +185,14 @@ public class WeaponCombatController : MonoBehaviour
 
     public void ReloadEquipped()
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned)
+        {
+            NetworkWeaponAuthority networkWeapon = GetComponent<NetworkWeaponAuthority>();
+            if (networkWeapon != null) networkWeapon.RequestReload();
+            return;
+        }
+
         if (equippedItem == null || !equippedItem.UsesAmmo || reloading ||
             currentAmmo >= equippedItem.MagazineSize) return;
 
@@ -220,9 +237,9 @@ public class WeaponCombatController : MonoBehaviour
         if (attackerObject != null && attackerObject.IsSpawned)
         {
             Unity.Netcode.NetworkObject targetObject = hit.GetComponentInParent<Unity.Netcode.NetworkObject>();
-            NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+            NetworkWeaponAuthority authority = GetComponent<NetworkWeaponAuthority>();
             if (authority != null && targetObject != null && targetObject.IsSpawned)
-                authority.RequestAttack(targetObject, damage);
+                authority.RequestAttack(targetObject);
             // Не выполняем локальный урон на клиенте: попадание без серверного NetworkObject не считается.
             return;
         }
