@@ -1,125 +1,120 @@
+using System.Collections;
 using UnityEngine;
-
 public class WeaponCombatController : MonoBehaviour
 {
-    [Header("Оружие")]
-    [SerializeField] private Camera aimCamera;
-    [SerializeField] private CombatItemData equippedItem;
-    [SerializeField] private Transform muzzle;
-    [SerializeField] private GameObject c4ChargePrefab;
-    [SerializeField] private float c4FuseSeconds=4f;
-    [SerializeField] private LayerMask hitMask=~0;
-    private float nextUseTime;
-    [SerializeField,Min(0f)] private float currentDurability;
-    public float CurrentDurability=>currentDurability;
-    public bool HasEquippedItem=>equippedItem!=null;
-
-    public CombatItemData EquippedItem=>equippedItem;
-
-    private void Awake(){if(aimCamera==null)aimCamera=Camera.main;}
-    public bool Equip(CombatItemData item)
-    {
-        if(item==null || item.IsArmor)return false;
-        equippedItem=item;
-        currentDurability=item.Durability;
-        return true;
-    }
-
-    // Экипирует оружие/инструмент из выбранного слота и тратит одну единицу.
-    public bool EquipFromInventory(int slotIndex)
-    {
-        ItemInventory inventory=GetComponent<ItemInventory>();
-        if(inventory==null)return false;
-        ItemInventory.Slot slot=inventory.GetSlot(slotIndex);
-        if(slot==null || slot.item==null || slot.item.CombatItem==null)return false;
-        CombatItemData item=slot.item.CombatItem;
-        if(item.IsArmor)
-        {
-            CombatArmor armor=GetComponent<CombatArmor>();
-            if(armor==null || !armor.Equip(item))return false;
-        }
-        else
-        {
-            if(!Equip(item))return false;
-        }
-        return inventory.RemoveFromSlot(slotIndex,1);
-    }
-
-    public void EquipFromInventorySlot0(){EquipFromInventory(0);}
-    public void EquipFromInventorySlot1(){EquipFromInventory(1);}
-    public void EquipFromInventorySlot2(){EquipFromInventory(2);}
-    public void EquipFromInventorySlot3(){EquipFromInventory(3);}
-
-    // Подключить к мобильной кнопке «Использовать».
-    public void UseEquipped()
-    {
-        if(equippedItem==null || Time.time<nextUseTime || aimCamera==null)return;
-        nextUseTime=Time.time+equippedItem.Cooldown;
-        if(equippedItem.ItemType==CombatItemType.C4){PlaceC4();return;}
-        Ray ray=new Ray(aimCamera.transform.position,aimCamera.transform.forward);
-        if(!Physics.Raycast(ray,out RaycastHit hit,equippedItem.Range,hitMask))return;
-
-        if(equippedItem.ItemType==CombatItemType.Hatchet || equippedItem.ItemType==CombatItemType.Pickaxe)
-        {
-            ResourceNode node=hit.collider.GetComponentInParent<ResourceNode>();
-            Inventory inventory=GetComponent<Inventory>();
-            if(node!=null && inventory!=null)
-            {
-                int amount=node.Harvest();
-                if(amount>0)inventory.Add(node.Type,amount);
-                return;
-            }
-        }
-
-        if(equippedItem.ItemType==CombatItemType.RPG)
-        {
-            Explode(hit.point);
-            return;
-        }
-
-        ApplyHit(hit.collider,equippedItem.Damage);
-    }
-
-    private void ApplyHit(Collider hit,float damage)
-    {
-        CreatureAI creature=hit.GetComponentInParent<CreatureAI>();
-        if(creature!=null){creature.TakeDamage(damage);return;}
-        Health health=hit.GetComponentInParent<Health>();
-        if(health!=null){health.TakeDamage(damage);return;}
-        CombatStructureHealth structure=hit.GetComponentInParent<CombatStructureHealth>();
-        if(structure!=null)structure.TakeDamage(damage,equippedItem);
-    }
-
-    private void Explode(Vector3 point)
-    {
-        float radius=Mathf.Max(1f,equippedItem.ExplosionRadius);
-        Collider[] hits=Physics.OverlapSphere(point,radius);
-        foreach(Collider hit in hits)
-        {
-            float distance=Vector3.Distance(point,hit.ClosestPoint(point));
-            float scaled=equippedItem.Damage*Mathf.Clamp01(1f-distance/radius);
-            if(scaled>0f)ApplyHit(hit,scaled);
-        }
-        GameObject effect=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        effect.name="SURVIVAK_Explosion_Visual";
-        effect.transform.position=point;
-        effect.transform.localScale=Vector3.one*radius*2f;
-        Collider col=effect.GetComponent<Collider>();
-        if(col!=null)Destroy(col);
-        Renderer renderer=effect.GetComponent<Renderer>();
-        if(renderer!=null)renderer.enabled=false;
-        Destroy(effect,0.15f);
-    }
-
-    private void PlaceC4()
-    {
-        if(c4ChargePrefab==null || aimCamera==null)return;
-        Ray ray=new Ray(aimCamera.transform.position,aimCamera.transform.forward);
-        Vector3 position=aimCamera.transform.position+aimCamera.transform.forward*2f;
-        if(Physics.Raycast(ray,out RaycastHit hit,equippedItem.Range,hitMask))position=hit.point;
-        GameObject charge=Instantiate(c4ChargePrefab,position,Quaternion.identity);
-        TimedCombatExplosive explosive=charge.GetComponent<TimedCombatExplosive>();
-        if(explosive==null)explosive=charge.AddComponent<TimedCombatExplosive>();
-        explosive.Initialize(equippedItem,c4FuseSeconds);
-    }
+[Header("Оружие")]
+[SerializeField] private Camera aimCamera;
+[SerializeField] private CombatItemData equippedItem;
+[SerializeField] private Transform muzzle;
+[SerializeField] private GameObject rocketPrefab;
+[SerializeField] private GameObject c4ChargePrefab;
+[SerializeField] private float c4FuseSeconds=4f;
+[SerializeField] private LayerMask hitMask=~0;
+[SerializeField,Min(0f)] private float currentDurability;
+[SerializeField,Min(0)] private int currentAmmo;
+private float nextUseTime;
+private bool reloading;
+public float CurrentDurability=>currentDurability;
+public bool HasEquippedItem=>equippedItem!=null;
+public CombatItemData EquippedItem=>equippedItem;
+public int CurrentAmmo=>currentAmmo;
+public int MagazineSize=>equippedItem!=null?equippedItem.MagazineSize:0;
+public bool IsReloading=>reloading;
+public int ReserveAmmo
+{
+get { ItemInventory inv=GetComponent<ItemInventory>(); return equippedItem!=null && equippedItem.AmmoInventoryItem!=null && inv!=null?inv.CountItem(equippedItem.AmmoInventoryItem):0; }
+}
+private void Awake(){if(aimCamera==null)aimCamera=Camera.main;}
+public bool Equip(CombatItemData item)
+{
+if(item==null || item.IsArmor)return false;
+equippedItem=item;currentDurability=item.Durability;
+currentAmmo=item.UsesAmmo?item.MagazineSize:0;reloading=false;return true;
+}
+public bool EquipFromInventory(int slotIndex)
+{
+ItemInventory inv=GetComponent<ItemInventory>();if(inv==null)return false;
+ItemInventory.Slot slot=inv.GetSlot(slotIndex);
+if(slot==null || slot.item==null || slot.item.CombatItem==null)return false;
+CombatItemData item=slot.item.CombatItem;
+if(item.IsArmor){CombatArmor a=GetComponent<CombatArmor>();if(a==null || !a.Equip(item))return false;}
+else if(!Equip(item))return false;
+return inv.RemoveFromSlot(slotIndex,1);
+}
+public void EquipFromInventorySlot0(){EquipFromInventory(0);}
+public void EquipFromInventorySlot1(){EquipFromInventory(1);}
+public void EquipFromInventorySlot2(){EquipFromInventory(2);}
+public void EquipFromInventorySlot3(){EquipFromInventory(3);}
+public void UseEquipped()
+{
+if(equippedItem==null || reloading || Time.time<nextUseTime || currentDurability<=0f || aimCamera==null)return;
+if(equippedItem.UsesAmmo && currentAmmo<=0){Debug.Log("Нет патронов. Нажми ПЕРЕЗАРЯДКА.");return;}
+nextUseTime=Time.time+equippedItem.Cooldown;
+if(equippedItem.ItemType==CombatItemType.C4)
+{
+if(c4ChargePrefab==null)return;PlaceC4();SpendDurability();return;
+}
+if(equippedItem.ItemType==CombatItemType.RPG)
+{
+if(!equippedItem.UsesAmmo || rocketPrefab==null)return;
+Vector3 dir=aimCamera.transform.forward;
+Vector3 spawn=muzzle!=null?muzzle.position:aimCamera.transform.position+dir*.8f;
+GameObject rocket=Instantiate(rocketPrefab,spawn,Quaternion.LookRotation(dir));
+RocketProjectile projectile=rocket.GetComponent<RocketProjectile>();
+if(projectile==null)projectile=rocket.AddComponent<RocketProjectile>();
+projectile.Launch(equippedItem,gameObject,dir);
+currentAmmo--;SpendDurability();return;
+}
+Ray ray=new Ray(aimCamera.transform.position,aimCamera.transform.forward);
+if(!Physics.Raycast(ray,out RaycastHit hit,equippedItem.Range,hitMask))return;
+if(equippedItem.ItemType==CombatItemType.Hatchet || equippedItem.ItemType==CombatItemType.Pickaxe)
+{
+ResourceNode node=hit.collider.GetComponentInParent<ResourceNode>();
+Inventory inv=GetComponent<Inventory>();
+if(node!=null && inv!=null){int amount=node.Harvest();if(amount>0){inv.Add(node.Type,amount);SpendDurability();}return;}
+}
+ApplyHit(hit.collider,equippedItem.Damage);
+if(equippedItem.UsesAmmo)currentAmmo--;
+SpendDurability();
+}
+public void ReloadEquipped()
+{
+if(equippedItem==null || !equippedItem.UsesAmmo || reloading || currentAmmo>=equippedItem.MagazineSize)return;
+ItemInventory inv=GetComponent<ItemInventory>();
+if(inv==null || equippedItem.AmmoInventoryItem==null || !inv.HasItem(equippedItem.AmmoInventoryItem,1))return;
+StartCoroutine(ReloadRoutine());
+}
+private IEnumerator ReloadRoutine()
+{
+reloading=true;yield return new WaitForSeconds(equippedItem.ReloadTime);
+if(equippedItem!=null && equippedItem.AmmoInventoryItem!=null)
+{
+ItemInventory inv=GetComponent<ItemInventory>();
+int needed=equippedItem.MagazineSize-currentAmmo;
+int available=inv!=null?inv.CountItem(equippedItem.AmmoInventoryItem):0;
+int load=Mathf.Min(needed,available);
+if(load>0 && inv.RemoveItem(equippedItem.AmmoInventoryItem,load))currentAmmo+=load;
+}
+reloading=false;
+}
+private void SpendDurability(){currentDurability=Mathf.Max(0f,currentDurability-1f);}
+private void ApplyHit(Collider hit,float damage)
+{
+CreatureAI creature=hit.GetComponentInParent<CreatureAI>();
+if(creature!=null){creature.TakeDamage(damage);return;}
+Health health=hit.GetComponentInParent<Health>();
+if(health!=null){health.TakeDamage(damage);return;}
+CombatStructureHealth structure=hit.GetComponentInParent<CombatStructureHealth>();
+if(structure!=null)structure.TakeDamage(damage,equippedItem);
+}
+private void PlaceC4()
+{
+Ray ray=new Ray(aimCamera.transform.position,aimCamera.transform.forward);
+Vector3 pos=aimCamera.transform.position+aimCamera.transform.forward*2f;
+if(Physics.Raycast(ray,out RaycastHit hit,equippedItem.Range,hitMask))pos=hit.point;
+GameObject charge=Instantiate(c4ChargePrefab,pos,Quaternion.identity);
+TimedCombatExplosive explosive=charge.GetComponent<TimedCombatExplosive>();
+if(explosive==null)explosive=charge.AddComponent<TimedCombatExplosive>();
+explosive.Initialize(equippedItem,c4FuseSeconds);
+}
 }
