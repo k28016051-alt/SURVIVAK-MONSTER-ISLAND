@@ -89,6 +89,12 @@ public class UnderwaterCreatureSpawnZone : MonoBehaviour
             Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         creature.name = prefab.name + "_Underwater_Wild";
 
+        UnderwaterCreatureController controller = creature.GetComponent<UnderwaterCreatureController>();
+        if (controller != null)
+            controller.ConfigureWater(waterSurfaceHeight, minimumDepth, maximumDepth);
+        else
+            Debug.LogWarning("Подводный префаб должен иметь UnderwaterCreatureController: " + prefab.name);
+
         Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
         if (manager != null && manager.IsListening)
         {
@@ -101,12 +107,6 @@ public class UnderwaterCreatureSpawnZone : MonoBehaviour
             }
             networkObject.Spawn(true);
         }
-
-        UnderwaterCreatureController controller = creature.GetComponent<UnderwaterCreatureController>();
-        if (controller != null)
-            controller.ConfigureWater(waterSurfaceHeight, minimumDepth, maximumDepth);
-        else
-            Debug.LogWarning("Подводный префаб должен иметь UnderwaterCreatureController: " + prefab.name);
 
         alive.Add(creature);
         return true;
