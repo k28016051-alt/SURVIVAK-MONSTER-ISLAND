@@ -39,40 +39,30 @@ public class PvPNetworkPanel : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
 
         GameObject open = Make(canvasObject.transform, "NETWORK_BUTTON",
-            new Vector2(0.5f, 1f), new Vector2(0f, -55f), new Vector2(230f, 72f));
+            new Vector2(0.5f, 0.5f), new Vector2(0f, 520f), new Vector2(230f, 72f));
         AddLabel(open.transform, "СЕТЬ", 24);
         open.AddComponent<Button>().onClick.AddListener(() => panel.SetActive(!panel.activeSelf));
 
         panel = Make(canvasObject.transform, "NETWORK_WINDOW",
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 980f));
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 1200f));
         AddText(panel.transform, "ПОДКЛЮЧЕНИЕ К PVP", new Vector2(0.5f, 1f),
             new Vector2(0f, -55f), new Vector2(800f, 65f), 32);
-        authUrlInput = AddInput(panel.transform, "HTTPS URL аккаунт-сервера", new Vector2(0.5f, 0.86f),
-            Vector2.zero, new Vector2(700f, 65f));
+        authUrlInput = AddInput(panel.transform, "HTTPS URL аккаунт-сервера", new Vector2(0.5f, 0.5f), new Vector2(0f, 400f), new Vector2(700f, 65f));
         authUrlInput.text = "https://your-auth-domain.example";
-        userInput = AddInput(panel.transform, "Логин (3–24 символа)", new Vector2(0.5f, 0.73f),
-            Vector2.zero, new Vector2(700f, 65f));
-        passwordInput = AddInput(panel.transform, "Пароль (минимум 10 символов)", new Vector2(0.5f, 0.60f),
-            Vector2.zero, new Vector2(700f, 65f));
+        userInput = AddInput(panel.transform, "Логин (3–24 символа)", new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(700f, 65f));
+        passwordInput = AddInput(panel.transform, "Пароль (минимум 10 символов)", new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(700f, 65f));
         passwordInput.contentType = InputField.ContentType.Password;
-        addressInput = AddInput(panel.transform, "IP игрового сервера", new Vector2(0.5f, 0.47f),
-            Vector2.zero, new Vector2(700f, 65f));
-        portInput = AddInput(panel.transform, "Порт", new Vector2(0.5f, 0.34f),
-            Vector2.zero, new Vector2(700f, 65f));
+        addressInput = AddInput(panel.transform, "IP игрового сервера", new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(700f, 65f));
+        portInput = AddInput(panel.transform, "Порт", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700f, 65f));
         portInput.text = "7777";
 
-        AddButton(panel.transform, "ВОЙТИ И ПОДКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.20f),
-            Vector2.zero, new Vector2(700f, 65f), () => StartCoroutine(AuthAndConnect(false)));
-        AddButton(panel.transform, "СОЗДАТЬ АККАУНТ", new Vector2(0.5f, 0.10f),
-            Vector2.zero, new Vector2(700f, 65f), () => StartCoroutine(AuthAndConnect(true)));
-        AddButton(panel.transform, "ПОДКЛЮЧИТЬСЯ (БЕЗ НОВОГО ВХОДА)", new Vector2(0.5f, 0.00f),
-            Vector2.zero, new Vector2(700f, 65f), Connect);
-        AddButton(panel.transform, "HOST (ТЕСТ)", new Vector2(0.5f, -0.10f),
-            Vector2.zero, new Vector2(700f, 65f), StartHost);
-        AddButton(panel.transform, "ОТКЛЮЧИТЬСЯ", new Vector2(0.5f, -0.20f),
-            Vector2.zero, new Vector2(400f, 60f), Disconnect);
+        AddButton(panel.transform, "ВОЙТИ И ПОДКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.5f), new Vector2(0f, -130f), new Vector2(700f, 65f), () => StartCoroutine(AuthAndConnect(false)));
+        AddButton(panel.transform, "СОЗДАТЬ АККАУНТ", new Vector2(0.5f, 0.5f), new Vector2(0f, -230f), new Vector2(700f, 65f), () => StartCoroutine(AuthAndConnect(true)));
+        AddButton(panel.transform, "ПОДКЛЮЧИТЬСЯ (БЕЗ НОВОГО ВХОДА)", new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(700f, 65f), Connect);
+        AddButton(panel.transform, "HOST (ТЕСТ)", new Vector2(0.5f, 0.5f), new Vector2(0f, -430f), new Vector2(700f, 65f), StartHost);
+        AddButton(panel.transform, "ОТКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.5f), new Vector2(0f, -530f), new Vector2(400f, 60f), Disconnect);
         status = AddText(panel.transform, "Сервер не выбран. Для подключения нужен реальный IP.",
-            new Vector2(0.5f, 0f), new Vector2(0f, -420f), new Vector2(800f, 70f), 18);
+            new Vector2(0.5f, 0.5f), new Vector2(0f, -570f), new Vector2(800f, 70f), 18);
     }
 
 
