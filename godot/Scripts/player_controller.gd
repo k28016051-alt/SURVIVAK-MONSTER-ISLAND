@@ -35,6 +35,8 @@ func _ready() -> void:
             _authority.survival_snapshot_received.connect(_on_survival_snapshot)
         if _authority.has_signal("structure_snapshot_received"):
             _authority.structure_snapshot_received.connect(_on_structure_snapshot)
+        if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+            _authority.request_initial_snapshot.rpc_id(1)
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     mobile_controls.jump_pressed.connect(_jump)
