@@ -50,6 +50,7 @@ public class MobilePerformanceSettings : MonoBehaviour
                 : highestQuality;
 
         QualitySettings.SetQualityLevel(qualityLevel, true);
+        QualitySettings.vSyncCount = 0;
 
         switch (mode)
         {
