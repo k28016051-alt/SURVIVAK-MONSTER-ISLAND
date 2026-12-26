@@ -70,6 +70,8 @@ public class PlayerSaveSystem : MonoBehaviour
                 if (controller != null) controller.enabled = false;
                 transform.SetPositionAndRotation(saved.position, saved.rotation);
                 if (controller != null) controller.enabled = true;
+                if (health != null && !saved.hasRespawnPoint)
+                    health.SetInitialSpawnPoint(saved.position, saved.rotation);
                 if (health != null && saved.hasRespawnPoint)
                     health.SetRespawnPoint(saved.respawnPosition, saved.respawnRotation);
             }
