@@ -9,6 +9,7 @@ const RESOURCE_IDS := ["wood", "stone", "fiber", "metal", "hq_metal"]
 
 signal structure_snapshot_received(structure_id: String, state: Dictionary)
 signal inventory_snapshot_received(inventory: Dictionary)
+signal monthly_wipe_received
 
 var structures: Dictionary = {}
 var player_positions: Dictionary = {}
@@ -295,6 +296,20 @@ func _publish_structure(structure_id: String) -> void:
     if structures.has(structure_id):
         structure_state_changed.rpc(structure_id, structures[structure_id].duplicate(true))
         _save_world()
+
+func reset_for_monthly_wipe() -> void:
+    if not multiplayer.is_server():
+        return
+    structures.clear()
+    player_positions.clear()
+    player_inventories.clear()
+    action_times.clear()
+    monthly_wipe_notice.rpc()
+    _save_world()
+
+@rpc("authority", "call_remote", "reliable")
+func monthly_wipe_notice() -> void:
+    monthly_wipe_received.emit()
 
 func save_now() -> void:
     if multiplayer.is_server():
