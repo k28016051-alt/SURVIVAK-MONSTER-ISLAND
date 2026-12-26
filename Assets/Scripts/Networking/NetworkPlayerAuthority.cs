@@ -27,6 +27,8 @@ public class NetworkPlayerAuthority : NetworkBehaviour
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     public NetworkVariable<float> Thirst = new NetworkVariable<float>(100f,
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    public NetworkVariable<bool> Crouching = new NetworkVariable<bool>(false,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     [SerializeField, Min(0.1f)] private float moveSpeed = 5f;
     [SerializeField, Min(1f)] private float maxHealth = 100f;
@@ -40,12 +42,19 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     private float nextInputSend;
     private float verticalVelocity;
     private bool controlsEnabled = true;
+    private bool jumpRequested;
+    private float standingHeight = 1.8f;
+    private Vector3 standingCenter = new Vector3(0f, 0.9f, 0f);
+    [SerializeField, Min(0.5f)] private float crouchHeight = 1.1f;
+    [SerializeField, Min(0.1f)] private float crouchSpeedMultiplier = 0.55f;
+    [SerializeField, Min(0.5f)] private float jumpHeight = 2.2f;
     private float nextServerAttackTime;
     private float nextNeedsSync;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        if (controller != null) { standingHeight = controller.height; standingCenter = controller.center; }
         Inventory = new NetworkList<InventoryEntry>();
     }
 
@@ -61,6 +70,7 @@ public class NetworkPlayerAuthority : NetworkBehaviour
         }
         Hunger.OnValueChanged += OnNeedsChanged;
         Thirst.OnValueChanged += OnNeedsChanged;
+        Crouching.OnValueChanged += OnCrouchChanged;
         Health.OnValueChanged += OnHealthChanged;
         ApplyNeeds();
         ApplyHealth();
@@ -71,11 +81,22 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     {
         Hunger.OnValueChanged -= OnNeedsChanged;
         Thirst.OnValueChanged -= OnNeedsChanged;
+        Crouching.OnValueChanged -= OnCrouchChanged;
         Health.OnValueChanged -= OnHealthChanged;
     }
 
     private void OnNeedsChanged(float previous, float current) => ApplyNeeds();
     private void OnHealthChanged(float previous, float current) => ApplyHealth();
+    private void OnCrouchChanged(bool previous, bool current) => ApplyCrouch();
+
+    private void ApplyCrouch()
+    {
+        if (controller == null) return;
+        controller.height = Crouching.Value ? crouchHeight : standingHeight;
+        controller.center = Crouching.Value
+            ? new Vector3(standingCenter.x, crouchHeight * 0.5f, standingCenter.z)
+            : standingCenter;
+    }
 
     private void ApplyHealth()
     {
@@ -124,6 +145,31 @@ public class NetworkPlayerAuthority : NetworkBehaviour
         }
     }
 
+    public void RequestJump()
+    {
+        if (IsOwner && IsSpawned) JumpServerRpc();
+    }
+
+    public void RequestCrouch()
+    {
+        if (IsOwner && IsSpawned) ToggleCrouchServerRpc();
+    }
+
+    [ServerRpc]
+    private void JumpServerRpc()
+    {
+        if (!IsServer || Health.Value <= 0f || controller == null || !controller.isGrounded || Crouching.Value) return;
+        jumpRequested = true;
+    }
+
+    [ServerRpc]
+    private void ToggleCrouchServerRpc()
+    {
+        if (!IsServer || Health.Value <= 0f) return;
+        Crouching.Value = !Crouching.Value;
+        ApplyCrouch();
+    }
+
     [ServerRpc]
     private void SubmitMovementServerRpc(Vector2 input, float yaw)
     {
@@ -138,8 +184,12 @@ public class NetworkPlayerAuthority : NetworkBehaviour
         transform.rotation = Quaternion.Euler(0f, pendingYaw, 0f);
         Vector3 forward = Quaternion.Euler(0f, pendingYaw, 0f) * Vector3.forward;
         Vector3 right = Quaternion.Euler(0f, pendingYaw, 0f) * Vector3.right;
-        Vector3 move = (forward * pendingMove.y + right * pendingMove.x) * moveSpeed;
+        float speed = moveSpeed * (Crouching.Value ? crouchSpeedMultiplier : 1f);
+        Vector3 move = (forward * pendingMove.y + right * pendingMove.x) * speed;
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
+        if (jumpRequested && controller.isGrounded && !Crouching.Value)
+            verticalVelocity = Mathf.Sqrt(2f * jumpHeight * -Physics.gravity.y);
+        jumpRequested = false;
         verticalVelocity += Physics.gravity.y * Time.fixedDeltaTime;
         move.y = verticalVelocity;
         controller.Move(move * Time.fixedDeltaTime);
