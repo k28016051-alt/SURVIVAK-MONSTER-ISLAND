@@ -2,7 +2,14 @@ using UnityEngine;
 
 public class ResourceNode : MonoBehaviour
 {
-    public enum ResourceType { Wood, Stone, Fiber }
+    public enum ResourceType
+    {
+        Wood,
+        Stone,
+        Fiber,
+        Metal,
+        HighQualityMetal
+    }
 
     [SerializeField] private ResourceType resourceType = ResourceType.Wood;
     [SerializeField] private int amountRemaining = 10;
@@ -11,7 +18,6 @@ public class ResourceNode : MonoBehaviour
     public ResourceType Type => resourceType;
     public int AmountRemaining => amountRemaining;
 
-    // Prototype interaction: call this from a player interaction system.
     public int Harvest()
     {
         if (amountRemaining <= 0) return 0;
