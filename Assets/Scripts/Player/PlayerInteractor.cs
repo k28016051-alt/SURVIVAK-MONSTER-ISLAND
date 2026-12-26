@@ -123,6 +123,9 @@ public class PlayerInteractor : MonoBehaviour
             return;
         }
 
+        CreatureAI creature = hit.collider.GetComponentInParent<CreatureAI>();
+        if (creature != null) { creature.TakeDamage(attackDamage); return; }
+
         Health targetHealth = hit.collider.GetComponentInParent<Health>();
         if (targetHealth != null) targetHealth.TakeDamage(attackDamage);
     }
