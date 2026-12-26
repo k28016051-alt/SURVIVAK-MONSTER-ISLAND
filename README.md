@@ -1,3 +1,7 @@
+## Сетевые предметы, бой, ресурсы и существа
+
+Подробная инструкция: [NETWORK_ITEMS_COMBAT_CREATURES_RU.md](Docs/NETWORK_ITEMS_COMBAT_CREATURES_RU.md). В ней описаны серверные команды инвентаря, передачи и подбора предметов, оружия, строительства, сохранения профиля/мира, чата и генерации Годзиллы с яйцом и медведем. Публичный сервер и Unity-сборка ещё не проверены.
+
 # SURVIVAK: MONSTER ISLAND
 
 3D survival game prototype for Android, built with Unity 6 and URP.
