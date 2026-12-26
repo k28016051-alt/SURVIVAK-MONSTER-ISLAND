@@ -35,7 +35,8 @@ public class NetworkBuildCommand : NetworkBehaviour
         ResourceNode.ResourceType costType = (ResourceNode.ResourceType)tierValue;
         if (inventory == null || !inventory.Spend(costType, 10)) return;
         TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
-        string builderId = GetComponent<PvPPlayerIdentity>() != null ? OwnerClientId.ToString();
+        PvPPlayerIdentity builderIdentity = GetComponent<PvPPlayerIdentity>();
+        string builderId = builderIdentity != null ? builderIdentity.PlayerId : OwnerClientId.ToString();
         foreach (TerritoryCupboard cupboard in cupboards)
             if (cupboard != null && !cupboard.IsBuildAllowed(position, builderId))
             { inventory.Add(costType, 10); return; }
