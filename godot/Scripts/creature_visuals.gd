@@ -1,4 +1,6 @@
 extends RefCounted
+
+const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 ## Детализированные процедурные 3D-модели существ для мобильного рендерера.
 
 static func create(kind: String) -> Node3D:
@@ -27,12 +29,7 @@ static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color:
     part.position = pos
     part.scale = size
     part.rotation = rot
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = color
-    mat.roughness = 0.76
-    mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-    mat.metallic = 0.015
-    part.material_override = mat
+    part.material_override = SurfaceMaterials.make(color, 0.76, 0.015, Vector3(3.0, 3.0, 3.0))
     parent.add_child(part)
     return part
 
