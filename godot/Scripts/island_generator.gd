@@ -12,6 +12,8 @@ func _ready() -> void:
     _create_beach()
     _create_hills()
     _create_trees()
+    _create_understory()
+    _create_palms()
     _create_rocks()
     _create_cave_entrance()
     _create_underwater_reef()
@@ -58,8 +60,8 @@ func _create_hills() -> void:
     for i in hill_count:
         var hill := MeshInstance3D.new()
         var mesh := SphereMesh.new()
-        mesh.radial_segments = 10
-        mesh.rings = 6
+        mesh.radial_segments = 14
+        mesh.rings = 8
         var radius := _rng.randf_range(6.0, 13.0)
         mesh.radius = radius
         mesh.height = radius * 1.65
@@ -104,26 +106,78 @@ func _create_trees() -> void:
         for tier in 3:
             var crown := MeshInstance3D.new()
             var crown_mesh := ConeMesh.new()
-            crown_mesh.radial_segments = 7
+            crown_mesh.radial_segments = 9
             crown_mesh.height = _rng.randf_range(2.0, 2.7)
             crown_mesh.bottom_radius = _rng.randf_range(1.05, 1.55) * (1.0 - float(tier) * 0.13)
             crown.mesh = crown_mesh
             crown.position = Vector3(x, height * 0.62 + float(tier) * 0.72, z)
+            crown.rotation.y = _rng.randf_range(0.0, TAU)
             crown.material_override = _material(foliage_color.lightened(float(tier) * 0.035))
             add_child(crown)
+
+
+func _create_understory() -> void:
+    # Небольшие кусты разбивают пустые участки между деревьями.
+    for i in 16:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(8.0, island_radius * 0.68)
+        var center := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+        var green := Color(0.08, _rng.randf_range(0.22, 0.34), 0.10)
+        for part in 3:
+            var bush := MeshInstance3D.new()
+            var mesh := SphereMesh.new()
+            mesh.radial_segments = 8
+            mesh.rings = 5
+            mesh.radius = _rng.randf_range(0.55, 0.9)
+            mesh.height = mesh.radius * 1.15
+            bush.mesh = mesh
+            bush.position = center + Vector3((float(part) - 1.0) * 0.48, mesh.radius * 0.48, _rng.randf_range(-0.25, 0.25))
+            bush.material_override = _material(green.lightened(float(part) * 0.035))
+            add_child(bush)
+
+func _create_palms() -> void:
+    # Несколько пальм у побережья дают острову узнаваемый тропический силуэт.
+    for i in 4:
+        var angle := TAU * float(i) / 4.0 + 0.35
+        var center := Vector3(cos(angle) * 66.0, 0.0, sin(angle) * 66.0)
+        var trunk := MeshInstance3D.new()
+        var trunk_mesh := CylinderMesh.new()
+        trunk_mesh.top_radius = 0.12
+        trunk_mesh.bottom_radius = 0.22
+        trunk_mesh.height = 5.2
+        trunk_mesh.radial_segments = 7
+        trunk.mesh = trunk_mesh
+        trunk.position = center + Vector3(0.0, 2.45, 0.0)
+        trunk.rotation.z = cos(angle) * 0.10
+        trunk.rotation.x = sin(angle) * 0.10
+        trunk.material_override = _material(Color(0.38, 0.25, 0.12))
+        add_child(trunk)
+        for leaf in 5:
+            var frond := MeshInstance3D.new()
+            var leaf_mesh := ConeMesh.new()
+            leaf_mesh.radial_segments = 6
+            leaf_mesh.height = 3.4
+            leaf_mesh.bottom_radius = 0.42
+            frond.mesh = leaf_mesh
+            var a := TAU * float(leaf) / 5.0
+            frond.position = center + Vector3(cos(a) * 1.05, 5.05, sin(a) * 1.05)
+            frond.rotation = Vector3(0.42, -a, PI * 0.42)
+            frond.material_override = _material(Color(0.10, 0.34, 0.14))
+            add_child(frond)
 
 func _create_rocks() -> void:
     for i in rock_count:
         var rock := MeshInstance3D.new()
         var mesh := SphereMesh.new()
-        mesh.radial_segments = 7
-        mesh.rings = 4
+        mesh.radial_segments = 10
+        mesh.rings = 6
         mesh.radius = _rng.randf_range(0.45, 1.7)
         mesh.height = mesh.radius * 1.2
         rock.mesh = mesh
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(5.0, island_radius * 0.8)
         rock.position = Vector3(cos(angle) * distance, mesh.radius * 0.42, sin(angle) * distance)
+        rock.rotation = Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.2, 0.2))
         rock.scale = Vector3(_rng.randf_range(0.8, 1.5), 0.7, _rng.randf_range(0.8, 1.4))
         rock.material_override = _material(Color(0.30, 0.32, 0.31))
         add_child(rock)
