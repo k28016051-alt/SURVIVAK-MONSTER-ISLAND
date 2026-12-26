@@ -183,6 +183,16 @@ public class ItemInventory : MonoBehaviour
             if (pickup == null) pickup = drop.AddComponent<DroppedItemPickup>();
             pickup.SetItem(slot.item, slot.amount);
 
+            Unity.Netcode.NetworkObject playerNetworkObject = GetComponent<Unity.Netcode.NetworkObject>();
+            if (playerNetworkObject != null && playerNetworkObject.IsSpawned)
+            {
+                Unity.Netcode.NetworkObject dropNetworkObject = drop.GetComponent<Unity.Netcode.NetworkObject>();
+                if (playerNetworkObject.IsServer && dropNetworkObject != null && !dropNetworkObject.IsSpawned)
+                    dropNetworkObject.Spawn(true);
+                else if (playerNetworkObject.IsServer && dropNetworkObject == null)
+                    Debug.LogWarning("SURVIVAK: сетевой дроп требует NetworkObject на prefab выпавшего предмета.");
+            }
+
             slot.item = null;
             slot.amount = 0;
             changed = true;
