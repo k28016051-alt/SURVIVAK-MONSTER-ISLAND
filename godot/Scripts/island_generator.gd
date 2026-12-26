@@ -416,22 +416,25 @@ func _create_palms() -> void:
             add_child(frond)
 
 func _create_rocks() -> void:
+    # Угловатые валуны с разной высотой и скошенными гранями вместо одинаковых гладких сфер.
     for i in rock_count:
         var rock := MeshInstance3D.new()
-        var mesh := SphereMesh.new()
-        mesh.radial_segments = 10
-        mesh.rings = 6
-        mesh.radius = _rng.randf_range(0.45, 1.7)
-        mesh.height = mesh.radius * 1.2
+        var mesh := CylinderMesh.new()
+        var radius := _rng.randf_range(0.55, 1.85)
+        mesh.radial_segments = _rng.randi_range(6, 8)
+        mesh.top_radius = radius * _rng.randf_range(0.28, 0.62)
+        mesh.bottom_radius = radius * _rng.randf_range(0.82, 1.18)
+        mesh.height = radius * _rng.randf_range(0.75, 1.35)
         rock.mesh = mesh
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(5.0, island_radius * 0.8)
         var rock_x := cos(angle) * distance
         var rock_z := sin(angle) * distance
-        rock.position = Vector3(rock_x, _terrain_height(rock_x, rock_z) + mesh.radius * 0.42, rock_z)
-        rock.rotation = Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.2, 0.2))
-        rock.scale = Vector3(_rng.randf_range(0.8, 1.5), 0.7, _rng.randf_range(0.8, 1.4))
-        rock.material_override = _material(Color(0.30, 0.32, 0.31))
+        rock.position = Vector3(rock_x, _terrain_height(rock_x, rock_z) + mesh.height * 0.30, rock_z)
+        rock.rotation = Vector3(_rng.randf_range(-0.28, 0.28), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.28, 0.28))
+        rock.scale = Vector3(_rng.randf_range(0.8, 1.5), _rng.randf_range(0.72, 1.12), _rng.randf_range(0.8, 1.4))
+        var stone_tone := _rng.randf_range(0.88, 1.12)
+        rock.material_override = _material(Color(0.30, 0.32, 0.31) * stone_tone)
         add_child(rock)
 
 func _create_rock_scatter() -> void:
