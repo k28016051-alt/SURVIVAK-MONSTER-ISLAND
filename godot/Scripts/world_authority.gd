@@ -28,12 +28,26 @@ const PLAYER_INPUT_TIMEOUT := 0.35
 func _ready() -> void:
     if multiplayer.is_server():
         _load_world()
+        initialize_server()
 
 func initialize_server() -> void:
     if multiplayer.is_server():
         _load_world()
         if not structures.has("training_dinosaur"):
             register_structure_server("training_dinosaur", "dinosaur", Vector3(2.0, 0.0, 2.0), "wild")
+            structures["training_dinosaur"]["health"] = 180.0
+        if not structures.has("wild_bear"):
+            register_structure_server("wild_bear", "bear", Vector3(-9.0, 0.0, 6.0), "wild")
+            structures["wild_bear"]["health"] = 260.0
+            structures["wild_bear"]["food_id"] = "meat"
+            structures["wild_bear"]["food_required"] = 3
+        if not structures.has("godzilla"):
+            register_structure_server("godzilla", "godzilla", Vector3(34.0, 0.0, -28.0), "wild")
+            structures["godzilla"]["health"] = 5000.0
+        if not structures.has("godzilla_egg"):
+            register_structure_server("godzilla_egg", "godzilla_egg", Vector3(28.0, 0.0, -22.0), "wild")
+            structures["godzilla_egg"]["health"] = 1000.0
+            structures["godzilla_egg"]["hatch_progress"] = 0
         if world_pickups.is_empty():
             world_pickups = {"wood_a": {"item": "wood", "amount": 15, "position": [3.0, 0.6, 2.0]}, "stone_a": {"item": "stone", "amount": 10, "position": [-4.0, 0.6, 3.0]}, "wood_b": {"item": "wood", "amount": 20, "position": [7.0, 0.6, -5.0]}, "meat_a": {"item": "meat", "amount": 3, "position": [-7.0, 0.6, -4.0]}, "water_a": {"item": "water", "amount": 3, "position": [5.0, 0.6, 8.0]}}
 
@@ -254,7 +268,7 @@ func request_dinosaur_feed(structure_id: String) -> void:
     if not _can_interact(peer_id, account_id, structure_id, INTERACTION_RANGE):
         return
     var entry: Dictionary = structures[structure_id]
-    if str(entry.get("kind", "")) != "dinosaur" or bool(entry.get("tamed", false)):
+    if not ["dinosaur", "bear"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
         return
     var food_id := str(entry.get("food_id", "meat"))
     var inventory: Dictionary = player_inventories.get(account_id, {})
@@ -530,7 +544,7 @@ func request_melee_attack(target_id: String) -> void:
     if account_id.is_empty() or not structures.has(target_id) or not player_positions.has(account_id):
         return
     var entry: Dictionary = structures[target_id]
-    if not ["dinosaur", "bear", "leviathan", "wall", "door"].has(str(entry.get("kind", ""))):
+    if not ["dinosaur", "bear", "leviathan", "godzilla", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
         return
     if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > 3.2:
         return
@@ -538,7 +552,15 @@ func request_melee_attack(target_id: String) -> void:
     if now - float(action_times.get(peer_id, 0.0)) < 0.65:
         return
     action_times[peer_id] = now
-    entry["health"] = float(entry.get("health", 100.0)) - 25.0
+    var target_kind := str(entry.get("kind", ""))
+    var damage := 25.0
+    if target_kind == "godzilla":
+        damage = 8.0
+    elif target_kind == "godzilla_egg":
+        damage = 35.0
+    elif target_kind in ["bear", "dinosaur", "leviathan"]:
+        damage = 40.0
+    entry["health"] = float(entry.get("health", 100.0)) - damage
     if float(entry["health"]) <= 0.0:
         structures.erase(target_id)
         structure_removed.rpc(target_id)
