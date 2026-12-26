@@ -328,9 +328,12 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     if is_instance_valid(existing):
         existing.queue_free()
     var visual: Node3D
-    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "godzilla_egg"]:
+    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"]:
         var creature_script = load("res://Scripts/creature_visuals.gd")
         visual = creature_script.create(kind)
+    elif kind in ["buggy", "helicopter", "crusher"]:
+        var prop_script = load("res://Scripts/prop_visuals.gd")
+        visual = prop_script.create_vehicle(kind)
     elif kind in ["foundation", "wall", "door", "chest", "campfire"]:
         var prop_script = load("res://Scripts/prop_visuals.gd")
         visual = prop_script.create_building(kind)
