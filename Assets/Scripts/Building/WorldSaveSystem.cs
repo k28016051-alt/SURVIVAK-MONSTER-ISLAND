@@ -17,6 +17,8 @@ public class WorldSaveSystem : MonoBehaviour
         public Quaternion rotation;
         public bool hasDoor, doorOpen;
     }
+    private void Start() { Load(); }
+
     private void Update()
     {
         timer += Time.unscaledDeltaTime;
