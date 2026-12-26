@@ -19,6 +19,7 @@ public class TamedPetSaveSystem : MonoBehaviour
     [Serializable]
     private class PetRecord
     {
+        public string persistentId;
         public string prefabKey;
         public string petName;
         public Vector3 position;
@@ -43,9 +44,8 @@ public class TamedPetSaveSystem : MonoBehaviour
     [SerializeField] private bool loadOnStart = true;
     [SerializeField] private bool saveEveryThirtySeconds = true;
 
-    private const string SaveKey = "SURVIVAK_TAMED_PETS_V1";
+    private const string SaveKey = "SURVIVAK_TAMED_PETS_V2";
     private float saveTimer;
-    private readonly List<GameObject> restoredPets = new List<GameObject>();
 
     private void Awake()
     {
@@ -71,6 +71,7 @@ public class TamedPetSaveSystem : MonoBehaviour
     public void SavePets()
     {
         PetSaveData data = new PetSaveData();
+        HashSet<string> savedIds = new HashSet<string>();
         PetSaveIdentity[] identities = FindObjectsByType<PetSaveIdentity>(FindObjectsSortMode.None);
 
         foreach (PetSaveIdentity identity in identities)
@@ -78,17 +79,26 @@ public class TamedPetSaveSystem : MonoBehaviour
             if (identity == null || !identity.IsTamed || identity.Owner != player ||
                 string.IsNullOrWhiteSpace(identity.PrefabKey)) continue;
 
+            identity.EnsureId();
+            if (!savedIds.Add(identity.PersistentId)) continue;
+
+            CreatureGenetics genetics = identity.GetComponent<CreatureGenetics>();
+            PetProgression progression = identity.GetComponent<PetProgression>();
+            DinosaurEquipment equipment = identity.GetComponent<DinosaurEquipment>();
+            DinosaurBreeding breeding = identity.GetComponent<DinosaurBreeding>();
+
             data.pets.Add(new PetRecord
             {
+                persistentId = identity.PersistentId,
                 prefabKey = identity.PrefabKey,
                 petName = identity.ReadPetName(),
                 position = identity.transform.position,
                 rotation = identity.transform.rotation,
                 command = identity.ReadCommand(),
-                geneticsJson = identity.GetComponent<CreatureGenetics>() != null ? identity.GetComponent<CreatureGenetics>().SaveToJson() : string.Empty,
-                progressionJson = identity.GetComponent<PetProgression>() != null ? identity.GetComponent<PetProgression>().SaveToJson() : string.Empty,
-                equipmentJson = identity.GetComponent<DinosaurEquipment>() != null ? identity.GetComponent<DinosaurEquipment>().SaveToJson() : string.Empty,
-                breedingJson = identity.GetComponent<DinosaurBreeding>() != null ? identity.GetComponent<DinosaurBreeding>().SaveToJson() : string.Empty
+                geneticsJson = genetics != null ? genetics.SaveToJson() : string.Empty,
+                progressionJson = progression != null ? progression.SaveToJson() : string.Empty,
+                equipmentJson = equipment != null ? equipment.SaveToJson() : string.Empty,
+                breedingJson = breeding != null ? breeding.SaveToJson() : string.Empty
             });
 
             if (data.pets.Count >= Mathf.Max(1, maxSavedPets)) break;
@@ -115,58 +125,68 @@ public class TamedPetSaveSystem : MonoBehaviour
 
         if (data == null || data.pets == null) return;
 
-        foreach (GameObject oldPet in restoredPets)
-            if (oldPet != null) Destroy(oldPet);
-        restoredPets.Clear();
-
         foreach (PetRecord record in data.pets)
         {
-            if (record == null) continue;
-            GameObject prefab = FindPrefab(record.prefabKey);
-            if (prefab == null)
-            {
-                Debug.LogWarning("SURVIVAK: не найден prefab питомца с ключом: " + record.prefabKey);
-                continue;
-            }
+            if (record == null || string.IsNullOrWhiteSpace(record.prefabKey)) continue;
 
-            GameObject instance = Instantiate(prefab, record.position, record.rotation);
-            PetSaveIdentity identity = instance.GetComponent<PetSaveIdentity>();
+            string persistentId = string.IsNullOrWhiteSpace(record.persistentId)
+                ? Guid.NewGuid().ToString("N")
+                : record.persistentId;
+
+            PetSaveIdentity identity = FindById(persistentId);
             if (identity == null)
             {
-                Debug.LogWarning("SURVIVAK: на prefab " + record.prefabKey + " нет PetSaveIdentity.");
-                Destroy(instance);
-                continue;
+                GameObject prefab = FindPrefab(record.prefabKey);
+                if (prefab == null)
+                {
+                    Debug.LogWarning("SURVIVAK: не найден prefab питомца с ключом: " + record.prefabKey);
+                    continue;
+                }
+
+                GameObject instance = Instantiate(prefab, record.position, record.rotation);
+                identity = instance.GetComponent<PetSaveIdentity>();
+                if (identity == null)
+                {
+                    Debug.LogWarning("SURVIVAK: на prefab " + record.prefabKey + " нет PetSaveIdentity.");
+                    Destroy(instance);
+                    continue;
+                }
             }
 
-            identity.Configure(record.prefabKey);
-            restoredPets.Add(instance);
+            identity.Configure(record.prefabKey, persistentId);
+            identity.transform.SetPositionAndRotation(record.position, record.rotation);
 
-            // Компоненты приручения должны получить владельца до восстановления команды.
-            if (!identity.IsTamed)
-            {
-                DinosaurTaming land = instance.GetComponent<DinosaurTaming>();
-                if (land != null) land.SetTamedForLoad();
-
-                UnderwaterCreatureTaming water = instance.GetComponent<UnderwaterCreatureTaming>();
-                if (water != null) water.SetTamedForLoad();
-
-                PetCompanionController companion = instance.GetComponent<PetCompanionController>();
-                if (companion != null) companion.SetTamed(true);
-            }
-
-            CreatureGenetics genetics = instance.GetComponent<CreatureGenetics>();
-            if (genetics != null) genetics.LoadFromJson(record.geneticsJson);
-            PetProgression progression = instance.GetComponent<PetProgression>();
-            if (progression != null) progression.LoadFromJson(record.progressionJson);
-            DinosaurEquipment equipment = instance.GetComponent<DinosaurEquipment>();
-            if (equipment != null) equipment.LoadFromJson(record.equipmentJson);
-            DinosaurBreeding breeding = instance.GetComponent<DinosaurBreeding>();
-            if (breeding != null) breeding.LoadFromJson(record.breedingJson);
-
+            // Сначала восстанавливаем приручение и владельца, затем команду.
+            if (!identity.IsTamed) identity.RestoreTamedState();
             identity.BindOwner(player);
+
+            CreatureGenetics genetics = identity.GetComponent<CreatureGenetics>();
+            if (genetics != null && !string.IsNullOrEmpty(record.geneticsJson))
+                genetics.LoadFromJson(record.geneticsJson);
+
+            PetProgression progression = identity.GetComponent<PetProgression>();
+            if (progression != null && !string.IsNullOrEmpty(record.progressionJson))
+                progression.LoadFromJson(record.progressionJson);
+
+            DinosaurEquipment equipment = identity.GetComponent<DinosaurEquipment>();
+            if (equipment != null && !string.IsNullOrEmpty(record.equipmentJson))
+                equipment.LoadFromJson(record.equipmentJson);
+
+            DinosaurBreeding breeding = identity.GetComponent<DinosaurBreeding>();
+            if (breeding != null && !string.IsNullOrEmpty(record.breedingJson))
+                breeding.LoadFromJson(record.breedingJson);
+
             identity.RestorePetName(record.petName);
             identity.RestoreCommand(record.command);
         }
+    }
+
+    private PetSaveIdentity FindById(string id)
+    {
+        PetSaveIdentity[] identities = FindObjectsByType<PetSaveIdentity>(FindObjectsSortMode.None);
+        foreach (PetSaveIdentity identity in identities)
+            if (identity != null && identity.PersistentId == id) return identity;
+        return null;
     }
 
     private GameObject FindPrefab(string key)
