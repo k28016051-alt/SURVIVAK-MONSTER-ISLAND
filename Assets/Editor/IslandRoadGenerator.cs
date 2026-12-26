@@ -6,74 +6,190 @@ using UnityEngine.SceneManagement;
 
 public static class IslandRoadGenerator
 {
-    [MenuItem("SURVIVAK/Создать тестовые дороги и бочки")]
+    private const int Seed = 260126;
+    private const float IslandSize = 240f;
+    private const float SeaLevel = 2.2f;
+
+    [MenuItem("SURVIVAK/Создать тестовый остров")]
     public static void Generate()
     {
-        if (!EditorUtility.DisplayDialog("Генератор дорог",
-            "Создать тестовую дорогу и бочки со скрапом в новой сцене? Текущая сцена не будет изменена.", "Создать", "Отмена"))
+        if (!EditorUtility.DisplayDialog("Генератор острова",
+            "Создать новую тестовую сцену с островом, холмами, пляжем, дорогой, лесом, камнями и бочками? Текущая сцена будет заменена.",
+            "Создать остров", "Отмена"))
             return;
 
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-        GameObject root = new GameObject("Island_Roads_Blockout");
+        Random.InitState(Seed);
 
-        Vector3[] points =
-        {
-            new Vector3(-45f, 0f, -30f),
-            new Vector3(-20f, 0f, -8f),
-            new Vector3(5f, 0f, 10f),
-            new Vector3(28f, 0f, 25f),
-            new Vector3(48f, 0f, 45f)
-        };
-
-        for (int i = 0; i < points.Length - 1; i++)
-            CreateRoadSegment(root.transform, points[i], points[i + 1], i);
-
-        for (int i = 0; i < points.Length - 1; i++)
-        {
-            Vector3 start = points[i];
-            Vector3 end = points[i + 1];
-            Vector3 direction = (end - start).normalized;
-            Vector3 side = Vector3.Cross(Vector3.up, direction).normalized;
-            float length = Vector3.Distance(start, end);
-
-            for (float distance = 7f; distance < length; distance += 13f)
-            {
-                Vector3 position = Vector3.Lerp(start, end, distance / length) + side * (i % 2 == 0 ? 4.5f : -4.5f);
-                CreateBarrel(root.transform, position);
-            }
-        }
-
-        GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        ground.name = "Temporary_Island_Ground";
-        ground.transform.SetParent(root.transform);
-        ground.transform.position = new Vector3(0f, -0.15f, 5f);
-        ground.transform.localScale = new Vector3(12f, 1f, 12f);
+        GameObject root = new GameObject("SURVIVAK_Test_Island");
+        Terrain terrain = CreateIslandTerrain(root.transform);
+        CreateSea(root.transform);
+        CreateRoad(root.transform, terrain);
+        CreateForest(root.transform, terrain);
+        CreateResourceRocks(root.transform, terrain);
+        CreateBarrels(root.transform, terrain);
 
         Selection.activeGameObject = root;
         EditorSceneManager.MarkSceneDirty(scene);
-        Debug.Log("Создан серый макет дороги и бочек. Это тестовая геометрия, не финальная карта.");
+        Debug.Log("Тестовый остров создан. Это процедурный блок-аут: модели, текстуры, освещение и оптимизацию нужно доработать.");
     }
 
-    private static void CreateRoadSegment(Transform parent, Vector3 start, Vector3 end, int index)
+    private static Terrain CreateIslandTerrain(Transform parent)
     {
-        Vector3 midpoint = (start + end) * 0.5f;
-        Vector3 direction = end - start;
-        GameObject road = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        road.name = "Road_Segment_" + (index + 1);
-        road.transform.SetParent(parent);
-        road.transform.position = midpoint + Vector3.down * 0.02f;
-        road.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
-        road.transform.localScale = new Vector3(7f, 0.2f, direction.magnitude + 1f);
+        TerrainData data = new TerrainData();
+        data.heightmapResolution = 129;
+        data.size = new Vector3(IslandSize, 42f, IslandSize);
+
+        int resolution = data.heightmapResolution;
+        float[,] heights = new float[resolution, resolution];
+        for (int z = 0; z < resolution; z++)
+        {
+            for (int x = 0; x < resolution; x++)
+            {
+                float nx = (x / (float)(resolution - 1) - 0.5f) * 2f;
+                float nz = (z / (float)(resolution - 1) - 0.5f) * 2f;
+                float distance = Mathf.Sqrt(nx * nx + nz * nz);
+                float edge = Mathf.InverseLerp(1.12f, 0.58f, distance);
+                float broadNoise = Mathf.PerlinNoise(x * 0.035f, z * 0.035f) * 3.2f;
+                float detail = Mathf.PerlinNoise(x * 0.11f + 17f, z * 0.11f) * 0.8f;
+                float hill = Mathf.Clamp01(1f - distance) * 13f;
+                float centerPeak = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(nx, nz), new Vector2(0.18f, 0.12f)) * 2.2f) * 9f;
+                float height = Mathf.Max(0.25f, edge * (4f + broadNoise + detail + hill + centerPeak));
+                heights[z, x] = height / data.size.y;
+            }
+        }
+        data.SetHeights(0, 0, heights);
+
+        GameObject terrainObject = Terrain.CreateTerrainGameObject(data);
+        terrainObject.name = "Island_Terrain";
+        terrainObject.transform.SetParent(parent);
+        terrainObject.transform.position = new Vector3(-IslandSize * 0.5f, 0f, -IslandSize * 0.5f);
+        Terrain terrain = terrainObject.GetComponent<Terrain>();
+        terrain.drawInstanced = true;
+        terrain.heightmapPixelError = 8f;
+        terrain.basemapDistance = 500f;
+        return terrain;
     }
 
-    private static void CreateBarrel(Transform parent, Vector3 position)
+    private static void CreateSea(Transform parent)
     {
-        GameObject barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        barrel.name = "Scrap_Barrel";
-        barrel.transform.SetParent(parent);
-        barrel.transform.position = position + Vector3.up * 0.8f;
-        barrel.transform.localScale = new Vector3(0.75f, 0.8f, 0.75f);
-        barrel.AddComponent<ScrapBarrel>();
+        GameObject sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        sea.name = "Ocean_Visual_Surface";
+        sea.transform.SetParent(parent);
+        sea.transform.position = new Vector3(0f, SeaLevel, 0f);
+        sea.transform.localScale = new Vector3(30f, 1f, 30f);
+        Collider collider = sea.GetComponent<Collider>();
+        if (collider != null) Object.DestroyImmediate(collider);
+    }
+
+    private static void CreateRoad(Transform parent, Terrain terrain)
+    {
+        Vector3[] points =
+        {
+            new Vector3(-105f, 0f, -75f),
+            new Vector3(-55f, 0f, -35f),
+            new Vector3(-5f, 0f, 0f),
+            new Vector3(42f, 0f, 35f),
+            new Vector3(96f, 0f, 78f)
+        };
+
+        for (int i = 0; i < points.Length - 1; i++)
+        {
+            Vector3 start = SampleTerrain(terrain, points[i]);
+            Vector3 end = SampleTerrain(terrain, points[i + 1]);
+            Vector3 midpoint = (start + end) * 0.5f;
+            Vector3 direction = end - start;
+            GameObject road = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            road.name = "Road_Segment_" + (i + 1);
+            road.transform.SetParent(parent);
+            road.transform.position = midpoint + Vector3.up * 0.12f;
+            road.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+            road.transform.localScale = new Vector3(6f, 0.22f, direction.magnitude + 1f);
+        }
+    }
+
+    private static void CreateForest(Transform parent, Terrain terrain)
+    {
+        for (int i = 0; i < 95; i++)
+        {
+            Vector3 position = new Vector3(Random.Range(-108f, 108f), 0f, Random.Range(-108f, 108f));
+            if (Mathf.Abs(position.x) < 14f && Mathf.Abs(position.z) < 14f) continue;
+            if (DistanceToRoad(position) < 10f) continue;
+            position = SampleTerrain(terrain, position);
+            if (position.y < SeaLevel + 1.5f) continue;
+
+            float scale = Random.Range(0.75f, 1.45f);
+            GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            trunk.name = "Pine_Trunk_Blockout";
+            trunk.transform.SetParent(parent);
+            trunk.transform.position = position + Vector3.up * (2f * scale);
+            trunk.transform.localScale = new Vector3(0.45f * scale, 2f * scale, 0.45f * scale);
+
+            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crown.name = "Pine_Crown_Blockout";
+            crown.transform.SetParent(parent);
+            crown.transform.position = position + Vector3.up * (4.1f * scale);
+            crown.transform.localScale = new Vector3(2.2f * scale, 3f * scale, 2.2f * scale);
+        }
+    }
+
+    private static void CreateResourceRocks(Transform parent, Terrain terrain)
+    {
+        for (int i = 0; i < 32; i++)
+        {
+            Vector3 position = new Vector3(Random.Range(-105f, 105f), 0f, Random.Range(-105f, 105f));
+            if (DistanceToRoad(position) < 7f) continue;
+            position = SampleTerrain(terrain, position);
+            if (position.y < SeaLevel + 2f) continue;
+
+            GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            rock.name = "Stone_Resource_Node";
+            rock.transform.SetParent(parent);
+            rock.transform.position = position + Vector3.up * 0.8f;
+            rock.transform.rotation = Random.rotation;
+            rock.transform.localScale = new Vector3(Random.Range(1.1f, 2f), Random.Range(0.8f, 1.4f), Random.Range(1f, 1.8f));
+            ResourceNode node = rock.AddComponent<ResourceNode>();
+            SerializedObject serialized = new SerializedObject(node);
+            serialized.FindProperty("resourceType").enumValueIndex = (int)ResourceNode.ResourceType.Stone;
+            serialized.FindProperty("amountRemaining").intValue = Random.Range(18, 36);
+            serialized.FindProperty("amountPerHit").intValue = 2;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    private static void CreateBarrels(Transform parent, Terrain terrain)
+    {
+        Vector3[] points =
+        {
+            new Vector3(-105f, 0f, -75f), new Vector3(-55f, 0f, -35f),
+            new Vector3(-5f, 0f, 0f), new Vector3(42f, 0f, 35f)
+        };
+        for (int i = 0; i < points.Length; i++)
+        {
+            Vector3 position = SampleTerrain(terrain, points[i]) + Vector3.right * (i % 2 == 0 ? 5f : -5f);
+            GameObject barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            barrel.name = "Scrap_Barrel";
+            barrel.transform.SetParent(parent);
+            barrel.transform.position = position + Vector3.up * 0.8f;
+            barrel.transform.localScale = new Vector3(0.75f, 0.8f, 0.75f);
+            barrel.AddComponent<ScrapBarrel>();
+        }
+    }
+
+    private static Vector3 SampleTerrain(Terrain terrain, Vector3 worldPosition)
+    {
+        Vector3 position = worldPosition;
+        position.y = terrain.SampleHeight(worldPosition) + terrain.transform.position.y;
+        return position;
+    }
+
+    private static float DistanceToRoad(Vector3 point)
+    {
+        Vector3[] centers = { new Vector3(-80f, 0f, -55f), new Vector3(-30f, 0f, -17f), new Vector3(18f, 0f, 17f), new Vector3(69f, 0f, 56f) };
+        float best = float.MaxValue;
+        for (int i = 0; i < centers.Length; i++)
+            best = Mathf.Min(best, Vector2.Distance(new Vector2(point.x, point.z), new Vector2(centers[i].x, centers[i].z)));
+        return best;
     }
 }
 #endif
