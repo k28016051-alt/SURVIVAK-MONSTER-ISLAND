@@ -26,10 +26,13 @@ public class PlayerSaveSystem : MonoBehaviour
 
     private float saveTimer;
 
-    private void Start() { Load(); }
+    private bool IsNetworkManagedPlayer => GetComponent<Unity.Netcode.NetworkObject>() != null;
+
+    private void Start() { if (!IsNetworkManagedPlayer) Load(); }
 
     private void Update()
     {
+        if (IsNetworkManagedPlayer) return;
         saveTimer += Time.unscaledDeltaTime;
         if (saveTimer >= Mathf.Max(5f, saveInterval))
         {
@@ -40,6 +43,7 @@ public class PlayerSaveSystem : MonoBehaviour
 
     public void Save()
     {
+        if (IsNetworkManagedPlayer) return;
         if (inventory != null) PlayerPrefs.SetString(InventoryKey, inventory.SaveToJson());
         if (needs != null)
         {
@@ -64,6 +68,7 @@ public class PlayerSaveSystem : MonoBehaviour
 
     public void Load()
     {
+        if (IsNetworkManagedPlayer) return;
         if (itemCatalog == null || itemCatalog.Length == 0)
             itemCatalog = Resources.LoadAll<InventoryItemData>(string.Empty);
 
