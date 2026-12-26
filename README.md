@@ -20,7 +20,7 @@ Early prototype setup. This repository is not yet a complete or playable game.
 - Target platform: Android
 - Engine target: Unity 6 (version to be confirmed in the Unity Editor)
 - Rendering: Universal Render Pipeline (URP)
-- Multiplayer and dedicated servers come after the offline gameplay prototype
+- Planned multiplayer capacity: up to 30 players per server (network backend and load testing are not implemented yet)
 
 ## Getting started
 
