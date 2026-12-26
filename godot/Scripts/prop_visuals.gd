@@ -27,8 +27,8 @@ static func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot:
 
 static func _sphere(parent: Node3D, pos: Vector3, scale_value: Vector3, color: Color) -> void:
     var m := SphereMesh.new()
-    m.radial_segments = 12
-    m.rings = 8
+    m.radial_segments = 20
+    m.rings = 14
     _mesh(parent, m, pos, color, scale_value)
 
 static func _cylinder(parent: Node3D, pos: Vector3, height: float, top: float, bottom: float, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
@@ -138,6 +138,17 @@ static func create_weapon(kind: String) -> Node3D:
             _box(root, Vector3(0, 0, 0), Vector3(length, 0.22, 0.20), Color(0.18, 0.21, 0.22))
             _box(root, Vector3(-0.05, -0.19, 0), Vector3(0.25, 0.34, 0.18), wood)
             _cylinder(root, Vector3(length * 0.55, 0.02, 0), length * 0.42, 0.055, 0.07, steel, Vector3(0, 0, PI * 0.5))
+            # Прицельные элементы, магазин, спусковая скоба и насадки ствола.
+            _box(root, Vector3(-0.08, -0.15, 0), Vector3(0.22, 0.24, 0.16), Color(0.12, 0.14, 0.15))
+            _box(root, Vector3(length * 0.12, 0.16, 0), Vector3(0.28, 0.10, 0.16), Color(0.10, 0.12, 0.13))
+            _box(root, Vector3(length * 0.12, 0.23, 0), Vector3(0.10, 0.08, 0.10), steel)
+            _cylinder(root, Vector3(length * 0.82, 0.02, 0), 0.08, 0.085, 0.085, Color(0.12, 0.13, 0.14), Vector3(0, 0, PI * 0.5))
+            if kind in ["rifle", "shotgun"]:
+                _box(root, Vector3(-0.18, -0.32, 0), Vector3(0.30, 0.40, 0.16), Color(0.16, 0.18, 0.17))
+                _box(root, Vector3(length * 0.28, 0.14, 0), Vector3(0.32, 0.06, 0.10), Color(0.24, 0.27, 0.25))
+            if kind == "pistol":
+                _box(root, Vector3(0.02, 0.15, 0), Vector3(0.10, 0.07, 0.08), steel)
             if kind == "rpg":
                 _cylinder(root, Vector3(0.12, 0.02, 0), 1.7, 0.18, 0.18, Color(0.30, 0.37, 0.20), Vector3(0, 0, PI * 0.5))
+                _cylinder(root, Vector3(0.84, 0.02, 0), 0.12, 0.22, 0.22, Color(0.18, 0.22, 0.16), Vector3(0, 0, PI * 0.5))
     return root
