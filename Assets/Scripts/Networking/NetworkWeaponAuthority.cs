@@ -180,8 +180,9 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     [ServerRpc]
     private void AttackServerRpc(NetworkObjectReference targetReference)
     {
-        if (!IsServer || weapon == null || weapon.EquippedItem == null ||
-            Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
+        NetworkPlayerAuthority playerAuthority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || playerAuthority == null || playerAuthority.Health.Value <= 0f ||
+            weapon == null || weapon.EquippedItem == null || Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
         if (!targetReference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned) return;
         CombatItemData item = weapon.EquippedItem;
         if (item.ItemType == CombatItemType.RPG || item.ItemType == CombatItemType.C4) return;
