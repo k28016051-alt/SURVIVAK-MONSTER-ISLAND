@@ -15,7 +15,7 @@ public class TimedCombatExplosive : MonoBehaviour
     public void Initialize(CombatItemData item, float fuse, GameObject source)
     {
         NetworkObject networkObject = GetComponent<NetworkObject>();
-        if (networkObject != null && networkObject.IsSpawned && !networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) return;
+        if (networkObject != null && networkObject.IsSpawned && (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         data = item;
         owner = source;
         StartCoroutine(Detonate(Mathf.Max(0.1f, fuse)));
