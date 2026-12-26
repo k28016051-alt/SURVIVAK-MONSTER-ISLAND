@@ -11,10 +11,13 @@ public class PvPKillFeed : MonoBehaviour
     [SerializeField, Min(1f)] private float messageLifetime = 8f;
     private readonly List<float> expiry = new List<float>();
     private Text label;
+    private Text statsLabel;
+    private PvPPlayerStats playerStats;
 
     private void Awake()
     {
         instance = this;
+        playerStats = GetComponent<PvPPlayerStats>();
         BuildUI();
         Refresh();
     }
@@ -70,10 +73,37 @@ public class PvPKillFeed : MonoBehaviour
         label.color = Color.white;
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         label.verticalOverflow = VerticalWrapMode.Overflow;
+
+        GameObject statsObject = new GameObject("PvPStatsText", typeof(RectTransform), typeof(Text));
+        statsObject.transform.SetParent(canvasObject.transform, false);
+        RectTransform statsRect = statsObject.GetComponent<RectTransform>();
+        statsRect.anchorMin = new Vector2(1f, 1f);
+        statsRect.anchorMax = new Vector2(1f, 1f);
+        statsRect.pivot = new Vector2(1f, 1f);
+        statsRect.anchoredPosition = new Vector2(-24f, -245f);
+        statsRect.sizeDelta = new Vector2(520f, 42f);
+        statsLabel = statsObject.GetComponent<Text>();
+        statsLabel.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        statsLabel.fontSize = 20;
+        statsLabel.alignment = TextAnchor.UpperRight;
+        statsLabel.color = Color.white;
+        statsLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+        UpdateStats();
+    }
+
+    private void UpdateStats()
+    {
+        if (statsLabel == null) return;
+        if (playerStats == null) playerStats = GetComponent<PvPPlayerStats>();
+        if (playerStats == null) { statsLabel.text = "УБИЙСТВА 0  |  СМЕРТИ 0  |  K/D 0.00"; return; }
+        statsLabel.text = "УБИЙСТВА " + playerStats.Kills +
+            "  |  СМЕРТИ " + playerStats.Deaths +
+            "  |  K/D " + playerStats.KDR.ToString("0.00");
     }
 
     private void Refresh()
     {
+        UpdateStats();
         if (label == null) return;
         string[] lines = Messages.ToArray();
         int start = Mathf.Max(0, lines.Length - visibleMessages);
