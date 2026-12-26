@@ -46,9 +46,25 @@ public class UnderwaterCreatureSpawnZone : MonoBehaviour
 
     private IEnumerator SpawnLoop()
     {
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (manager != null && manager.IsListening && !manager.IsServer) yield break;
         yield return new WaitForSeconds(2f);
+        bool networkModeEntered = false;
         while (true)
         {
+            manager = Unity.Netcode.NetworkManager.Singleton;
+            if (manager != null && manager.IsListening)
+            {
+                if (!networkModeEntered)
+                {
+                    foreach (GameObject oldCreature in alive)
+                        if (oldCreature != null && oldCreature.GetComponent<Unity.Netcode.NetworkObject>() != null &&
+                            !oldCreature.GetComponent<Unity.Netcode.NetworkObject>().IsSpawned) Destroy(oldCreature);
+                    alive.Clear();
+                    networkModeEntered = true;
+                }
+                if (!manager.IsServer) yield break;
+            }
             alive.RemoveAll(item => item == null);
             while (alive.Count < maxAlive)
             {
@@ -72,6 +88,19 @@ public class UnderwaterCreatureSpawnZone : MonoBehaviour
         GameObject creature = Instantiate(prefab, position,
             Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         creature.name = prefab.name + "_Underwater_Wild";
+
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (manager != null && manager.IsListening)
+        {
+            Unity.Netcode.NetworkObject networkObject = creature.GetComponent<Unity.Netcode.NetworkObject>();
+            if (!manager.IsServer || networkObject == null)
+            {
+                Debug.LogError("SURVIVAK: подводная сетевая зона требует зарегистрированный prefab с NetworkObject: " + prefab.name);
+                Destroy(creature);
+                return false;
+            }
+            networkObject.Spawn(true);
+        }
 
         UnderwaterCreatureController controller = creature.GetComponent<UnderwaterCreatureController>();
         if (controller != null)
