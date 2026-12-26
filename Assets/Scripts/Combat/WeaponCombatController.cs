@@ -195,6 +195,16 @@ public class WeaponCombatController : MonoBehaviour
             }
         }
 
+        if (networked)
+        {
+            Unity.Netcode.NetworkObject targetNetworkObject = hit.collider.GetComponentInParent<Unity.Netcode.NetworkObject>();
+            NetworkWeaponAuthority networkWeapon = GetComponent<NetworkWeaponAuthority>();
+            if (targetNetworkObject != null && targetNetworkObject.IsSpawned && networkWeapon != null)
+                networkWeapon.RequestAttack(targetNetworkObject);
+            // Never apply client-side damage, ammo consumption or durability in a network session.
+            return;
+        }
+
         ApplyHit(hit.collider, equippedItem.Damage);
         if (visualFeedback != null)
         {
