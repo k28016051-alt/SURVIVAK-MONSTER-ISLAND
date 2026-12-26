@@ -1,7 +1,7 @@
 extends Node
 ## Автонастройка производительности для Android, особенно устройств начального и среднего уровня.
 
-@export var mobile_target_fps := 45
+@export var mobile_target_fps := 30
 @export var mobile_tree_count := 38
 @export var mobile_rock_count := 24
 @export var mobile_hill_count := 12
@@ -22,8 +22,11 @@ func _ready() -> void:
             world.set("hill_count", mobile_hill_count)
         var sun := world.get_node_or_null("Sun") as DirectionalLight3D
         if sun != null:
-            sun.shadow_enabled = false
+            sun.shadow_enabled = true
+            sun.directional_shadow_max_distance = 58.0
+            sun.shadow_bias = 0.06
+            sun.shadow_normal_bias = 1.2
         var world_environment := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
         if world_environment != null and world_environment.environment != null:
             world_environment.environment.volumetric_fog_enabled = false
-    print("SURVIVAK mobile profile: %d FPS cap, reduced foliage and shadows disabled" % mobile_target_fps)
+    print("SURVIVAK mobile profile: %d FPS cap, compact foliage and short-range sun shadows" % mobile_target_fps)
