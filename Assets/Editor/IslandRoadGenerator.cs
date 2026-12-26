@@ -236,6 +236,9 @@ public static class IslandRoadGenerator
 
     private static void EnsureNetworkResourceObject(GameObject target)
     {
+        // Scene NetworkObjects must be independent roots, not nested beneath a plain grouping object.
+        if (target.transform.parent != null)
+            target.transform.SetParent(null, true);
         if (target.GetComponent<NetworkObject>() == null)
             target.AddComponent<NetworkObject>();
     }
