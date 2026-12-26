@@ -4,7 +4,7 @@
 
 # SURVIVAK: MONSTER ISLAND
 
-3D survival game prototype for Android, built with Unity 6 and URP.
+**Активная целевая версия: Godot 4.x (Android + Linux Dedicated Server).** Старый Unity 6/URP проект временно сохранён в репозитории как архив исходников на время переноса.
 
 ## Current status
 
@@ -16,9 +16,18 @@ Unity Editor cannot be run fully on an Android phone. GitHub can store and distr
 
 A real Unity build requires Unity license secrets and a compatible build environment. Manual GitHub Actions workflows are included for Android AAB and Linux Dedicated Server; they have not been run successfully yet. Do not send passwords, account credentials, 2FA codes, signing keys, or Unity license files to anyone.
 
+## Godot migration (active)
+
+- Новый проект: [`godot/`](godot/)
+- Инструкция и статус переноса: [`godot/README_GODOT_RU.md`](godot/README_GODOT_RU.md)
+- Godot dedicated-server bootstrap: ENet, лимит 30 игроков, проверка подписанного аккаунт-токена через Auth API.
+- Ежемесячный вайп по UTC очищает игровой мир и профили персонажей; учётные записи остаются.
+- Перенос пока не завершён: игровые системы, сцены, модели и Android export ещё предстоит перенести и проверить в Godot.
+
 ## Project structure
 
-- `Assets/Scripts` — gameplay systems
+- `godot/` — новая активная Godot 4 версия (перенос в процессе)
+- `Assets/Scripts` — архивные Unity gameplay systems
 - `Assets/Editor` — island/player generators and scene validation tools
 - `Packages/manifest.json` — Unity package dependencies
 - `ProjectSettings/ProjectVersion.txt` — target Unity Editor version
@@ -27,7 +36,11 @@ A real Unity build requires Unity license secrets and a compatible build environ
 - `.github/workflows/unity-linux-server-build.yml` — manual Linux Dedicated Server build (Unity license secrets required)
 - `.github/workflows/backend-check.yml` — .NET 8 account API compile check
 
-## Editor setup (when Unity Editor is available)
+## Archived Unity source (not the active target)
+
+Инструкции ниже относятся к сохранённой Unity-версии и не являются планом дальнейшей разработки. Новые игровые системы разрабатываются в Godot.
+
+## Legacy Unity editor setup (archive only)
 
 1. Open this repository root in Unity Hub using the version in `ProjectSettings/ProjectVersion.txt`.
 2. Let Unity import assets and resolve packages.
