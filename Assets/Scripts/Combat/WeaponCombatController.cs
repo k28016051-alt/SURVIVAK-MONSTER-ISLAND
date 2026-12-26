@@ -266,6 +266,12 @@ public class WeaponCombatController : MonoBehaviour
             // Не выполняем локальный урон на клиенте: попадание без серверного NetworkObject не считается.
             return;
         }
+        if (equippedItem != null && equippedItem.ItemType == CombatItemType.WoodenClub)
+        {
+            BearTaming bear = hit.GetComponentInParent<BearTaming>();
+            if (bear != null) { bear.ApplyClubHit(damage); return; }
+        }
+
         CreatureAI creature = hit.GetComponentInParent<CreatureAI>();
         if (creature != null) { creature.TakeDamage(damage); return; }
 
