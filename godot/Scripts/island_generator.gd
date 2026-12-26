@@ -7,6 +7,7 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 @export var tree_count := 58
 @export var rock_count := 34
 var _rng := RandomNumberGenerator.new()
+var _foliage_shader: Shader
 
 func _ready() -> void:
     _rng.seed = 734921
@@ -239,8 +240,9 @@ func _create_trees() -> void:
 
 
 func _foliage_material(tint: Color) -> ShaderMaterial:
-    var shader := Shader.new()
-    shader.code = """
+    if _foliage_shader == null:
+        _foliage_shader = Shader.new()
+        _foliage_shader.code = """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform vec4 leaf_tint : source_color;
@@ -256,7 +258,7 @@ void fragment() {
 }
 """
     var material := ShaderMaterial.new()
-    material.shader = shader
+    material.shader = _foliage_shader
     material.set_shader_parameter("leaf_tint", tint)
     return material
 
