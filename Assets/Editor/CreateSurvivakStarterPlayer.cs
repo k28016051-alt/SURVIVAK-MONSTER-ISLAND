@@ -255,6 +255,8 @@ public static class CreateSurvivakStarterPlayer
             scenePlayer.AddComponent<NetworkBuildCommand>();
         if (scenePlayer.GetComponent<NetworkWeaponAuthority>() == null)
             scenePlayer.AddComponent<NetworkWeaponAuthority>();
+        if (scenePlayer.GetComponent<NetworkPlayerPersistence>() == null)
+            scenePlayer.AddComponent<NetworkPlayerPersistence>();
 
         string folder = "Assets/Prefabs";
         if (!AssetDatabase.IsValidFolder(folder))
@@ -326,6 +328,17 @@ public static class CreateSurvivakStarterPlayer
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        NetworkPlayerPersistence playerPersistence = prefab.GetComponent<NetworkPlayerPersistence>();
+        if (playerPersistence != null)
+        {
+            SerializedObject serialized = new SerializedObject(playerPersistence);
+            SerializedProperty catalog = serialized.FindProperty("itemCatalog");
+            catalog.arraySize = items.Length;
+            for (int i = 0; i < items.Length; i++)
+                catalog.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         NetworkWeaponAuthority weaponSync = prefab.GetComponent<NetworkWeaponAuthority>();
         if (weaponSync != null)
         {
@@ -371,6 +384,7 @@ public static class CreateSurvivakStarterPlayer
         EditorUtility.SetDirty(prefab);
 
         // The scene preview player stays offline; only the prefab asset is spawned by Netcode.
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkPlayerPersistence>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkWeaponAuthority>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkBuildCommand>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkGameplayCommands>());
