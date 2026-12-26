@@ -116,11 +116,37 @@ func _create_ocean() -> void:
     mesh.size = Vector2(280, 280)
     water.mesh = mesh
     water.position.y = -1.7
-    var material := _material(Color(0.025, 0.19, 0.29))
-    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    material.albedo_color.a = 0.88
-    material.roughness = 0.22
-    water.material_override = material
+    var water_shader := Shader.new()
+    water_shader.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform vec4 deep_color : source_color = vec4(0.012, 0.105, 0.17, 0.94);
+uniform vec4 shallow_color : source_color = vec4(0.035, 0.29, 0.34, 0.88);
+varying vec3 world_position;
+void vertex() {
+    vec3 p = VERTEX;
+    float wave_a = sin((p.x + TIME * 1.15) * 0.105) * 0.10;
+    float wave_b = cos((p.z - TIME * 0.82) * 0.13) * 0.075;
+    float wave_c = sin((p.x + p.z + TIME * 0.55) * 0.19) * 0.035;
+    VERTEX.y += wave_a + wave_b + wave_c;
+    world_position = VERTEX;
+}
+void fragment() {
+    float bands = sin(world_position.x * 0.12 + world_position.z * 0.08 + TIME * 0.7) * 0.5 + 0.5;
+    float distance_tint = smoothstep(0.0, 100.0, length(world_position.xz));
+    vec3 water_color = mix(shallow_color.rgb, deep_color.rgb, distance_tint);
+    water_color += vec3(0.025, 0.045, 0.05) * bands * 0.22;
+    float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+    ALBEDO = water_color + fresnel * vec3(0.10, 0.16, 0.18);
+    ROUGHNESS = 0.20;
+    METALLIC = 0.05;
+    SPECULAR = 0.75;
+    ALPHA = mix(0.82, 0.96, fresnel);
+}
+"""
+    var water_material := ShaderMaterial.new()
+    water_material.shader = water_shader
+    water.material_override = water_material
     add_child(water)
 
 func _create_beach() -> void:
@@ -199,15 +225,15 @@ func _create_trees() -> void:
         var foliage_color := Color(0.09, _rng.randf_range(0.25, 0.37), 0.12)
         for tier in 3:
             var crown := MeshInstance3D.new()
-            var crown_mesh := CylinderMesh.new()
-            crown_mesh.top_radius = 0.0
-            crown_mesh.radial_segments = 9
-            crown_mesh.height = _rng.randf_range(2.0, 2.7)
-            crown_mesh.bottom_radius = _rng.randf_range(1.05, 1.55) * (1.0 - float(tier) * 0.13)
+            var crown_mesh := SphereMesh.new()
+            crown_mesh.radial_segments = 12
+            crown_mesh.rings = 7
+            crown_mesh.radius = _rng.randf_range(1.05, 1.48) * (1.0 - float(tier) * 0.12)
+            crown_mesh.height = crown_mesh.radius * _rng.randf_range(1.05, 1.42)
             crown.mesh = crown_mesh
-            crown.position = Vector3(x, ground_y + height * 0.62 + float(tier) * 0.72, z)
+            crown.position = Vector3(x + _rng.randf_range(-0.22, 0.22), ground_y + height * 0.62 + float(tier) * 0.68, z + _rng.randf_range(-0.22, 0.22))
             crown.rotation.y = _rng.randf_range(0.0, TAU)
-            crown.material_override = _material(foliage_color.lightened(float(tier) * 0.035))
+            crown.material_override = _material(foliage_color.lightened(float(tier) * 0.045))
             add_child(crown)
 
 
