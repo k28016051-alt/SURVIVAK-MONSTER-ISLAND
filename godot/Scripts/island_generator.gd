@@ -1,50 +1,92 @@
 extends Node3D
-## Лёгкий процедурный блок-аут острова: холмы, деревья, камни и вода.
+## Мобильный процедурный остров: холмы, берег, джунгли, скалы, пещерный вход и мелководный риф.
 @export var island_radius := 92.0
-@export var hill_count := 18
-@export var tree_count := 72
-@export var rock_count := 42
+@export var hill_count := 16
+@export var tree_count := 58
+@export var rock_count := 34
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
     _rng.seed = 734921
     _create_ocean()
+    _create_beach()
     _create_hills()
     _create_trees()
     _create_rocks()
+    _create_cave_entrance()
+    _create_underwater_reef()
 
 func _create_ocean() -> void:
     var water := MeshInstance3D.new()
     var mesh := PlaneMesh.new()
-    mesh.size = Vector2(260, 260)
+    mesh.size = Vector2(280, 280)
     water.mesh = mesh
     water.position.y = -1.7
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.035, 0.24, 0.34, 0.82)
+    var material := _material(Color(0.025, 0.19, 0.29))
     material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    material.roughness = 0.28
+    material.albedo_color.a = 0.88
+    material.roughness = 0.22
     water.material_override = material
     add_child(water)
+
+func _create_beach() -> void:
+    var beach := MeshInstance3D.new()
+    var ring := TorusMesh.new()
+    ring.inner_radius = 75.0
+    ring.outer_radius = 83.0
+    ring.rings = 8
+    ring.ring_segments = 48
+    beach.mesh = ring
+    beach.position.y = 0.025
+    beach.material_override = _material(Color(0.72, 0.61, 0.39))
+    add_child(beach)
+    # Несколько отдельных песчаных отмелей делают берег менее ровным.
+    for i in 7:
+        var patch := MeshInstance3D.new()
+        var patch_mesh := SphereMesh.new()
+        patch_mesh.radial_segments = 8
+        patch_mesh.rings = 4
+        patch.mesh = patch_mesh
+        var angle := TAU * float(i) / 7.0
+        patch.position = Vector3(cos(angle) * 78.0, 0.035, sin(angle) * 78.0)
+        patch.scale = Vector3(8.0, 0.025, 5.0)
+        patch.rotation.y = angle
+        patch.material_override = _material(Color(0.76, 0.67, 0.46))
+        add_child(patch)
 
 func _create_hills() -> void:
     for i in hill_count:
         var hill := MeshInstance3D.new()
         var mesh := SphereMesh.new()
-        var radius := _rng.randf_range(5.0, 15.0)
+        mesh.radial_segments = 10
+        mesh.rings = 6
+        var radius := _rng.randf_range(6.0, 13.0)
         mesh.radius = radius
-        mesh.height = radius * 1.5
+        mesh.height = radius * 1.65
         hill.mesh = mesh
         var angle := _rng.randf_range(0.0, TAU)
-        var distance := _rng.randf_range(8.0, island_radius * 0.72)
-        hill.position = Vector3(cos(angle) * distance, radius * 0.36 - 0.2, sin(angle) * distance)
-        hill.scale = Vector3(1.0, _rng.randf_range(0.45, 0.9), _rng.randf_range(0.8, 1.4))
-        hill.material_override = _material(Color(0.20, _rng.randf_range(0.30, 0.42), 0.17))
+        var distance := _rng.randf_range(12.0, island_radius * 0.66)
+        hill.position = Vector3(cos(angle) * distance, radius * 0.34 - 0.2, sin(angle) * distance)
+        hill.scale = Vector3(1.0, _rng.randf_range(0.55, 1.0), _rng.randf_range(0.8, 1.35))
+        hill.material_override = _material(Color(0.18, _rng.randf_range(0.29, 0.39), 0.15))
         add_child(hill)
+    # Выраженные дальние вершины на горизонте.
+    for i in 5:
+        var peak := MeshInstance3D.new()
+        var cone := ConeMesh.new()
+        cone.radial_segments = 7
+        cone.height = _rng.randf_range(19.0, 29.0)
+        cone.bottom_radius = _rng.randf_range(10.0, 15.0)
+        peak.mesh = cone
+        var angle := TAU * float(i) / 5.0
+        peak.position = Vector3(cos(angle) * 48.0, cone.height * 0.48 - 0.3, sin(angle) * 48.0)
+        peak.material_override = _material(Color(0.25, 0.31, 0.27))
+        add_child(peak)
 
 func _create_trees() -> void:
     for i in tree_count:
         var angle := _rng.randf_range(0.0, TAU)
-        var distance := sqrt(_rng.randf()) * island_radius * 0.83
+        var distance := sqrt(_rng.randf()) * island_radius * 0.72
         var x := cos(angle) * distance
         var z := sin(angle) * distance
         var height := _rng.randf_range(2.4, 3.8)
@@ -58,7 +100,7 @@ func _create_trees() -> void:
         trunk.position = Vector3(x, height * 0.5, z)
         trunk.material_override = _material(Color(0.25, 0.13, 0.07))
         add_child(trunk)
-        var foliage_color := Color(0.10, _rng.randf_range(0.27, 0.39), 0.13)
+        var foliage_color := Color(0.09, _rng.randf_range(0.25, 0.37), 0.12)
         for tier in 3:
             var crown := MeshInstance3D.new()
             var crown_mesh := ConeMesh.new()
@@ -74,6 +116,8 @@ func _create_rocks() -> void:
     for i in rock_count:
         var rock := MeshInstance3D.new()
         var mesh := SphereMesh.new()
+        mesh.radial_segments = 7
+        mesh.rings = 4
         mesh.radius = _rng.randf_range(0.45, 1.7)
         mesh.height = mesh.radius * 1.2
         rock.mesh = mesh
@@ -83,6 +127,63 @@ func _create_rocks() -> void:
         rock.scale = Vector3(_rng.randf_range(0.8, 1.5), 0.7, _rng.randf_range(0.8, 1.4))
         rock.material_override = _material(Color(0.30, 0.32, 0.31))
         add_child(rock)
+
+func _create_cave_entrance() -> void:
+    var cave := Node3D.new()
+    cave.name = "RockCaveEntrance"
+    cave.position = Vector3(-34.0, 0.0, 27.0)
+    add_child(cave)
+    for side in [-1.0, 1.0]:
+        var pillar := MeshInstance3D.new()
+        var mesh := CylinderMesh.new()
+        mesh.top_radius = 2.0
+        mesh.bottom_radius = 3.0
+        mesh.height = 6.0
+        mesh.radial_segments = 7
+        pillar.mesh = mesh
+        pillar.position = Vector3(side * 4.2, 2.5, 0)
+        pillar.material_override = _material(Color(0.25, 0.27, 0.25))
+        cave.add_child(pillar)
+    var lintel := MeshInstance3D.new()
+    var lintel_mesh := BoxMesh.new()
+    lintel_mesh.size = Vector3(10.0, 2.2, 3.0)
+    lintel.mesh = lintel_mesh
+    lintel.position = Vector3(0, 5.2, 0)
+    lintel.material_override = _material(Color(0.22, 0.24, 0.23))
+    cave.add_child(lintel)
+    var darkness := MeshInstance3D.new()
+    var opening := BoxMesh.new()
+    opening.size = Vector3(5.0, 4.5, 0.2)
+    darkness.mesh = opening
+    darkness.position = Vector3(0, 2.0, -0.15)
+    var dark_material := _material(Color(0.025, 0.035, 0.035))
+    darkness.material_override = dark_material
+    cave.add_child(darkness)
+
+func _create_underwater_reef() -> void:
+    for i in 12:
+        var angle := TAU * float(i) / 12.0
+        var distance := _rng.randf_range(87.0, 105.0)
+        var reef := MeshInstance3D.new()
+        var mesh := SphereMesh.new()
+        mesh.radial_segments = 7
+        mesh.rings = 4
+        mesh.radius = _rng.randf_range(1.2, 2.8)
+        mesh.height = mesh.radius * 1.4
+        reef.mesh = mesh
+        reef.position = Vector3(cos(angle) * distance, -3.1, sin(angle) * distance)
+        reef.scale = Vector3(1.3, 0.8, 1.0)
+        reef.material_override = _material(Color(0.12, 0.34, 0.32))
+        add_child(reef)
+        var coral := MeshInstance3D.new()
+        var coral_mesh := ConeMesh.new()
+        coral_mesh.radial_segments = 5
+        coral_mesh.height = 1.8
+        coral_mesh.bottom_radius = 0.65
+        coral.mesh = coral_mesh
+        coral.position = reef.position + Vector3(0, 1.0, 0)
+        coral.material_override = _material(Color(0.68, 0.32, 0.22))
+        add_child(coral)
 
 func _material(color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
