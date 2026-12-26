@@ -8,6 +8,8 @@ public class PlayerSaveSystem : MonoBehaviour
     [SerializeField] private bool saveOnPause = true;
     [SerializeField] private Health health;
     [SerializeField] private bool savePosition = true;
+    [SerializeField, Min(5f)] private float saveInterval = 30f;
+    [SerializeField] private bool saveOnFocusLoss = true;
 
     private const string InventoryKey = "SURVIVAK_PLAYER_INVENTORY_V1";
     private const string HungerKey = "SURVIVAK_HUNGER_V1";
@@ -22,7 +24,19 @@ public class PlayerSaveSystem : MonoBehaviour
         if (health == null) health = GetComponent<Health>();
     }
 
+    private float saveTimer;
+
     private void Start() { Load(); }
+
+    private void Update()
+    {
+        saveTimer += Time.unscaledDeltaTime;
+        if (saveTimer >= Mathf.Max(5f, saveInterval))
+        {
+            saveTimer = 0f;
+            Save();
+        }
+    }
 
     public void Save()
     {
@@ -105,6 +119,11 @@ public class PlayerSaveSystem : MonoBehaviour
     private void OnApplicationPause(bool paused)
     {
         if (saveOnPause && paused) Save();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus && saveOnFocusLoss) Save();
     }
 
     private void OnApplicationQuit() { Save(); }
