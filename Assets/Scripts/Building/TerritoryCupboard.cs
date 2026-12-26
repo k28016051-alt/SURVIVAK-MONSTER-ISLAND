@@ -26,6 +26,8 @@ public class TerritoryCupboard : MonoBehaviour
 
     private float upkeepTimer;
     private bool upkeepActive = true;
+    private long lastClockUtcTicks;
+    private const int MaxOfflineUpkeepCycles = 168;
 
     public string OwnerId => ownerId;
     public float ProtectionRadius => protectionRadius;
@@ -117,10 +119,35 @@ public class TerritoryCupboard : MonoBehaviour
 
     private void Update()
     {
-        upkeepTimer += Time.deltaTime;
-        if (upkeepTimer < upkeepIntervalSeconds) return;
-        upkeepTimer = 0f;
+        AdvanceUpkeepClock();
+    }
 
+    private void AdvanceUpkeepClock()
+    {
+        long now = DateTime.UtcNow.Ticks;
+        if (lastClockUtcTicks <= 0)
+        {
+            lastClockUtcTicks = now;
+            return;
+        }
+
+        double elapsed = (now - lastClockUtcTicks) / (double)TimeSpan.TicksPerSecond;
+        lastClockUtcTicks = now;
+        if (elapsed <= 0d) return;
+
+        // Ограничиваем офлайн-догонку семью игровыми сутками за один запуск.
+        upkeepTimer += (float)Math.Min(elapsed, 7d * 24d * 60d * 60d);
+        int processed = 0;
+        while (upkeepTimer >= Mathf.Max(60f, upkeepIntervalSeconds) && processed < MaxOfflineUpkeepCycles)
+        {
+            upkeepTimer -= Mathf.Max(60f, upkeepIntervalSeconds);
+            ProcessUpkeepCycle();
+            processed++;
+        }
+    }
+
+    private void ProcessUpkeepCycle()
+    {
         bool paid = storedWood >= woodPerCycle && storedStone >= stonePerCycle && storedMetal >= metalPerCycle;
         if (paid)
         {
@@ -159,6 +186,7 @@ public class TerritoryCupboard : MonoBehaviour
         public int storedMetal;
         public float upkeepTimer;
         public bool upkeepActive;
+        public long lastClockUtcTicks;
     }
 
     public string SaveToJson()
@@ -172,7 +200,8 @@ public class TerritoryCupboard : MonoBehaviour
             storedStone = storedStone,
             storedMetal = storedMetal,
             upkeepTimer = upkeepTimer,
-            upkeepActive = upkeepActive
+            upkeepActive = upkeepActive,
+            lastClockUtcTicks = lastClockUtcTicks > 0 ? lastClockUtcTicks : DateTime.UtcNow.Ticks
         });
     }
 
@@ -191,6 +220,7 @@ public class TerritoryCupboard : MonoBehaviour
             storedMetal = Mathf.Max(0, data.storedMetal);
             upkeepTimer = Mathf.Max(0f, data.upkeepTimer);
             upkeepActive = data.upkeepActive;
+            lastClockUtcTicks = data.lastClockUtcTicks > 0 ? data.lastClockUtcTicks : DateTime.UtcNow.Ticks;
         }
         catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки шкафа территории: " + e.Message); }
     }
