@@ -45,3 +45,9 @@ func apply_damage(amount: float) -> void:
 func _refresh() -> void:
     if is_instance_valid(_label):
         _label.text = "Здоровье: %d   Еда: %d   Вода: %d" % [roundi(health), roundi(hunger), roundi(thirst)]
+
+func set_stats(next_health: float, next_hunger: float, next_thirst: float) -> void:
+    health = clampf(next_health, 0.0, 100.0)
+    hunger = clampf(next_hunger, 0.0, 100.0)
+    thirst = clampf(next_thirst, 0.0, 100.0)
+    _refresh()
