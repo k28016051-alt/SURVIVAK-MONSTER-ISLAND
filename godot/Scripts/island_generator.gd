@@ -73,6 +73,9 @@ func _create_terrain() -> void:
             surface.add_vertex(d)
             surface.set_uv(Vector2(float(x_index) / cells, float(z_index + 1) / cells))
             surface.add_vertex(b)
+    # Объединяем совпадающие вершины перед расчётом нормалей: рельеф становится гладким,
+    # а индексированная сетка занимает меньше памяти на мобильных устройствах.
+    surface.index()
     surface.generate_normals()
     var terrain_mesh := surface.commit()
     var terrain_shader := Shader.new()
