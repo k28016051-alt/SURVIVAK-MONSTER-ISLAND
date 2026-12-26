@@ -17,6 +17,7 @@ public class NetworkItemInventorySync : NetworkBehaviour
     }
 
     [SerializeField] private InventoryItemData[] itemCatalog;
+    [SerializeField] private GameObject droppedItemPrefab;
     private NetworkList<SlotData> replicatedSlots;
     private ItemInventory localInventory;
     private bool applying;
@@ -67,6 +68,11 @@ public class NetworkItemInventorySync : NetworkBehaviour
         if (IsOwner && IsSpawned) UnequipScubaServerRpc();
     }
 
+    public void RequestDrop(int slot)
+    {
+        if (IsOwner && IsSpawned) DropSlotServerRpc(slot);
+    }
+
     [ServerRpc]
     private void MoveSlotServerRpc(int from, int to)
     {
@@ -88,6 +94,28 @@ public class NetworkItemInventorySync : NetworkBehaviour
         if (localInventory == null || slot < 0 || slot >= localInventory.SlotCount) return;
         SurvivalNeeds needs = GetComponent<SurvivalNeeds>();
         if (needs != null && localInventory.UseItem(slot, needs)) PublishInventory();
+    }
+
+    [ServerRpc]
+    private void DropSlotServerRpc(int slot)
+    {
+        if (localInventory == null || droppedItemPrefab == null ||
+            slot < 0 || slot >= localInventory.SlotCount) return;
+        ItemInventory.Slot entry = localInventory.GetSlot(slot);
+        if (entry == null || entry.item == null || entry.amount < 1) return;
+        NetworkObject prefabNetworkObject = droppedItemPrefab.GetComponent<NetworkObject>();
+        if (prefabNetworkObject == null) return;
+
+        InventoryItemData droppedItem = entry.item;
+        Vector3 position = transform.position + transform.forward * 1.2f + Vector3.up * 0.3f;
+        GameObject dropped = Instantiate(droppedItemPrefab, position, Quaternion.identity);
+        DroppedItemPickup pickup = dropped.GetComponent<DroppedItemPickup>();
+        NetworkObject droppedNetworkObject = dropped.GetComponent<NetworkObject>();
+        if (pickup == null || droppedNetworkObject == null) { Destroy(dropped); return; }
+        pickup.SetItem(droppedItem, 1);
+        if (!localInventory.RemoveFromSlot(slot, 1)) { Destroy(dropped); return; }
+        droppedNetworkObject.Spawn(true);
+        PublishInventory();
     }
 
     [ServerRpc]
