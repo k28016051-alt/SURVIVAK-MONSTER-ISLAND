@@ -159,6 +159,21 @@ public class ClanSystem : MonoBehaviour
         return true;
     }
 
+
+    public bool Promote(string actorPlayerId, string targetPlayerId, out string error)
+    {
+        error = string.Empty;
+        Clan clan = FindClanForPlayer(Clean(actorPlayerId));
+        if (clan == null || clan.leaderPlayerId != actorPlayerId)
+        { error = "Повышать до офицера может только глава клана."; return false; }
+        Member target = FindMember(clan, targetPlayerId);
+        if (target == null || target.role != MemberRole.Member)
+        { error = "Игрок не найден или уже имеет роль офицера."; return false; }
+        target.role = MemberRole.Officer;
+        Save();
+        return true;
+    }
+
     public bool Kick(string actorPlayerId, string targetPlayerId, out string error)
     {
         error = string.Empty;
