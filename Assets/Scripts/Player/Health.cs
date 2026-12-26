@@ -115,6 +115,12 @@ public class Health : MonoBehaviour
         if (point != null) respawnPoint = point;
     }
 
+    public void SetHealthForLoad(float value)
+    {
+        if (IsDead) return;
+        CurrentHealth = Mathf.Clamp(value, 1f, maxHealth);
+    }
+
     public void RestoreHealth(float amount)
     {
         if (amount <= 0f || IsDead) return;
