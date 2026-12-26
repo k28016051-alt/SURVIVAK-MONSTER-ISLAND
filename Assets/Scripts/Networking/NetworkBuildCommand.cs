@@ -61,6 +61,8 @@ public class NetworkBuildCommand : NetworkBehaviour
         BuildingSaveIdentity identity = placed.GetComponent<BuildingSaveIdentity>();
         if (identity == null) identity = placed.AddComponent<BuildingSaveIdentity>();
         identity.Configure(prefab.name, System.Guid.NewGuid().ToString("N"));
+        TerritoryCupboard placedCupboard = placed.GetComponentInChildren<TerritoryCupboard>(true);
+        if (placedCupboard != null) placedCupboard.ConfigureOwner(builderId);
         placed.GetComponent<NetworkObject>().Spawn(true);
     }
 
