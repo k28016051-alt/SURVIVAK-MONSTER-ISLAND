@@ -345,7 +345,7 @@ func request_dinosaur_feed(structure_id: String) -> void:
     if account_id.is_empty() or not player_positions.has(account_id):
         return
     var entry: Dictionary = structures[structure_id]
-    if not ["dinosaur", "bear", "lion"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
+    if not ["dinosaur", "bear", "lion", "leviathan"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
         return
     if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > INTERACTION_RANGE:
         return
@@ -687,7 +687,7 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
     if not weapon_data.has(weapon_id):
         return
     var entry: Dictionary = structures[target_id]
-    if not ["dinosaur", "bear", "leviathan", "godzilla", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
+    if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
         return
     var spec: Dictionary = weapon_data[weapon_id]
     var distance := _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", [])))
@@ -732,7 +732,7 @@ func request_melee_attack(target_id: String) -> void:
     if account_id.is_empty() or not structures.has(target_id) or not player_positions.has(account_id):
         return
     var entry: Dictionary = structures[target_id]
-    if not ["dinosaur", "bear", "leviathan", "godzilla", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
+    if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
         return
     if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > 3.2:
         return
