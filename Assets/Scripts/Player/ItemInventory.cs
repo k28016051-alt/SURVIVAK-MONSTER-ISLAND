@@ -65,7 +65,7 @@ public class ItemInventory : MonoBehaviour
         InventoryItemData tank = slot.item;
         slot.amount--;
         if (slot.amount <= 0) { slot.amount = 0; slot.item = null; }
-        equipment.EquipTank();
+        equipment.EquipTank(200f, tank);
         OnInventoryChanged?.Invoke();
         Debug.Log("SURVIVAK: акваланг экипирован. Запас кислорода увеличен.");
         return true;
