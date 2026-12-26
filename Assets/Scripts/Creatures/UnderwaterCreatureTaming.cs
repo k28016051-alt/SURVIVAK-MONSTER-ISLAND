@@ -14,6 +14,7 @@ public class UnderwaterCreatureTaming : MonoBehaviour
     private Transform owner;
 
     public bool IsTamed => isTamed;
+    public bool IsOwnedBy(Transform player) => isTamed && owner != null && owner == player;
     public int FoodGiven => foodGiven;
     public int FoodRequired => foodRequired;
     public float TameProgress => foodRequired <= 0 ? 1f : Mathf.Clamp01((float)foodGiven / foodRequired);
