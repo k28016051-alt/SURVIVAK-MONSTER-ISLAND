@@ -383,6 +383,11 @@ public static class CreateSurvivakStarterPlayer
             for (int piece = 0; piece < 6; piece++)
                 for (int tier = 0; tier < 4; tier++)
                     registeredPrefabs[prefabIndex++] = buildPrefabs[piece, tier];
+            GameObject[] additionalNetworkPrefabs = AssetDatabase.FindAssets("t:Prefab")
+                .Select(guid => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid)))
+                .Where(asset => asset != null && asset != prefab && asset.GetComponent<NetworkObject>() != null)
+                .ToArray();
+            registeredPrefabs = registeredPrefabs.Concat(additionalNetworkPrefabs).Where(asset => asset != null).Distinct().ToArray();
             SerializedObject registryData = new SerializedObject(registry);
             SerializedProperty prefabArray = registryData.FindProperty("prefabs");
             prefabArray.arraySize = registeredPrefabs.Length;
