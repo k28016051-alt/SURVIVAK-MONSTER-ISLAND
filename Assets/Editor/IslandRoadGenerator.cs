@@ -321,6 +321,7 @@ public static class IslandRoadGenerator
             rock.transform.rotation = Random.rotation;
             rock.transform.localScale = new Vector3(Random.Range(1.1f, 2f), Random.Range(0.8f, 1.4f), Random.Range(1f, 1.8f));
             ResourceNode node = rock.AddComponent<ResourceNode>();
+            EnsureNetworkResourceObject(rock);
             SerializedObject serialized = new SerializedObject(node);
             serialized.FindProperty("resourceType").enumValueIndex = (int)ResourceNode.ResourceType.Stone;
             serialized.FindProperty("amountRemaining").intValue = Random.Range(18, 36);
@@ -345,6 +346,7 @@ public static class IslandRoadGenerator
             barrel.transform.position = position + Vector3.up * 0.8f;
             barrel.transform.localScale = new Vector3(0.75f, 0.8f, 0.75f);
             barrel.AddComponent<ScrapBarrel>();
+            barrel.AddComponent<NetworkObject>();
         }
     }
 
