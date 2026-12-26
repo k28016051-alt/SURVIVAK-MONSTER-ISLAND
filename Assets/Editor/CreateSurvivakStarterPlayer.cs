@@ -46,6 +46,8 @@ public static class CreateSurvivakStarterPlayer
         if (visualCollider != null) Object.DestroyImmediate(visualCollider);
 
         player.AddComponent<PvPPlayerIdentity>();
+        player.AddComponent<AntiCheatMonitor>();
+        player.AddComponent<ClanSystem>();
         player.AddComponent<PvPPlayerStats>();
         player.AddComponent<PvPKillFeed>();
         player.AddComponent<ThirdPersonPlayer>();
