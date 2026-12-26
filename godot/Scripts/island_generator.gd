@@ -249,7 +249,7 @@ func _create_trees() -> void:
         trunk_mesh.top_radius = 0.13
         trunk_mesh.bottom_radius = 0.28
         trunk_mesh.height = height
-        trunk_mesh.radial_segments = 7
+        trunk_mesh.radial_segments = 10
         trunk.mesh = trunk_mesh
         var ground_y := _terrain_height(x, z)
         trunk.position = Vector3(x, ground_y + height * 0.5, z)
@@ -259,8 +259,8 @@ func _create_trees() -> void:
         for tier in 3:
             var crown := MeshInstance3D.new()
             var crown_mesh := SphereMesh.new()
-            crown_mesh.radial_segments = 12
-            crown_mesh.rings = 7
+            crown_mesh.radial_segments = 16
+            crown_mesh.rings = 10
             crown_mesh.radius = _rng.randf_range(1.05, 1.48) * (1.0 - float(tier) * 0.12)
             crown_mesh.height = crown_mesh.radius * _rng.randf_range(1.05, 1.42)
             crown.mesh = crown_mesh
@@ -306,7 +306,7 @@ func _create_grass() -> void:
     grass.multimesh = MultiMesh.new()
     grass.multimesh.transform_format = MultiMesh.TRANSFORM_3D
     grass.multimesh.mesh = blade
-    grass.multimesh.instance_count = 180
+    grass.multimesh.instance_count = 260
     grass.material_override = _foliage_material(Color(0.18, 0.34, 0.10))
     for i in grass.multimesh.instance_count:
         var angle := _rng.randf_range(0.0, TAU)
@@ -322,7 +322,7 @@ func _create_grass() -> void:
 
 func _create_understory() -> void:
     # Небольшие кусты разбивают пустые участки между деревьями.
-    for i in 16:
+    for i in 20:
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(8.0, island_radius * 0.68)
         var bush_x := cos(angle) * distance
