@@ -180,8 +180,7 @@ public class CreatureAI : MonoBehaviour
     public void TakeDamage(float amount)
     {
         if(dead || amount<=0)return;
-        float reduction=equipment!=null?equipment.ArmorDamageReduction:0f;
-        float finalDamage=amount*(1f-Mathf.Clamp(reduction,0f,.8f));
+        float finalDamage=equipment!=null?equipment.AbsorbDamage(amount):amount;
         health=Mathf.Max(0,health-finalDamage);
         if(health<=0){dead=true;gameObject.SetActive(false);}
     }
