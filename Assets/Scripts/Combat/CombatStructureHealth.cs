@@ -41,6 +41,14 @@ public class CombatStructureHealth : MonoBehaviour
             Destroy(gameObject);
     }
 
+    /// <summary>Урон от отсутствия содержания базы.</summary>
+    public void ApplyUpkeepDecay(float amount)
+    {
+        if (IsDestroyed || amount <= 0f) return;
+        currentHealth = Mathf.Max(0f, currentHealth - amount);
+        if (currentHealth <= 0f) Destroy(gameObject);
+    }
+
     public void Repair(float amount)
     {
         if (amount > 0f && !IsDestroyed)
