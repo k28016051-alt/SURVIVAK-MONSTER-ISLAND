@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class WorkbenchResearch : MonoBehaviour
 {
-    public enum ResearchBranch { Weapons, Tools }
+    public enum ResearchBranch { Weapons, Tools, DinosaurGear }
 
     [Serializable]
     public class ResearchRecipe
@@ -51,6 +51,10 @@ public class WorkbenchResearch : MonoBehaviour
         Add("tool_quality_axe", "Топор высокого качества", ResearchBranch.Tools, 110, 60, "tool_metal_pickaxe");
         Add("tool_quality_pickaxe", "Кирка высокого качества", ResearchBranch.Tools, 180, 80, "tool_quality_axe");
         Add("tool_jackhammer", "Отбойный молоток", ResearchBranch.Tools, 300, 120, "tool_quality_pickaxe");
+        Add("dino_saddle", "Седло динозавра", ResearchBranch.DinosaurGear, 25, 30, "");
+        Add("dino_light_armor", "Лёгкая броня динозавра", ResearchBranch.DinosaurGear, 45, 20, "dino_saddle");
+        Add("dino_reinforced_armor", "Усиленная броня динозавра", ResearchBranch.DinosaurGear, 100, 40, "dino_light_armor");
+        Add("dino_legendary_armor", "Легендарная броня динозавра", ResearchBranch.DinosaurGear, 250, 80, "dino_reinforced_armor");
     }
 
     private void Add(string id, string title, ResearchBranch branch, int scrap, int wood, string prerequisite)
