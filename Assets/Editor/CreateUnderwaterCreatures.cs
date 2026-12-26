@@ -42,6 +42,7 @@ public static class CreateUnderwaterCreatures
             new Color(0.24f, 0.32f, 0.42f), bait, 8, 2, 3.8f);
 
         CreateOrUpdateSpawnZone(fish, eel, shark);
+        CreateBaitGathering(bait);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log("SURVIVAK: созданы тестовые подводные существа, приманка и зона спавна. Сохрани сцену (Ctrl+S).");
@@ -109,6 +110,45 @@ public static class CreateUnderwaterCreatures
         AddEntry(entries, shark, 1f);
         zoneData.ApplyModifiedPropertiesWithoutUndo();
         EditorSceneManager.MarkSceneDirty(zone.gameObject.scene);
+    }
+
+    private static void CreateBaitGathering(InventoryItemData bait)
+    {
+        GameObject root = GameObject.Find("Underwater_Bait_Gathering");
+        if (root == null) root = new GameObject("Underwater_Bait_Gathering");
+        for (int i = root.transform.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
+
+        string materialPath = Root + "/SeaweedBait_Material.mat";
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if (material == null)
+        {
+            material = new Material(shader);
+            material.name = "SeaweedBait_Material";
+            AssetDatabase.CreateAsset(material, materialPath);
+        }
+        material.color = new Color(0.12f, 0.48f, 0.2f);
+        EditorUtility.SetDirty(material);
+
+        for (int i = 0; i < 12; i++)
+        {
+            float angle = i * Mathf.PI * 2f / 12f;
+            float radius = 22f + (i % 3) * 5f;
+            Vector3 position = new Vector3(Mathf.Cos(angle) * radius,
+                SeaLevel - 3.5f - (i % 2) * 0.7f, Mathf.Sin(angle) * radius);
+
+            GameObject plant = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            plant.name = "Seaweed_Bait_Pickup";
+            plant.transform.SetParent(root.transform);
+            plant.transform.position = position;
+            plant.transform.localScale = new Vector3(0.45f, 0.9f, 0.45f);
+            plant.GetComponent<Renderer>().sharedMaterial = material;
+            UnderwaterBaitPickup pickup = plant.AddComponent<UnderwaterBaitPickup>();
+            pickup.Configure(bait, 1 + (i % 2));
+        }
+        EditorSceneManager.MarkSceneDirty(root.scene);
     }
 
     private static void AddEntry(SerializedProperty entries, GameObject prefab, float weight)
