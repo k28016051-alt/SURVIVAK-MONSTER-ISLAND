@@ -71,6 +71,11 @@ static func _build_bear(root: Node3D) -> void:
         _sphere(root, Vector3(side * 0.48, 0.20, 0.50), Vector3(0.28, 0.16, 0.34), dark)
         for claw in 3:
             _cone(root, Vector3(side * 0.48 + (float(claw) - 1.0) * 0.13, 0.12, -0.82), Vector3(0.07, 0.20, 0.07), Color(0.12, 0.10, 0.08), Vector3(PI, 0, 0))
+    # Дополнительный объём шерсти на плечах и свет в глазах.
+    for side in [-1.0, 1.0]:
+        for i in 4:
+            _sphere(root, Vector3(side * (0.48 + float(i) * 0.035), 1.35 + float(i) * 0.16, -0.22 + float(i) * 0.12), Vector3(0.13, 0.16, 0.13), fur.lightened(float(i) * 0.025))
+        _sphere(root, Vector3(side * 0.29, 1.72, -1.17), Vector3(0.025, 0.025, 0.018), Color(1.0, 0.88, 0.62))
     _sphere(root, Vector3(0, 0.93, 0.95), Vector3(0.20, 0.20, 0.22), fur)
 
 static func _build_dinosaur(root: Node3D, small: bool) -> void:
@@ -166,6 +171,13 @@ static func _build_lion(root: Node3D) -> void:
         _sphere(root, Vector3(side * 0.29, 1.57, -1.36), Vector3(0.03, 0.05, 0.025), Color(0.05, 0.035, 0.02))
         _capsule(root, Vector3(side * 0.45, 0.48, -0.48), Vector3(0.28, 0.58, 0.3), fur)
         _capsule(root, Vector3(side * 0.45, 0.48, 0.52), Vector3(0.28, 0.58, 0.3), fur)
+    # Объёмные пряди гривы и детали морды.
+    for i in 12:
+        var a := TAU * float(i) / 12.0
+        _sphere(root, Vector3(cos(a) * 0.58, 1.48 + sin(a) * 0.56, -0.72), Vector3(0.16, 0.22, 0.16), mane.lightened(float(i % 3) * 0.06))
+    for side in [-1.0, 1.0]:
+        _sphere(root, Vector3(side * 0.12, 1.43, -1.37), Vector3(0.035, 0.035, 0.025), Color(0.04, 0.025, 0.015))
+        _cone(root, Vector3(side * 0.23, 1.32, -1.27), Vector3(0.045, 0.12, 0.045), Color(0.92, 0.86, 0.72), Vector3(PI, 0, 0))
     _capsule(root, Vector3(0, 0.95, 1.15), Vector3(0.16, 1.0, 0.16), fur, Vector3(PI * 0.5, 0, 0))
 
 static func _build_leviathan(root: Node3D) -> void:
@@ -180,4 +192,12 @@ static func _build_leviathan(root: Node3D) -> void:
         _sphere(root, Vector3(side * 0.22, 1.42, -1.9), Vector3(0.12, 0.12, 0.12), Color(0.95, 0.72, 0.12))
         _sphere(root, Vector3(side * 0.22, 1.42, -1.98), Vector3(0.045, 0.06, 0.04), Color(0.02, 0.03, 0.04))
         _cone(root, Vector3(side * 0.35, 0.98, -2.32), Vector3(0.12, 0.28, 0.12), Color(0.75, 0.83, 0.78))
+    # Рёбра жабр, спинные плавники и хвостовой плавник.
+    for side in [-1.0, 1.0]:
+        for gill in 4:
+            _capsule(root, Vector3(side * 0.72, 1.0, -1.20 + float(gill) * 0.18), Vector3(0.035, 0.30, 0.045), belly, Vector3(0, 0, side * 0.25))
+    for fin in 5:
+        var z := -0.65 + float(fin) * 0.48
+        _cone(root, Vector3(0, 1.78, z), Vector3(0.18, 0.42, 0.20), belly)
+    _sphere(root, Vector3(0, 1.35, 2.75), Vector3(0.18, 0.48, 0.62), belly)
     _capsule(root, Vector3(0, 1.35, 2.0), Vector3(0.42, 1.7, 0.42), deep, Vector3(PI * 0.5, 0, 0))
