@@ -8,6 +8,7 @@ public class DinosaurTaming : MonoBehaviour
     [SerializeField] private FlyingDragonMount mountController;
     [SerializeField] private bool tamed;
     [SerializeField] private CreatureProfile profile;
+    [SerializeField] private DinosaurBreeding breeding;
     private int foodGiven;
 
     public bool IsTamed=>tamed;
@@ -16,6 +17,8 @@ public class DinosaurTaming : MonoBehaviour
     {
         if(creatureAI==null)creatureAI=GetComponent<CreatureAI>();
         if(mountController==null)mountController=GetComponent<FlyingDragonMount>();
+        if(breeding==null)breeding=GetComponent<DinosaurBreeding>();
+        if(breeding!=null)breeding.SetTamed(tamed);
         if(profile!=null){preferredFood=profile.preferredFood;foodRequired=profile.foodRequired;}
     }
 
@@ -26,6 +29,7 @@ public class DinosaurTaming : MonoBehaviour
         if(foodGiven>=foodRequired)
         {
             tamed=true;
+            if(breeding!=null)breeding.SetTamed(true);
             if(creatureAI!=null)creatureAI.enabled=false;
             Debug.Log("SURVIVAK: существо приручено — "+name);
         }
