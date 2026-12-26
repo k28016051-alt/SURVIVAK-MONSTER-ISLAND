@@ -57,6 +57,8 @@ public class CreatureSpawnZone : MonoBehaviour
 
     private IEnumerator SpawnLoop()
     {
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (manager != null && manager.IsListening && !manager.IsServer) yield break;
         yield return new WaitForSeconds(2f);
         while (true)
         {
@@ -86,6 +88,18 @@ public class CreatureSpawnZone : MonoBehaviour
 
             GameObject creature = Instantiate(prefab, hit.point, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             creature.name = prefab.name + "_" + biome + "_Wild";
+            Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+            if (manager != null && manager.IsListening)
+            {
+                Unity.Netcode.NetworkObject networkObject = creature.GetComponent<Unity.Netcode.NetworkObject>();
+                if (!manager.IsServer || networkObject == null)
+                {
+                    Debug.LogError("SURVIVAK: сетевая зона существ требует зарегистрированный prefab с NetworkObject: " + prefab.name);
+                    Destroy(creature);
+                    return false;
+                }
+                networkObject.Spawn(true);
+            }
             alive.Add(creature);
             return true;
         }
