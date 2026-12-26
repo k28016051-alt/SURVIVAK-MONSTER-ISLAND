@@ -15,7 +15,7 @@ public class TimedCombatExplosive : MonoBehaviour
     public void Initialize(CombatItemData item, float fuse, GameObject source)
     {
         NetworkObject networkObject = GetComponent<NetworkObject>();
-        if (networkObject != null && networkObject.IsSpawned && !networkObject.IsServer) return;
+        if (networkObject != null && networkObject.IsSpawned && !networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) return;
         data = item;
         owner = source;
         StartCoroutine(Detonate(Mathf.Max(0.1f, fuse)));
@@ -25,7 +25,7 @@ public class TimedCombatExplosive : MonoBehaviour
     {
         yield return new WaitForSeconds(fuse);
         NetworkObject networkObject = GetComponent<NetworkObject>();
-        if (networkObject != null && networkObject.IsSpawned && !networkObject.IsServer) yield break;
+        if (networkObject != null && networkObject.IsSpawned && !networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) yield break;
         if(data!=null)
         {
             Collider[] hits=Physics.OverlapSphere(transform.position,Mathf.Max(1f,data.ExplosionRadius));
@@ -51,7 +51,7 @@ public class TimedCombatExplosive : MonoBehaviour
         }
         if (networkObject != null && networkObject.IsSpawned)
         {
-            if (networkObject.IsServer) networkObject.Despawn(true);
+            if (networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) networkObject.Despawn(true);
         }
         else Destroy(gameObject);
     }
