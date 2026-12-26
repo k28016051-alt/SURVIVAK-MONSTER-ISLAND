@@ -5,6 +5,7 @@ extends Node
 @export var mobile_tree_count := 38
 @export var mobile_rock_count := 24
 @export var mobile_rock_scatter_count := 84
+@export var mobile_coastal_boulder_count := 22
 @export var mobile_grass_instance_count := 320
 @export var mobile_hill_count := 12
 
@@ -22,6 +23,8 @@ func _ready() -> void:
             world.set("rock_count", mobile_rock_count)
         if world.get("rock_scatter_count") != null:
             world.set("rock_scatter_count", mobile_rock_scatter_count)
+        if world.get("coastal_boulder_count") != null:
+            world.set("coastal_boulder_count", mobile_coastal_boulder_count)
         if world.get("grass_instance_count") != null:
             world.set("grass_instance_count", mobile_grass_instance_count)
         if world.get("hill_count") != null:
