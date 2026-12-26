@@ -209,6 +209,16 @@ public class WeaponCombatController : MonoBehaviour
         CreatureAI creature = hit.GetComponentInParent<CreatureAI>();
         if (creature != null) { creature.TakeDamage(damage); return; }
 
+        PvPPlayerIdentity targetPlayer = hit.GetComponentInParent<PvPPlayerIdentity>();
+        if (targetPlayer != null)
+        {
+            PvPPlayerIdentity attacker = GetComponent<PvPPlayerIdentity>();
+            if (attacker == null || !attacker.CanDamage(targetPlayer)) return;
+            Health playerHealth = targetPlayer.GetComponent<Health>();
+            if (playerHealth != null) playerHealth.TakeDamage(damage);
+            return;
+        }
+
         Health health = hit.GetComponentInParent<Health>();
         if (health != null) { health.TakeDamage(damage); return; }
 
