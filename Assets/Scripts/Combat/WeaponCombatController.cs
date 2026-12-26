@@ -16,6 +16,31 @@ public class WeaponCombatController : MonoBehaviour
     private void Awake(){if(aimCamera==null)aimCamera=Camera.main;}
     public bool Equip(CombatItemData item){if(item==null || item.IsArmor)return false;equippedItem=item;return true;}
 
+    // Экипирует оружие/инструмент из выбранного слота и тратит одну единицу.
+    public bool EquipFromInventory(int slotIndex)
+    {
+        ItemInventory inventory=GetComponent<ItemInventory>();
+        if(inventory==null)return false;
+        ItemInventory.Slot slot=inventory.GetSlot(slotIndex);
+        if(slot==null || slot.item==null || slot.item.CombatItem==null)return false;
+        CombatItemData item=slot.item.CombatItem;
+        if(item.IsArmor)
+        {
+            CombatArmor armor=GetComponent<CombatArmor>();
+            if(armor==null || !armor.Equip(item))return false;
+        }
+        else
+        {
+            if(!Equip(item))return false;
+        }
+        return inventory.RemoveFromSlot(slotIndex,1);
+    }
+
+    public void EquipFromInventorySlot0(){EquipFromInventory(0);}
+    public void EquipFromInventorySlot1(){EquipFromInventory(1);}
+    public void EquipFromInventorySlot2(){EquipFromInventory(2);}
+    public void EquipFromInventorySlot3(){EquipFromInventory(3);}
+
     // Подключить к мобильной кнопке «Использовать».
     public void UseEquipped()
     {
