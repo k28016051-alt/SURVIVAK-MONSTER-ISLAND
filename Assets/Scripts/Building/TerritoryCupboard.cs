@@ -212,6 +212,7 @@ public class TerritoryCupboard : MonoBehaviour
         public float upkeepTimer;
         public bool upkeepActive;
         public long lastClockUtcTicks;
+        public int dataVersion;
         public bool raidProtectionEnabled;
         public int raidStartUtcHour;
         public int raidDurationHours;
@@ -230,6 +231,7 @@ public class TerritoryCupboard : MonoBehaviour
             upkeepTimer = upkeepTimer,
             upkeepActive = upkeepActive,
             lastClockUtcTicks = lastClockUtcTicks > 0 ? lastClockUtcTicks : DateTime.UtcNow.Ticks,
+            dataVersion = 1,
             raidProtectionEnabled = raidProtectionEnabled,
             raidStartUtcHour = raidStartUtcHour,
             raidDurationHours = raidDurationHours
@@ -252,9 +254,18 @@ public class TerritoryCupboard : MonoBehaviour
             upkeepTimer = Mathf.Max(0f, data.upkeepTimer);
             upkeepActive = data.upkeepActive;
             lastClockUtcTicks = data.lastClockUtcTicks > 0 ? data.lastClockUtcTicks : DateTime.UtcNow.Ticks;
-            raidProtectionEnabled = data.raidProtectionEnabled;
-            raidStartUtcHour = Mathf.Clamp(data.raidStartUtcHour, 0, 23);
-            raidDurationHours = Mathf.Clamp(data.raidDurationHours, 1, 24);
+            if (data.dataVersion <= 0)
+            {
+                raidProtectionEnabled = true;
+                raidStartUtcHour = 5;
+                raidDurationHours = 15;
+            }
+            else
+            {
+                raidProtectionEnabled = data.raidProtectionEnabled;
+                raidStartUtcHour = Mathf.Clamp(data.raidStartUtcHour, 0, 23);
+                raidDurationHours = Mathf.Clamp(data.raidDurationHours, 1, 24);
+            }
         }
         catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки шкафа территории: " + e.Message); }
     }
