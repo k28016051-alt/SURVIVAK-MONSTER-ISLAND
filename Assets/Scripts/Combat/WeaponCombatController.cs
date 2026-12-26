@@ -14,6 +14,7 @@ public class WeaponCombatController : MonoBehaviour
 [SerializeField,Min(0)] private int currentAmmo;
 private float nextUseTime;
 private bool reloading;
+private WeaponVisualFeedback visualFeedback;
 public float CurrentDurability=>currentDurability;
 public bool HasEquippedItem=>equippedItem!=null;
 public CombatItemData EquippedItem=>equippedItem;
@@ -24,7 +25,7 @@ public int ReserveAmmo
 {
 get { ItemInventory inv=GetComponent<ItemInventory>(); return equippedItem!=null && equippedItem.AmmoInventoryItem!=null && inv!=null?inv.CountItem(equippedItem.AmmoInventoryItem):0; }
 }
-private void Awake(){if(aimCamera==null)aimCamera=Camera.main;}
+private void Awake(){if(aimCamera==null)aimCamera=Camera.main;visualFeedback=GetComponent<WeaponVisualFeedback>();}
 public bool Equip(CombatItemData item)
 {
 if(item==null || item.IsArmor)return false;
@@ -52,7 +53,7 @@ if(equippedItem.UsesAmmo && currentAmmo<=0){Debug.Log("Нет патронов. 
 nextUseTime=Time.time+equippedItem.Cooldown;
 if(equippedItem.ItemType==CombatItemType.C4)
 {
-if(c4ChargePrefab==null)return;PlaceC4();SpendDurability();return;
+if(c4ChargePrefab==null)return;PlaceC4();if(visualFeedback!=null)visualFeedback.PlayShot();SpendDurability();return;
 }
 if(equippedItem.ItemType==CombatItemType.RPG)
 {
@@ -63,6 +64,7 @@ GameObject rocket=Instantiate(rocketPrefab,spawn,Quaternion.LookRotation(dir));
 RocketProjectile projectile=rocket.GetComponent<RocketProjectile>();
 if(projectile==null)projectile=rocket.AddComponent<RocketProjectile>();
 projectile.Launch(equippedItem,gameObject,dir);
+if(visualFeedback!=null)visualFeedback.PlayShot();
 currentAmmo--;SpendDurability();return;
 }
 Ray ray=new Ray(aimCamera.transform.position,aimCamera.transform.forward);
@@ -74,6 +76,7 @@ Inventory inv=GetComponent<Inventory>();
 if(node!=null && inv!=null){int amount=node.Harvest();if(amount>0){inv.Add(node.Type,amount);SpendDurability();}return;}
 }
 ApplyHit(hit.collider,equippedItem.Damage);
+if(visualFeedback!=null){visualFeedback.PlayShot();visualFeedback.PlayImpact(hit.point);}
 if(equippedItem.UsesAmmo)currentAmmo--;
 SpendDurability();
 }
@@ -82,6 +85,7 @@ public void ReloadEquipped()
 if(equippedItem==null || !equippedItem.UsesAmmo || reloading || currentAmmo>=equippedItem.MagazineSize)return;
 ItemInventory inv=GetComponent<ItemInventory>();
 if(inv==null || equippedItem.AmmoInventoryItem==null || !inv.HasItem(equippedItem.AmmoInventoryItem,1))return;
+if(visualFeedback!=null)visualFeedback.PlayReload();
 StartCoroutine(ReloadRoutine());
 }
 private IEnumerator ReloadRoutine()
