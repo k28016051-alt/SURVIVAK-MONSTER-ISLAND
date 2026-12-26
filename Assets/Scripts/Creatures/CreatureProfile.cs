@@ -16,6 +16,9 @@ public class CreatureProfile : ScriptableObject
     [Min(0)] public float damage=15;
     [Min(.1f)] public float attackCooldown=2;
 
+    [Header("Лут")]
+    public CreatureLootTable lootTable;
+
     [Header("Приручение")]
     public InventoryItemData preferredFood;
     [Min(1)] public int foodRequired=5;
