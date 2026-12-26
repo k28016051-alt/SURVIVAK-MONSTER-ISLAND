@@ -123,7 +123,7 @@ public class PlayerStatusHUD : MonoBehaviour
     {
         if (healthFill != null)
         {
-            float value = health != null ? Mathf.Clamp01(health.CurrentHealth / 100f) : 1f;
+            float value = health != null ? Mathf.Clamp01(health.CurrentHealth / Mathf.Max(1f, health.MaxHealth)) : 1f;
             healthFill.fillAmount = value;
             healthText.text = health != null ? $"ЗДОРОВЬЕ  {Mathf.CeilToInt(health.CurrentHealth)}" : "ЗДОРОВЬЕ";
         }
