@@ -28,6 +28,9 @@ public class SurvivalNeeds : MonoBehaviour
 
     private void Update()
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned &&
+            (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         if (health != null && health.IsDead) return;
         float oldHunger = hunger, oldThirst = thirst;
         hunger = Mathf.Max(0, hunger - hungerLossPerMinute * Time.deltaTime / 60f);
