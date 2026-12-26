@@ -47,8 +47,17 @@ float damage=weapon.Damage*Mathf.Clamp01(1f-distance/radius);
 if(damage<=0f)continue;
 CreatureAI creature=hit.GetComponentInParent<CreatureAI>();
 if(creature!=null){creature.TakeDamage(damage);continue;}
+PvPPlayerIdentity victimIdentity = hit.GetComponentInParent<PvPPlayerIdentity>();
+PvPPlayerIdentity ownerIdentity = owner != null ? owner.GetComponent<PvPPlayerIdentity>() : null;
+if (victimIdentity != null && (ownerIdentity == null || !ownerIdentity.CanDamage(victimIdentity))) continue;
 Health health=hit.GetComponentInParent<Health>();
-if(health!=null){health.TakeDamage(damage);continue;}
+if(health!=null)
+{
+health.TakeDamage(damage, owner);
+NetworkPlayerAuthority targetAuthority = health.GetComponent<NetworkPlayerAuthority>();
+if(targetAuthority!=null) targetAuthority.ServerSetHealth(health.CurrentHealth);
+continue;
+}
 CombatStructureHealth structure=hit.GetComponentInParent<CombatStructureHealth>();
 if(structure!=null)structure.TakeDamage(damage,weapon);
 }
