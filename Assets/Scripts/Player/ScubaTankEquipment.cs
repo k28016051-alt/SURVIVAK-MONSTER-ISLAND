@@ -9,6 +9,7 @@ public class ScubaTankEquipment : MonoBehaviour
     [SerializeField, Min(1f)] private float defaultTankBonus = 200f;
     private OxygenSystem oxygen;
     public bool IsEquipped { get; private set; }
+    public InventoryItemData EquippedItem { get; private set; }
 
     private void Awake()
     {
@@ -20,13 +21,13 @@ public class ScubaTankEquipment : MonoBehaviour
         EquipTank(defaultTankBonus);
     }
 
-    public void EquipTank(float extraOxygen)
+    public void EquipTank(float extraOxygen, InventoryItemData item = null)
     {
         if (oxygen == null) oxygen = GetComponent<OxygenSystem>();
         if (oxygen == null) return;
         oxygen.SetEquipmentOxygenBonus(Mathf.Max(1f, extraOxygen));
         oxygen.RefillWithEquipment();
-        IsEquipped = true;
+        EquippedItem = item;\n        IsEquipped = true;
     }
 
     public void UnequipTank()
@@ -34,6 +35,6 @@ public class ScubaTankEquipment : MonoBehaviour
         if (oxygen == null) oxygen = GetComponent<OxygenSystem>();
         if (oxygen == null) return;
         oxygen.SetEquipmentOxygenBonus(0f);
-        IsEquipped = false;
+        EquippedItem = null;\n        IsEquipped = false;
     }
 }
