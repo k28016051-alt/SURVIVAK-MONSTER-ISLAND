@@ -10,13 +10,8 @@ func _ready() -> void:
     var authority := get_tree().current_scene.get_node_or_null("WorldAuthority")
     if authority != null and authority.has_signal("pickup_removed_received"):
         authority.pickup_removed_received.connect(_on_pickup_removed)
-    var mesh := MeshInstance3D.new()
-    var visual := BoxMesh.new()
-    visual.size = Vector3(0.65, 0.65, 0.65)
-    mesh.mesh = visual
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.48, 0.29, 0.12) if resource_id == "wood" else Color(0.42, 0.45, 0.48)
-    mesh.material_override = material
+    var prop_script = load("res://Scripts/prop_visuals.gd")
+    var mesh: Node3D = prop_script.create_resource(resource_id)
     add_child(mesh)
     var collision := CollisionShape3D.new()
     var shape := SphereShape3D.new()
