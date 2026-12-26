@@ -16,32 +16,21 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Awake()
     {
-        if (playerCamera == null)
-            playerCamera = Camera.main;
-
-        if (inventory == null)
-            inventory = GetComponent<Inventory>();
-
-        if (animator == null)
-            animator = GetComponentInChildren<Animator>();
+        if (playerCamera == null) playerCamera = Camera.main;
+        if (inventory == null) inventory = GetComponent<Inventory>();
+        if (animator == null) animator = GetComponentInChildren<Animator>();
     }
 
     private void Update()
     {
-        // Клавиша нужна только для проверки в редакторе Unity.
-        // Мобильная кнопка будет вызывать публичный метод Attack().
-        if (Input.GetKeyDown(testAttackKey))
-            Attack();
+        if (Input.GetKeyDown(testAttackKey)) Attack();
     }
 
-    // Подключи этот метод к событию «При нажатии» мобильной кнопки «Атака».
+    // Подключи к мобильной кнопке «Удар».
     public void Attack()
     {
-        if (Time.time < nextAttackTime)
-            return;
-
+        if (Time.time < nextAttackTime) return;
         nextAttackTime = Time.time + attackCooldown;
-
         if (animator != null && !string.IsNullOrEmpty(attackAnimationTrigger))
             animator.SetTrigger(attackAnimationTrigger);
 
@@ -52,10 +41,20 @@ public class PlayerInteractor : MonoBehaviour
         }
 
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-        if (!Physics.Raycast(ray, out RaycastHit hit, attackDistance))
-            return;
+        if (!Physics.Raycast(ray, out RaycastHit hit, attackDistance)) return;
 
-        // Сначала проверяем ресурс: удар по дереву или камню добывает материал.
+        ScrapBarrel barrel = hit.collider.GetComponentInParent<ScrapBarrel>();
+        if (barrel != null)
+        {
+            if (inventory == null)
+            {
+                Debug.LogWarning("Добавь компонент Inventory на игрока.");
+                return;
+            }
+            barrel.Hit(attackDamage, inventory);
+            return;
+        }
+
         ResourceNode node = hit.collider.GetComponentInParent<ResourceNode>();
         if (node != null)
         {
@@ -64,17 +63,12 @@ public class PlayerInteractor : MonoBehaviour
                 Debug.LogWarning("Добавь компонент Inventory на игрока.");
                 return;
             }
-
             int gathered = node.Harvest();
-            if (gathered > 0)
-                inventory.Add(node.Type, gathered);
-
+            if (gathered > 0) inventory.Add(node.Type, gathered);
             return;
         }
 
-        // Если перед игроком противник с компонентом Health — наносим урон.
         Health targetHealth = hit.collider.GetComponentInParent<Health>();
-        if (targetHealth != null)
-            targetHealth.TakeDamage(attackDamage);
+        if (targetHealth != null) targetHealth.TakeDamage(attackDamage);
     }
 }
