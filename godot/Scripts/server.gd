@@ -31,6 +31,9 @@ func _ready() -> void:
     if server_mode:
         _start_dedicated_server()
         _apply_monthly_wipe()
+        var world_authority := get_node_or_null("WorldAuthority")
+        if world_authority != null:
+            world_authority.initialize_server()
 
 func connect_and_authenticate(address: String, port: int, token: String) -> Error:
     if token.is_empty() or token.length() > 4096:
