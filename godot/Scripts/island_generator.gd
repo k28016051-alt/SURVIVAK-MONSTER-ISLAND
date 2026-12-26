@@ -76,7 +76,8 @@ func _create_hills() -> void:
     # Выраженные дальние вершины на горизонте.
     for i in 5:
         var peak := MeshInstance3D.new()
-        var cone := ConeMesh.new()
+        var cone := CylinderMesh.new()
+        cone.top_radius = 0.0
         cone.radial_segments = 7
         cone.height = _rng.randf_range(19.0, 29.0)
         cone.bottom_radius = _rng.randf_range(10.0, 15.0)
@@ -106,7 +107,8 @@ func _create_trees() -> void:
         var foliage_color := Color(0.09, _rng.randf_range(0.25, 0.37), 0.12)
         for tier in 3:
             var crown := MeshInstance3D.new()
-            var crown_mesh := ConeMesh.new()
+            var crown_mesh := CylinderMesh.new()
+            crown_mesh.top_radius = 0.0
             crown_mesh.radial_segments = 9
             crown_mesh.height = _rng.randf_range(2.0, 2.7)
             crown_mesh.bottom_radius = _rng.randf_range(1.05, 1.55) * (1.0 - float(tier) * 0.13)
@@ -155,7 +157,8 @@ func _create_palms() -> void:
         add_child(trunk)
         for leaf in 5:
             var frond := MeshInstance3D.new()
-            var leaf_mesh := ConeMesh.new()
+            var leaf_mesh := CylinderMesh.new()
+            leaf_mesh.top_radius = 0.0
             leaf_mesh.radial_segments = 6
             leaf_mesh.height = 3.4
             leaf_mesh.bottom_radius = 0.42
@@ -277,7 +280,8 @@ func _create_underwater_reef() -> void:
         reef.material_override = _material(Color(0.12, 0.34, 0.32))
         add_child(reef)
         var coral := MeshInstance3D.new()
-        var coral_mesh := ConeMesh.new()
+        var coral_mesh := CylinderMesh.new()
+        coral_mesh.top_radius = 0.0
         coral_mesh.radial_segments = 5
         coral_mesh.height = 1.8
         coral_mesh.bottom_radius = 0.65
