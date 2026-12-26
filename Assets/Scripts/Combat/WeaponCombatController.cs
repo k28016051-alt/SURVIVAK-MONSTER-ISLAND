@@ -215,7 +215,7 @@ public class WeaponCombatController : MonoBehaviour
             PvPPlayerIdentity attacker = GetComponent<PvPPlayerIdentity>();
             if (attacker == null || !attacker.CanDamage(targetPlayer)) return;
             Health playerHealth = targetPlayer.GetComponent<Health>();
-            if (playerHealth != null) playerHealth.TakeDamage(damage);
+            if (playerHealth != null) playerHealth.TakeDamage(damage, gameObject);
             return;
         }
 
