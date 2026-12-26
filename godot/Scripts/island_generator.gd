@@ -7,6 +7,7 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 @export var tree_count := 58
 @export var rock_count := 34
 @export var rock_scatter_count := 150
+@export var coastal_boulder_count := 48
 @export var grass_instance_count := 640
 var _rng := RandomNumberGenerator.new()
 var _foliage_shader: Shader
@@ -23,6 +24,7 @@ func _ready() -> void:
     _create_palms()
     _create_rocks()
     _create_rock_scatter()
+    _create_coastal_boulders()
     _create_ore_deposits()
     _create_cave_entrance()
     _create_underwater_reef()
@@ -514,6 +516,38 @@ func _create_cave_entrance() -> void:
     var dark_material := _material(Color(0.025, 0.035, 0.035))
     darkness.material_override = dark_material
     cave.add_child(darkness)
+
+
+func _create_coastal_boulders() -> void:
+    # Большие валуны формируют неровную береговую линию и переход к мелководью.
+    var boulders := MultiMeshInstance3D.new()
+    boulders.name = "CoastalBoulderField"
+    var mesh := SphereMesh.new()
+    mesh.radial_segments = 9
+    mesh.rings = 6
+    mesh.radius = 1.0
+    mesh.height = 1.25
+    boulders.multimesh = MultiMesh.new()
+    boulders.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    boulders.multimesh.use_colors = true
+    boulders.multimesh.mesh = mesh
+    boulders.multimesh.instance_count = maxi(0, coastal_boulder_count)
+    var stone_material := StandardMaterial3D.new()
+    stone_material.roughness = 0.96
+    stone_material.vertex_color_use_as_albedo = true
+    boulders.material_override = stone_material
+    for i in boulders.multimesh.instance_count:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(82.0, 98.0)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var size := _rng.randf_range(0.55, 2.2)
+        var y := _terrain_height(x, z) + size * 0.22 if distance < 92.0 else -1.45 + size * 0.12
+        var basis := Basis.from_euler(Vector3(_rng.randf_range(-0.25, 0.25), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.25, 0.25))).scaled(Vector3(size * _rng.randf_range(0.8, 1.4), size * _rng.randf_range(0.65, 1.0), size * _rng.randf_range(0.8, 1.3)))
+        boulders.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(x, y, z)))
+        var shade := _rng.randf_range(0.78, 1.08)
+        boulders.multimesh.set_instance_color(i, Color(shade, shade * _rng.randf_range(0.96, 1.02), shade * _rng.randf_range(0.90, 0.98), 1.0))
+    add_child(boulders)
 
 func _create_underwater_reef() -> void:
     for i in 12:
