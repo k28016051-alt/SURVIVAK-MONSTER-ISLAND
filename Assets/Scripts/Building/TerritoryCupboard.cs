@@ -22,6 +22,7 @@ public class TerritoryCupboard : MonoBehaviour
     [SerializeField, Min(0)] private int woodPerCycle = 100;
     [SerializeField, Min(0)] private int stonePerCycle = 50;
     [SerializeField, Min(0)] private int metalPerCycle = 10;
+    [SerializeField, Min(0f)] private float decayDamagePerCycle = 100f;
 
     private float upkeepTimer;
     private bool upkeepActive = true;
@@ -131,7 +132,20 @@ public class TerritoryCupboard : MonoBehaviour
         else
         {
             upkeepActive = false;
-            Debug.LogWarning("SURVIVAK: шкаф территории — не хватает ресурсов на содержание базы.");
+            DamageProtectedStructures();
+            Debug.LogWarning("SURVIVAK: шкаф территории — не хватает ресурсов на содержание базы. Прочность построек снижена.");
+        }
+    }
+
+    private void DamageProtectedStructures()
+    {
+        if (decayDamagePerCycle <= 0f) return;
+        CombatStructureHealth[] structures = FindObjectsByType<CombatStructureHealth>(FindObjectsSortMode.None);
+        foreach (CombatStructureHealth structure in structures)
+        {
+            if (structure == null) continue;
+            if (Vector3.Distance(transform.position, structure.transform.position) <= protectionRadius)
+                structure.ApplyUpkeepDecay(decayDamagePerCycle);
         }
     }
 
