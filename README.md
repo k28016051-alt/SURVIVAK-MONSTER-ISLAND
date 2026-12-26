@@ -1,31 +1,45 @@
 # SURVIVAK: MONSTER ISLAND
 
-A 3D survival game for Android, built with Unity.
+3D survival game prototype for Android, built with Unity 6 and URP.
 
-## Project status
+## Current status
 
-Early prototype setup. This repository is not yet a complete or playable game.
+This repository contains a growing set of C# gameplay systems, Unity Editor generators, project settings, and documentation. It is **not yet a complete or playable game** and no tested Android APK/AAB is available yet.
 
-## Planned first prototype
+## Phone-only development note
 
-- Third-person player controller and follow camera
-- One small jungle test area
-- Resource gathering (wood and stone)
-- Inventory and basic crafting foundations
-- Building pieces with local persistence for placed structures and resource chests
-- Tameable dinosaurs with local persistence for genetics, progression, breeding cooldown, equipment, and cargo
+Unity Editor cannot be run fully on an Android phone. GitHub can store and distribute the source project, and GitHub Actions can run source-level checks, but those checks do not compile the project with Unity or build an Android app.
 
-## Development notes
+A real Unity build will eventually require access to a compatible computer or remote cloud machine with Unity Editor and Android Build Support. Do not send passwords, account credentials, 2FA codes, signing keys, or Unity license files to anyone.
 
-- Target platform: Android
-- Engine target: Unity 6 (version to be confirmed in the Unity Editor)
-- Rendering: Universal Render Pipeline (URP)
-- Planned multiplayer capacity: up to 30 players per server (network backend and load testing are not implemented yet)
+## Project structure
 
-## Getting started
+- `Assets/Scripts` — gameplay systems
+- `Assets/Editor` — island/player generators and scene validation tools
+- `Packages/manifest.json` — Unity package dependencies
+- `ProjectSettings/ProjectVersion.txt` — target Unity Editor version
+- `.github/workflows/source-integrity.yml` — static C# source structure check
 
-This repository now includes a starter Unity 6 project structure with `Packages/manifest.json`, `ProjectSettings/ProjectVersion.txt`, `.gitignore`, source scripts, and Editor generators. It is still not a finished playable project: generated Unity scenes, prefabs, final art, and a tested Android build are not included. Download the repository ZIP, open its root folder in Unity Hub with a compatible Unity 6 editor, and let Unity resolve packages. If Unity reports missing or incompatible packages, use the Package Manager/Console messages to correct them.
+## Editor setup (when Unity Editor is available)
 
-In Unity, use `SURVIVAK → Создать тестовый остров`, save the scene, then use `SURVIVAK → Добавить игрока и мобильный интерфейс` and save again. Press Play and inspect the Console. Both generators create placeholder geometry; they do not produce final art or an Android build. BuildingSaveSystem and TamedPetSaveSystem require prefab registries to be configured in the Inspector. Local PlayerPrefs saves are prototype-only and are not multiplayer/server persistence.
+1. Open this repository root in Unity Hub using the version in `ProjectSettings/ProjectVersion.txt`.
+2. Let Unity import assets and resolve packages.
+3. Run `SURVIVAK → Создать тестовый остров` and save the scene.
+4. Run `SURVIVAK → Оформить тестовый остров` and save.
+5. Run `SURVIVAK → Добавить игрока и мобильный интерфейс` and save.
+6. Run `SURVIVAK → Проверить тестовую сцену`.
+7. Inspect Console and test in Play Mode before attempting an Android build.
 
-Do not commit passwords, access tokens, signing keys, or Unity license files.
+Editor generators create placeholder geometry and a capsule player, not final production art or a finished game. The scene validation tool checks scene composition only; it is not a Unity compilation or gameplay test.
+
+## Prototype limitations
+
+- Generated scenes and configured prefab registries are not included as finished assets.
+- Local PlayerPrefs saving is prototype-only, not authoritative multiplayer persistence.
+- Multiplayer networking, server hosting, anti-cheat enforcement, and a 30-player load test are not implemented.
+- Google Play Billing and real purchase fulfillment are not connected.
+- Android signing and a tested APK/AAB build are not available yet.
+
+## Automated checks
+
+GitHub Actions runs `python tools/validate_csharp_sources.py`. This checks source structure (strings, comments, and bracket balance). A passing result does not prove that Unity compiles the project.
