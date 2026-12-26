@@ -18,6 +18,7 @@ public class Health : MonoBehaviour
     [SerializeField] private bool hidePlayerWhileDead = true;
 
     public float CurrentHealth { get; private set; }
+    public float MaxHealth => maxHealth;
     public bool IsDead { get; private set; }
 
     private Vector3 initialPosition;
