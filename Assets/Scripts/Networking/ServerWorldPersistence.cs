@@ -32,8 +32,11 @@ public class ServerWorldPersistence : MonoBehaviour
     [SerializeField, Min(10f)] private float saveInterval = 30f;
     [SerializeField, Min(1)] private int maxBuildings = 2000;
     private float timer;
+    private bool monthlyWipeChecked;
     private NetworkManager subscribedManager;
     private string SavePath => Path.Combine(Application.persistentDataPath, "survivak_world_server.json");
+    private string WipeStatePath => Path.Combine(Application.persistentDataPath, "survivak_monthly_wipe.json");
+    private string ProfileDirectory => Path.Combine(Application.persistentDataPath, "survivak_profiles");
 
     private void OnEnable()
     {
@@ -43,7 +46,7 @@ public class ServerWorldPersistence : MonoBehaviour
 
     private void Start()
     {
-        if (IsServer()) LoadWorld();
+        if (IsServer()) { EnsureMonthlyWipe(); LoadWorld(); }
     }
 
     private void OnDisable()
@@ -52,13 +55,62 @@ public class ServerWorldPersistence : MonoBehaviour
         if (IsServer()) SaveWorld();
     }
 
-    private void HandleServerStarted() => LoadWorld();
+    private void HandleServerStarted() { EnsureMonthlyWipe(); LoadWorld(); }
 
     private void Update()
     {
         if (!IsServer()) return;
         timer += Time.unscaledDeltaTime;
         if (timer >= saveInterval) { timer = 0f; SaveWorld(); }
+    }
+
+    /// <summary>
+    /// Performs one server-side wipe when the UTC calendar month changes.
+    /// The first launch only creates the marker and deliberately preserves existing data.
+    /// Account records are stored by Auth API elsewhere and are never touched here.
+    /// </summary>
+    private void EnsureMonthlyWipe()
+    {
+        if (!IsServer() || monthlyWipeChecked) return;
+        monthlyWipeChecked = true;
+        string currentMonth = DateTime.UtcNow.ToString("yyyy-MM");
+        try
+        {
+            if (!File.Exists(WipeStatePath))
+            {
+                WriteWipeState(currentMonth);
+                Debug.Log("SURVIVAK: monthly wipe schedule initialized for UTC " + currentMonth + "; existing data preserved.");
+                return;
+            }
+
+            string previousMonth = File.ReadAllText(WipeStatePath).Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(previousMonth, @"^\d{4}-\d{2}$"))
+            {
+                Debug.LogError("SURVIVAK: monthly wipe state is invalid. Data was preserved; check " + WipeStatePath);
+                return;
+            }
+
+            if (string.Equals(previousMonth, currentMonth, StringComparison.Ordinal)) return;
+
+            if (File.Exists(SavePath)) File.Delete(SavePath);
+            if (Directory.Exists(ProfileDirectory)) Directory.Delete(ProfileDirectory, true);
+            WriteWipeState(currentMonth);
+            Debug.LogWarning("SURVIVAK: monthly UTC wipe completed (" + previousMonth + " -> " + currentMonth + "). World and character profiles were reset; account records were preserved.");
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("SURVIVAK: monthly wipe failed; check server storage permissions. " + e.Message);
+        }
+    }
+
+    private void WriteWipeState(string month)
+    {
+        string directory = Path.GetDirectoryName(WipeStatePath);
+        if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
+        string tempPath = WipeStatePath + ".tmp";
+        File.WriteAllText(tempPath, month);
+        if (File.Exists(WipeStatePath)) File.Delete(WipeStatePath);
+        File.Move(tempPath, WipeStatePath);
     }
 
     public void SaveWorld()
