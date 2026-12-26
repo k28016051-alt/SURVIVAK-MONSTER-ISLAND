@@ -18,6 +18,7 @@ public class PvPNetworkSession : MonoBehaviour
     [SerializeField, Min(1)] private ushort serverPort = 7777;
     [SerializeField, Range(1, 30)] private int maxPlayers = 30;
     [SerializeField] private bool requirePlayerPrefab = true;
+    [SerializeField] private bool autoStartDedicatedServer;
     [Header("Account authentication")]
     [SerializeField] private bool requireAccountToken;
     [SerializeField] private string tokenSigningSecret = "";
@@ -62,6 +63,15 @@ public class PvPNetworkSession : MonoBehaviour
         manager.ConnectionApprovalCallback += ApproveConnection;
         manager.OnClientConnectedCallback += HandleClientConnected;
         manager.OnClientDisconnectCallback += HandleClientDisconnected;
+    }
+
+    private void Start()
+    {
+        bool commandLineServer = false;
+        foreach (string argument in Environment.GetCommandLineArgs())
+            if (string.Equals(argument, "-survivak-server", StringComparison.OrdinalIgnoreCase))
+                commandLineServer = true;
+        if (autoStartDedicatedServer || commandLineServer) StartDedicatedServer();
     }
 
     public void SetServerAddress(string address)
