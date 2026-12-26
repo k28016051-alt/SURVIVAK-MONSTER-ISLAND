@@ -53,6 +53,7 @@ public static class CreateSurvivakStarterPlayer
         player.AddComponent<OxygenSystem>();
         player.AddComponent<PlayerInteractor>();
         player.AddComponent<PlayerSaveSystem>();
+        player.AddComponent<TamedPetSaveSystem>();
         player.AddComponent<MobilePerformanceSettings>();
         player.AddComponent<PlayerStatusHUD>();
         player.AddComponent<MobileInventoryPanel>();
