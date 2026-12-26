@@ -58,6 +58,9 @@ public class Health : MonoBehaviour
 
     public void TakeDamage(float damage, GameObject attacker)
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned &&
+            (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         if (damage <= 0f || IsDead || CurrentHealth <= 0f) return;
 
         float finalDamage = combatArmor != null ? combatArmor.Absorb(damage) : damage;
@@ -180,6 +183,9 @@ public class Health : MonoBehaviour
 
     public void RestoreHealth(float amount)
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned &&
+            (networkObject.NetworkManager == null || !networkObject.NetworkManager.IsServer)) return;
         if (amount <= 0f || IsDead) return;
         CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + amount);
     }
