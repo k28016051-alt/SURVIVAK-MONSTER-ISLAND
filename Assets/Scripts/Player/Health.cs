@@ -31,6 +31,7 @@ public class Health : MonoBehaviour
     private ThirdPersonPlayer movement;
     private PlayerInteractor interactor;
     private CombatArmor combatArmor;
+    private OxygenSystem oxygenSystem;
 
     private void Awake()
     {
@@ -42,6 +43,7 @@ public class Health : MonoBehaviour
         movement = GetComponent<ThirdPersonPlayer>();
         interactor = GetComponent<PlayerInteractor>();
         combatArmor = GetComponent<CombatArmor>();
+        oxygenSystem = GetComponent<OxygenSystem>();
         if (survivalNeeds == null) survivalNeeds = GetComponent<SurvivalNeeds>();
     }
 
@@ -103,6 +105,7 @@ public class Health : MonoBehaviour
         if (characterController != null) characterController.enabled = true;
 
         if (movement != null) movement.ClearMobileMoveInput();
+        if (oxygenSystem != null) oxygenSystem.RefillOxygen();
 
         Debug.Log("SURVIVAK: игрок возродился.");
     }
