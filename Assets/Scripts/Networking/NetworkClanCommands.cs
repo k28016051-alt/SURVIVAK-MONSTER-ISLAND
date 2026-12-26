@@ -116,9 +116,7 @@ public class NetworkClanCommands : NetworkBehaviour
     private void PromoteServerRpc(NetworkObjectReference reference)
     {
         if (!GetActor(out PvPPlayerIdentity identity, out ClanSystem clans) ||
-            !reference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned) return;
-        PvPPlayerIdentity promoted = target.GetComponent<PvPPlayerIdentity>();
-        if (promoted == null) return;
+            !TryGetNearbyPlayer(reference, identity, out PvPPlayerIdentity promoted)) return;
         clans.Promote(identity.PlayerId, promoted.PlayerId, out string error);
         if (!string.IsNullOrEmpty(error)) Debug.Log("SURVIVAK clan: " + error);
     }
@@ -136,9 +134,7 @@ public class NetworkClanCommands : NetworkBehaviour
     private void KickServerRpc(NetworkObjectReference reference)
     {
         if (!GetActor(out PvPPlayerIdentity identity, out ClanSystem clans) ||
-            !reference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned) return;
-        PvPPlayerIdentity kicked = target.GetComponent<PvPPlayerIdentity>();
-        if (kicked == null) return;
+            !TryGetNearbyPlayer(reference, identity, out PvPPlayerIdentity kicked)) return;
         clans.Kick(identity.PlayerId, kicked.PlayerId, out string error);
         clans.SyncFactionIdentities();
         if (!string.IsNullOrEmpty(error)) Debug.Log("SURVIVAK clan: " + error);
@@ -148,11 +144,22 @@ public class NetworkClanCommands : NetworkBehaviour
     private void TransferLeadershipServerRpc(NetworkObjectReference reference)
     {
         if (!GetActor(out PvPPlayerIdentity identity, out ClanSystem clans) ||
-            !reference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned) return;
-        PvPPlayerIdentity nextLeader = target.GetComponent<PvPPlayerIdentity>();
-        if (nextLeader == null) return;
+            !TryGetNearbyPlayer(reference, identity, out PvPPlayerIdentity nextLeader)) return;
         clans.TransferLeadership(identity.PlayerId, nextLeader.PlayerId, out string error);
         clans.SyncFactionIdentities();
         if (!string.IsNullOrEmpty(error)) Debug.Log("SURVIVAK clan: " + error);
+    }
+
+    private bool TryGetNearbyPlayer(NetworkObjectReference reference, PvPPlayerIdentity actor,
+        out PvPPlayerIdentity targetIdentity)
+    {
+        targetIdentity = null;
+        if (!reference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned ||
+            target == NetworkObject || Vector3.Distance(transform.position, target.transform.position) > 5f)
+            return false;
+        NetworkPlayerAuthority targetAuthority = target.GetComponent<NetworkPlayerAuthority>();
+        if (targetAuthority == null || targetAuthority.Health.Value <= 0f) return false;
+        targetIdentity = target.GetComponent<PvPPlayerIdentity>();
+        return targetIdentity != null && targetIdentity.PlayerId != actor.PlayerId;
     }
 }
