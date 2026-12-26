@@ -53,6 +53,35 @@ public class ItemInventory : MonoBehaviour
         return true;
     }
 
+    // Экипирует акваланг из выбранного слота. Предмет переносится в слот экипировки компонента.
+    public bool EquipScubaTank(int slotIndex)
+    {
+        Slot slot = GetSlot(slotIndex);
+        if (slot == null || slot.item == null || !slot.item.IsScubaTank || slot.amount < 1) return false;
+        ScubaTankEquipment equipment = GetComponent<ScubaTankEquipment>();
+        if (equipment == null) equipment = gameObject.AddComponent<ScubaTankEquipment>();
+        if (equipment.IsEquipped) return false;
+
+        InventoryItemData tank = slot.item;
+        slot.amount--;
+        if (slot.amount <= 0) { slot.amount = 0; slot.item = null; }
+        equipment.EquipTank();
+        OnInventoryChanged?.Invoke();
+        Debug.Log("SURVIVAK: акваланг экипирован. Запас кислорода увеличен.");
+        return true;
+    }
+
+    // Снимает акваланг, только если для него есть место в инвентаре.
+    public bool UnequipScubaTank(InventoryItemData tankItem)
+    {
+        ScubaTankEquipment equipment = GetComponent<ScubaTankEquipment>();
+        if (equipment == null || !equipment.IsEquipped || tankItem == null || !tankItem.IsScubaTank) return false;
+        if (AddItem(tankItem, 1) > 0) return false;
+        equipment.UnequipTank();
+        Debug.Log("SURVIVAK: акваланг снят.");
+        return true;
+    }
+
     public int CountItem(InventoryItemData item)
     {
         if (item == null) return 0;
