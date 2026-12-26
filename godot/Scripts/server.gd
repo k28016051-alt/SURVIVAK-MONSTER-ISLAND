@@ -7,12 +7,14 @@ const MAX_PLAYERS := 30
 const WIPE_META := "user://wipe_state.json"
 const WORLD_DIR := "user://world"
 const PROFILE_DIR := "user://profiles"
+const PLAYER_SCENE: PackedScene = preload("res://Scenes/Player.tscn")
 
 var authenticated: Dictionary = {}
 var auth_url := "http://127.0.0.1:8080/auth/verify"
 var server_mode := false
 var _pending_token := ""
 var _wipe_check_elapsed := 0.0
+var _local_player_spawned := false
 
 func _process(delta: float) -> void:
     if server_mode:
@@ -34,6 +36,8 @@ func _ready() -> void:
         var world_authority := get_node_or_null("WorldAuthority")
         if world_authority != null:
             world_authority.initialize_server()
+    else:
+        call_deferred("_spawn_local_player")
 
 func connect_and_authenticate(address: String, port: int, token: String) -> Error:
     if token.is_empty() or token.length() > 4096:
@@ -130,6 +134,7 @@ func _on_auth_verified(result: int, response_code: int, _headers: PackedStringAr
 func auth_result(accepted: bool, display_name: String) -> void:
     if accepted:
         print("SURVIVAK account authenticated: %s" % display_name)
+        _spawn_local_player()
     else:
         push_warning("SURVIVAK account authentication failed.")
         multiplayer.multiplayer_peer = null
@@ -217,3 +222,17 @@ func _save_profile_for_account(account_id: String) -> void:
     if file:
         file.store_string(JSON.stringify({"account_id": account_id, "saved_at_utc": Time.get_datetime_string_from_system(true)}))
         file.close()
+
+func _spawn_local_player() -> void:
+    if server_mode or _local_player_spawned:
+        return
+    var players := get_node_or_null("World/Players")
+    if players == null:
+        push_error("SURVIVAK: World/Players container is missing.")
+        return
+    var player := PLAYER_SCENE.instantiate()
+    player.name = "LocalPlayer"
+    players.add_child(player)
+    player.global_position = Vector3(0.0, 1.1, 0.0)
+    _local_player_spawned = true
+    print("SURVIVAK: local 3D player spawned.")
