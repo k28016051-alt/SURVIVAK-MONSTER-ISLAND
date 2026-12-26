@@ -7,6 +7,7 @@ public class DinosaurTaming : MonoBehaviour
     [SerializeField] private CreatureAI creatureAI;
     [SerializeField] private FlyingDragonMount mountController;
     [SerializeField] private bool tamed;
+    [SerializeField] private CreatureProfile profile;
     private int foodGiven;
 
     public bool IsTamed=>tamed;
@@ -15,6 +16,7 @@ public class DinosaurTaming : MonoBehaviour
     {
         if(creatureAI==null)creatureAI=GetComponent<CreatureAI>();
         if(mountController==null)mountController=GetComponent<FlyingDragonMount>();
+        if(profile!=null){preferredFood=profile.preferredFood;foodRequired=profile.foodRequired;}
     }
 
     public bool Feed(ItemInventory inventory)
