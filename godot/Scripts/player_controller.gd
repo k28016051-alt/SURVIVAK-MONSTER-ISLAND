@@ -15,6 +15,7 @@ var inventory: Dictionary = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, 
 var _inventory_label: Label
 var _survival_hud: CanvasLayer
 var _remote_avatars: Dictionary = {}
+var equipped_weapon := "club"
 
 func _ready() -> void:
     add_to_group("player")
@@ -57,6 +58,11 @@ func _unhandled_input(event: InputEvent) -> void:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
         _jump()
+    if event is InputEventKey and event.pressed:
+        var weapon_keys := {KEY_1: "club", KEY_2: "spear", KEY_3: "bow", KEY_4: "pistol", KEY_5: "shotgun", KEY_6: "rifle", KEY_7: "rpg"}
+        if weapon_keys.has(event.keycode):
+            equipped_weapon = weapon_keys[event.keycode]
+            print("SURVIVAK equipped: %s" % equipped_weapon)
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -119,7 +125,10 @@ func _refresh_inventory() -> void:
 func _attack_placeholder() -> void:
     if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
         var closest_id := ""
-        var closest_distance := 3.2
+        var max_range := 3.5
+        if equipped_weapon in ["bow", "pistol", "shotgun", "rifle", "rpg"]:
+            max_range = 55.0
+        var closest_distance := max_range
         for key in _remote_avatars.keys():
             if str(key).begins_with("structure_"):
                 var target: Node3D = _remote_avatars[key]
@@ -128,9 +137,9 @@ func _attack_placeholder() -> void:
                     closest_distance = distance
                     closest_id = str(key).trim_prefix("structure_")
         if not closest_id.is_empty():
-            _authority.request_melee_attack.rpc_id(1, closest_id)
+            _authority.request_weapon_attack.rpc_id(1, closest_id, equipped_weapon)
         return
-    print("SURVIVAK: melee attack test; no local target nearby.")
+    print("SURVIVAK: выбрано оружие %s; для сетевого боя нужен авторизованный сервер." % equipped_weapon)
 
 func _interact_placeholder() -> void:
     if int(inventory.get("meat", 0)) > 0:
