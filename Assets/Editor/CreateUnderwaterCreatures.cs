@@ -137,6 +137,11 @@ public static class CreateUnderwaterCreatures
         material.color = new Color(0.055f, 0.12f, 0.2f);
         EditorUtility.SetDirty(material);
         leviathan.GetComponent<Renderer>().sharedMaterial = material;
+        CreateLeviathanPart(leviathan.transform, "Tail_Fin", new Vector3(0f, 0f, -5.2f), new Vector3(0.45f, 2.8f, 2.1f), material);
+        CreateLeviathanPart(leviathan.transform, "Dorsal_Fin", new Vector3(0f, 2.2f, -0.4f), new Vector3(0.35f, 1.8f, 1.8f), material);
+        CreateLeviathanPart(leviathan.transform, "Left_Pectoral_Fin", new Vector3(-3.2f, -0.5f, 0.1f), new Vector3(2.4f, 0.3f, 1.4f), material);
+        CreateLeviathanPart(leviathan.transform, "Right_Pectoral_Fin", new Vector3(3.2f, -0.5f, 0.1f), new Vector3(2.4f, 0.3f, 1.4f), material);
+        CreateLeviathanPart(leviathan.transform, "Lower_Jaw", new Vector3(0f, -0.9f, 3.2f), new Vector3(2.1f, 0.45f, 1.2f), material);
 
         UnderwaterCreatureController controller = leviathan.AddComponent<UnderwaterCreatureController>();
         SerializedObject bossData = new SerializedObject(controller);
@@ -162,6 +167,19 @@ public static class CreateUnderwaterCreatures
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(leviathan, path);
         Object.DestroyImmediate(leviathan);
         return prefab;
+    }
+
+    private static void CreateLeviathanPart(Transform parent, string partName,
+        Vector3 localPosition, Vector3 localScale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = partName;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = localScale;
+        part.GetComponent<Renderer>().sharedMaterial = material;
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null) Object.DestroyImmediate(collider);
     }
 
     private static void CreateLeviathanSpawnZone(GameObject leviathan)
