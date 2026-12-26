@@ -21,6 +21,8 @@ public class MobileInventoryPanel : MonoBehaviour
 
     private void Start()
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned && !networkObject.IsOwner) return;
         if (createCanvasAutomatically) BuildPanel();
         Refresh();
     }
@@ -38,6 +40,13 @@ public class MobileInventoryPanel : MonoBehaviour
 
     public void TogglePanel()
     {
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (GetComponent<Unity.Netcode.NetworkObject>() == null && manager != null && manager.IsClient &&
+            manager.LocalClient != null && manager.LocalClient.PlayerObject != null)
+        {
+            MobileInventoryPanel local = manager.LocalClient.PlayerObject.GetComponent<MobileInventoryPanel>();
+            if (local != null && local != this) { local.TogglePanel(); return; }
+        }
         if (panel != null) panel.SetActive(!panel.activeSelf);
         Refresh();
     }
