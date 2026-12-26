@@ -80,6 +80,24 @@ public class NetworkWeaponAuthority : NetworkBehaviour
         if (IsOwner && IsSpawned) ExplosiveServerRpc();
     }
 
+    public bool ServerCanHarvest
+    {
+        get
+        {
+            if (!IsServer || weapon == null || weapon.EquippedItem == null ||
+                weapon.CurrentDurability <= 0f) return false;
+            return weapon.EquippedItem.ItemType == CombatItemType.Hatchet ||
+                   weapon.EquippedItem.ItemType == CombatItemType.Pickaxe;
+        }
+    }
+
+    public void ServerConsumeDurability(float amount)
+    {
+        if (!IsServer || weapon == null || weapon.EquippedItem == null || amount <= 0f) return;
+        serverDurability.Value = Mathf.Max(0f, serverDurability.Value - amount);
+        weapon.ApplyServerWeaponState(weapon.EquippedItem, serverAmmo.Value, serverDurability.Value);
+    }
+
     [ServerRpc]
     private void ExplosiveServerRpc()
     {
