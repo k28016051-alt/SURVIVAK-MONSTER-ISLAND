@@ -136,7 +136,10 @@ func _tick_creatures() -> void:
                     survival_snapshot_received.emit(stats.duplicate(true))
         entry["position"] = [position.x, position.y, position.z]
         structures[creature_id] = entry
-        _publish_structure(str(creature_id))
+        if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+            structure_state_changed.rpc(str(creature_id), entry.duplicate(true))
+        elif multiplayer.multiplayer_peer == null:
+            structure_snapshot_received.emit(str(creature_id), entry.duplicate(true))
 
 func _process_server_movement(delta: float) -> void:
     var now := Time.get_ticks_msec() / 1000.0
