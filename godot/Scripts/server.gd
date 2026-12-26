@@ -1,0 +1,152 @@
+extends Node
+## Dedicated-server bootstrap, account verification and monthly world wipe.
+## Run headless with: godot --headless --path godot -- --server
+## Account API URL is configured with SURVIVAK_AUTH_URL.
+
+const MAX_PLAYERS := 30
+const WIPE_META := "user://wipe_state.json"
+const WORLD_DIR := "user://world"
+const PROFILE_DIR := "user://profiles"
+
+var authenticated: Dictionary = {}
+var auth_url := "http://127.0.0.1:8080/auth/verify"
+var server_mode := false
+
+func _ready() -> void:
+    auth_url = OS.get_environment("SURVIVAK_AUTH_URL")
+    if auth_url.is_empty():
+        auth_url = "http://127.0.0.1:8080/auth/verify"
+    server_mode = OS.get_cmdline_user_args().has("--server")
+    multiplayer.peer_connected.connect(_on_peer_connected)
+    multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+    if server_mode:
+        _start_dedicated_server()
+        _apply_monthly_wipe()
+
+func _start_dedicated_server() -> void:
+    var peer := ENetMultiplayerPeer.new()
+    var err := peer.create_server(7777, MAX_PLAYERS)
+    if err != OK:
+        push_error("SURVIVAK: ENet server start failed: %s" % error_string(err))
+        return
+    multiplayer.multiplayer_peer = peer
+    print("SURVIVAK Godot dedicated server listening on UDP 7777 (max %d)" % MAX_PLAYERS)
+
+func _on_peer_connected(peer_id: int) -> void:
+    authenticated.erase(peer_id)
+    print("Peer %d connected; waiting for account token." % peer_id)
+
+func _on_peer_disconnected(peer_id: int) -> void:
+    authenticated.erase(peer_id)
+    _save_profile(peer_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_auth_token(token: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    if token.is_empty() or token.length() > 4096 or authenticated.has(peer_id):
+        multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+        return
+    var request := HTTPRequest.new()
+    request.timeout = 8.0
+    add_child(request)
+    request.request_completed.connect(_on_auth_verified.bind(peer_id, request))
+    var headers := PackedStringArray(["Content-Type: application/json"])
+    var body := JSON.stringify({"token": token})
+    var err := request.request(auth_url, headers, HTTPClient.METHOD_POST, body)
+    if err != OK:
+        request.queue_free()
+        multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+
+func _on_auth_verified(result: int, response_code: int, _headers: PackedStringArray,
+        body: PackedByteArray, peer_id: int, request: HTTPRequest) -> void:
+    request.queue_free()
+    if not multiplayer.is_server() or not multiplayer.multiplayer_peer:
+        return
+    if not multiplayer.get_peers().has(peer_id):
+        return
+    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+        multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+        return
+    var parsed = JSON.parse_string(body.get_string_from_utf8())
+    if typeof(parsed) != TYPE_DICTIONARY:
+        multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+        return
+    var account_id := str(parsed.get("accountId", ""))
+    var display_name := str(parsed.get("displayName", ""))
+    if account_id.is_empty() or authenticated.values().has(account_id):
+        multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+        return
+    authenticated[peer_id] = account_id
+    _load_profile(account_id)
+    print("Authenticated account %s (%s)" % [account_id, display_name])
+    auth_result.rpc_id(peer_id, true, display_name)
+
+@rpc("authority", "call_remote", "reliable")
+func auth_result(_accepted: bool, _display_name: String) -> void:
+    pass
+
+func is_peer_authenticated(peer_id: int) -> bool:
+    return authenticated.has(peer_id)
+
+func _apply_monthly_wipe() -> void:
+    var now := Time.get_datetime_dict_from_system(true)
+    var period := "%04d-%02d" % [now.year, now.month]
+    var previous := ""
+    if FileAccess.file_exists(WIPE_META):
+        var parsed = JSON.parse_string(FileAccess.get_file_as_string(WIPE_META))
+        if typeof(parsed) == TYPE_DICTIONARY:
+            previous = str(parsed.get("period", ""))
+    if previous == period:
+        return
+    _remove_tree(WORLD_DIR)
+    _remove_tree(PROFILE_DIR)
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(WORLD_DIR))
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PROFILE_DIR))
+    var meta := FileAccess.open(WIPE_META, FileAccess.WRITE)
+    if meta:
+        meta.store_string(JSON.stringify({"period": period, "wiped_at_utc": Time.get_datetime_string_from_system(true)}))
+        meta.close()
+    print("SURVIVAK monthly wipe applied for %s. Accounts are preserved." % period)
+
+func _remove_tree(path: String) -> void:
+    var absolute := ProjectSettings.globalize_path(path)
+    if not DirAccess.dir_exists_absolute(absolute):
+        return
+    var dir := DirAccess.open(absolute)
+    if dir == null:
+        return
+    dir.list_dir_begin()
+    var entry := dir.get_next()
+    while not entry.is_empty():
+        if entry != "." and entry != "..":
+            var child := absolute.path_join(entry)
+            if dir.current_is_dir():
+                _remove_tree(path.path_join(entry))
+            else:
+                DirAccess.remove_absolute(child)
+        entry = dir.get_next()
+    dir.list_dir_end()
+    DirAccess.remove_absolute(absolute)
+
+func _load_profile(account_id: String) -> void:
+    # Profile filenames are derived only from the account ID returned by /auth/verify.
+    var safe_id := account_id.validate_filename()
+    if safe_id.is_empty():
+        return
+    var path := PROFILE_DIR.path_join(safe_id + ".json")
+    if FileAccess.file_exists(path):
+        var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+        if typeof(data) == TYPE_DICTIONARY:
+            print("Loaded server profile for account %s" % account_id)
+
+func _save_profile(peer_id: int) -> void:
+    var account_id := str(authenticated.get(peer_id, ""))
+    if account_id.is_empty():
+        return
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PROFILE_DIR))
+    var file := FileAccess.open(PROFILE_DIR.path_join(account_id.validate_filename() + ".json"), FileAccess.WRITE)
+    if file:
+        file.store_string(JSON.stringify({"account_id": account_id, "saved_at_utc": Time.get_datetime_string_from_system(true)}))
+        file.close()
