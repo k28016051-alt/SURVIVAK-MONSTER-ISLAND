@@ -1,5 +1,6 @@
 using System.Collections;
 using Unity.Netcode;
+using Unity.Collections;
 using UnityEngine;
 
 /// <summary>Server-owned equip/reload/weapon damage validation. Add to the player NetworkObject prefab.</summary>
@@ -11,6 +12,9 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     private WeaponCombatController weapon;
     private ItemInventory inventory;
     private float nextAttack;
+    [SerializeField] private CombatItemData[] weaponCatalog;
+    private NetworkVariable<FixedString64Bytes> equippedAssetName = new NetworkVariable<FixedString64Bytes>(
+        default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private NetworkVariable<int> serverAmmo = new NetworkVariable<int>(0,
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private NetworkVariable<float> serverDurability = new NetworkVariable<float>(0f,
@@ -20,6 +24,36 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     {
         weapon = GetComponent<WeaponCombatController>();
         inventory = GetComponent<ItemInventory>();
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        equippedAssetName.OnValueChanged += OnWeaponStateChanged;
+        serverAmmo.OnValueChanged += OnAmmoChanged;
+        serverDurability.OnValueChanged += OnDurabilityChanged;
+        ApplyWeaponState();
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        equippedAssetName.OnValueChanged -= OnWeaponStateChanged;
+        serverAmmo.OnValueChanged -= OnAmmoChanged;
+        serverDurability.OnValueChanged -= OnDurabilityChanged;
+    }
+
+    private void OnWeaponStateChanged(FixedString64Bytes previous, FixedString64Bytes current) => ApplyWeaponState();
+    private void OnAmmoChanged(int previous, int current) => ApplyWeaponState();
+    private void OnDurabilityChanged(float previous, float current) => ApplyWeaponState();
+
+    private void ApplyWeaponState()
+    {
+        if (IsServer || weapon == null) return;
+        string assetName = equippedAssetName.Value.ToString();
+        CombatItemData found = null;
+        if (!string.IsNullOrEmpty(assetName) && weaponCatalog != null)
+            foreach (CombatItemData candidate in weaponCatalog)
+                if (candidate != null && candidate.name == assetName) { found = candidate; break; }
+        weapon.ApplyServerWeaponState(found, serverAmmo.Value, serverDurability.Value);
     }
 
     public void RequestEquip(int slot)
@@ -47,8 +81,10 @@ public class NetworkWeaponAuthority : NetworkBehaviour
             entry.item.CombatItem.IsArmor || entry.amount < 1) return;
         if (!weapon.Equip(entry.item.CombatItem)) return;
         if (!inventory.RemoveFromSlot(slot, 1)) return;
+        equippedAssetName.Value = new FixedString64Bytes(entry.item.CombatItem.name);
         serverAmmo.Value = weapon.CurrentAmmo;
         serverDurability.Value = weapon.CurrentDurability;
+        ApplyWeaponState();
     }
 
     [ServerRpc]
@@ -67,6 +103,7 @@ public class NetworkWeaponAuthority : NetworkBehaviour
         {
             serverAmmo.Value = weapon.CurrentAmmo;
             serverDurability.Value = weapon.CurrentDurability;
+            ApplyWeaponState();
         }
     }
 
@@ -111,5 +148,6 @@ public class NetworkWeaponAuthority : NetworkBehaviour
             }
         }
         serverDurability.Value = Mathf.Max(0f, serverDurability.Value - 1f);
+        weapon.ApplyServerWeaponState(item, serverAmmo.Value, serverDurability.Value);
     }
 }
