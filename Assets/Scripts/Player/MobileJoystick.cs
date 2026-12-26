@@ -14,6 +14,13 @@ public class MobileJoystick : MonoBehaviour, IPointerDownHandler, IPointerUpHand
             joystickArea = transform as RectTransform;
     }
 
+    public void Configure(RectTransform area, RectTransform handle, ThirdPersonPlayer target)
+    {
+        joystickArea = area;
+        joystickHandle = handle;
+        player = target;
+    }
+
     public void OnPointerDown(PointerEventData eventData)
     {
         OnDrag(eventData);
