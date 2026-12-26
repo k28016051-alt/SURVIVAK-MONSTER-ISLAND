@@ -41,6 +41,7 @@ public class ClanSystem : MonoBehaviour
     }
 
     [SerializeField, Range(2, 30)] private int maxMembers = 8;
+    [SerializeField] private bool syncLocalFactionIdentity = true;
     [SerializeField] private bool loadOnStart = true;
     private const string SaveKey = "SURVIVAK_CLANS_V1";
     private readonly List<Clan> clans = new List<Clan>();
@@ -74,6 +75,7 @@ public class ClanSystem : MonoBehaviour
         clan.members.Add(new Member { playerId = playerId, displayName = Clean(displayName), role = MemberRole.Leader });
         clans.Add(clan);
         Save();
+        SyncFactionIdentities();
         return true;
     }
 
@@ -121,6 +123,7 @@ public class ClanSystem : MonoBehaviour
         clan.invitations.Remove(invite);
         clan.members.Add(new Member { playerId = playerId, displayName = Clean(displayName), role = MemberRole.Member });
         Save();
+        SyncFactionIdentities();
         return true;
     }
 
@@ -135,6 +138,7 @@ public class ClanSystem : MonoBehaviour
         clan.members.Remove(member);
         if (clan.members.Count == 0) clans.Remove(clan);
         Save();
+        SyncFactionIdentities();
         return true;
     }
 
@@ -151,6 +155,7 @@ public class ClanSystem : MonoBehaviour
         newLeader.role = MemberRole.Leader;
         clan.leaderPlayerId = newLeaderPlayerId;
         Save();
+        SyncFactionIdentities();
         return true;
     }
 
@@ -166,6 +171,7 @@ public class ClanSystem : MonoBehaviour
         { error = "Недостаточно прав для исключения игрока."; return false; }
         clan.members.Remove(target);
         Save();
+        SyncFactionIdentities();
         return true;
     }
 
@@ -174,6 +180,21 @@ public class ClanSystem : MonoBehaviour
         foreach (Clan clan in clans)
             if (FindMember(clan, playerId) != null) return clan;
         return null;
+    }
+
+    public string GetFactionId(string playerId)
+    {
+        Clan clan = FindClanForPlayer(Clean(playerId));
+        return clan == null ? string.Empty : clan.id;
+    }
+
+    /// <summary>Обновляет factionId у уже загруженных локальных игроков. В онлайне это обязан делать сервер.</summary>
+    public void SyncFactionIdentities()
+    {
+        if (!syncLocalFactionIdentity) return;
+        PvPPlayerIdentity[] identities = FindObjectsByType<PvPPlayerIdentity>(FindObjectsSortMode.None);
+        foreach (PvPPlayerIdentity identity in identities)
+            if (identity != null) identity.SetFactionId(GetFactionId(identity.PlayerId));
     }
 
     private Clan FindClanById(string id) => clans.Find(x => x.id == id);
@@ -195,6 +216,7 @@ public class ClanSystem : MonoBehaviour
             SaveData data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey));
             clans.Clear();
             if (data != null && data.clans != null) clans.AddRange(data.clans);
+            SyncFactionIdentities();
         }
         catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки кланов: " + e.Message); }
     }
