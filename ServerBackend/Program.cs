@@ -4,8 +4,16 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // The API container is intentionally reachable only from the private Compose network behind Caddy.
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
@@ -19,6 +27,7 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 var app = builder.Build();
+app.UseForwardedHeaders();
 app.UseRateLimiter();
 var secret = Environment.GetEnvironmentVariable("SURVIVAK_TOKEN_SECRET");
 if (string.IsNullOrWhiteSpace(secret) || Encoding.UTF8.GetByteCount(secret) < 32)
