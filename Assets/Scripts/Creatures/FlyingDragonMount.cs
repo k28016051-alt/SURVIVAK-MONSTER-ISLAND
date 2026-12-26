@@ -9,6 +9,7 @@ public class FlyingDragonMount : MonoBehaviour
     [SerializeField] private float acceleration=5f;
     [SerializeField] private Transform riderSeat;
     [SerializeField] private bool canFly=true;
+    [SerializeField] private CreatureProfile profile;
 
     private Transform rider;
     private float forwardInput;
@@ -17,6 +18,11 @@ public class FlyingDragonMount : MonoBehaviour
     private float currentSpeed;
 
     public bool IsMounted=>rider!=null;
+
+    private void Awake()
+    {
+        if(profile!=null){canFly=profile.canFly;forwardSpeed=profile.flightSpeed;verticalSpeed=profile.flightVerticalSpeed;}
+    }
 
     public bool Mount(Transform player)
     {
