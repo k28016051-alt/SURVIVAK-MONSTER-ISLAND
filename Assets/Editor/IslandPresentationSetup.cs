@@ -60,7 +60,8 @@ public static class IslandPresentationSetup
         SceneView.RepaintAll();
         EditorSceneManagerUtility.MarkActiveSceneDirty();
         Debug.Log($"SURVIVAK: базовое оформление применено. Обработано объектов: {changed}. Это материалы-блок-аут, не финальная графика.");
-        EditorUtility.DisplayDialog("SURVIVAK", $"Оформление применено. Объектов с материалами: {changed}. Сохрани сцену (Ctrl+S).", "OK");
+        if (!Application.isBatchMode)
+            EditorUtility.DisplayDialog("SURVIVAK", $"Оформление применено. Объектов с материалами: {changed}. Сохрани сцену (Ctrl+S).", "OK");
     }
 
     private static void ConfigureLighting()
