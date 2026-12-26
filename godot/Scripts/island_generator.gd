@@ -41,6 +41,9 @@ func _terrain_height(x: float, z: float) -> float:
     var outer_ridges := sharp_ridges * smoothstep(18.0, 72.0, distance)
     return maxf(0.0, island_falloff * (1.7 + broad_hills + outer_ridges + fine_detail + central_peak))
 
+func get_terrain_height(x: float, z: float) -> float:
+    return _terrain_height(x, z)
+
 func _create_terrain() -> void:
     # Полноценная треугольная 3D-поверхность острова с физической коллизией.
     var surface := SurfaceTool.new()
