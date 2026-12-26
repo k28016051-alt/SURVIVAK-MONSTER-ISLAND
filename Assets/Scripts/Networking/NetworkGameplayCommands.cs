@@ -21,7 +21,8 @@ public class NetworkGameplayCommands : NetworkBehaviour
     [ServerRpc]
     private void HarvestServerRpc(NetworkObjectReference nodeReference)
     {
-        if (!IsServer || Time.time < nextHarvestTime ||
+        NetworkPlayerAuthority playerAuthority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || playerAuthority == null || playerAuthority.Health.Value <= 0f || Time.time < nextHarvestTime ||
             !nodeReference.TryGet(out NetworkObject nodeObject) || nodeObject == null ||
             !nodeObject.IsSpawned) return;
 
