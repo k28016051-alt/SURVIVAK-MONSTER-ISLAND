@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Netcode;
 
 /// <summary>Локальный прототип чата. Для сообщений между устройствами нужен сервер.</summary>
 [DisallowMultipleComponent]
-public class PlayerChatManager : MonoBehaviour
+public class PlayerChatManager : NetworkBehaviour
 {
     public enum ChatChannel { Global, Clan, Private }
 
@@ -28,6 +29,8 @@ public class PlayerChatManager : MonoBehaviour
     [SerializeField] private ClanSystem clanSystem;
     private const string SaveKey = "SURVIVAK_CHAT_V1";
     private readonly List<ChatMessage> messages = new List<ChatMessage>();
+    private float nextNetworkMessageTime;
+    private bool IsNetworkManaged => GetComponent<NetworkObject>() != null;
 
     public event Action OnChatChanged;
     public string LocalPlayerId => localPlayerId;
@@ -37,7 +40,13 @@ public class PlayerChatManager : MonoBehaviour
     private void Awake()
     {
         if (clanSystem == null) clanSystem = FindFirstObjectByType<ClanSystem>();
-        Load();
+        if (!IsNetworkManaged) Load();
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        PvPPlayerIdentity identity = GetComponent<PvPPlayerIdentity>();
+        if (identity != null) ConfigureIdentity(identity.PlayerId, identity.DisplayName);
     }
 
     public void ConfigureIdentity(string playerId, string playerName)
@@ -48,11 +57,25 @@ public class PlayerChatManager : MonoBehaviour
 
     public bool SendGlobal(string text, out string error)
     {
+        if (IsNetworkManaged && IsSpawned)
+        {
+            if (!IsOwner) { error = "Отправлять сообщения может только владелец игрока."; return false; }
+            SendNetworkMessageServerRpc((int)ChatChannel.Global, "", text);
+            error = ""; return true;
+        }
         return AddMessage(ChatChannel.Global, text, string.Empty, string.Empty, out error);
     }
 
     public bool SendClan(string text, out string error)
     {
+        if (IsNetworkManaged && IsSpawned)
+        {
+            PvPPlayerIdentity identity = GetComponent<PvPPlayerIdentity>();
+            if (!IsOwner || identity == null || string.IsNullOrWhiteSpace(identity.FactionId))
+            { error = "Для кланового чата нужно состоять в клане."; return false; }
+            SendNetworkMessageServerRpc((int)ChatChannel.Clan, "", text);
+            error = ""; return true;
+        }
         ClanSystem.Clan clan = clanSystem != null ? clanSystem.FindClanForPlayer(localPlayerId) : null;
         if (clan == null) { error = "Для кланового чата нужно состоять в клане."; return false; }
         return AddMessage(ChatChannel.Clan, text, string.Empty, clan.id, out error);
@@ -63,7 +86,74 @@ public class PlayerChatManager : MonoBehaviour
         recipientId = Clean(recipientId);
         if (recipientId.Length == 0 || recipientId == localPlayerId)
         { error = "Укажи ID другого игрока."; return false; }
+        if (IsNetworkManaged && IsSpawned)
+        {
+            if (!IsOwner) { error = "Отправлять сообщения может только владелец игрока."; return false; }
+            SendNetworkMessageServerRpc((int)ChatChannel.Private, recipientId, text);
+            error = ""; return true;
+        }
         return AddMessage(ChatChannel.Private, text, recipientId, string.Empty, out error);
+    }
+
+    [ServerRpc]
+    private void SendNetworkMessageServerRpc(int channelValue, string recipientId, string rawText)
+    {
+        if (!IsServer || channelValue < 0 || channelValue > 2 || Time.time < nextNetworkMessageTime) return;
+        string text = Clean(rawText);
+        if (text.Length == 0 || text.Length > 240) return;
+        PvPPlayerIdentity sender = GetComponent<PvPPlayerIdentity>();
+        if (sender == null || string.IsNullOrWhiteSpace(sender.PlayerId)) return;
+        ChatChannel channel = (ChatChannel)channelValue;
+        string clanId = channel == ChatChannel.Clan ? sender.FactionId : "";
+        if (channel == ChatChannel.Clan && string.IsNullOrWhiteSpace(clanId)) return;
+        List<ulong> recipients = new List<ulong>();
+        if (channel == ChatChannel.Global) recipients.AddRange(NetworkManager.ConnectedClientsIds);
+        else if (channel == ChatChannel.Clan)
+        {
+            foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
+            {
+                PvPPlayerIdentity identity = client.PlayerObject != null ? client.PlayerObject.GetComponent<PvPPlayerIdentity>() : null;
+                if (identity != null && identity.FactionId == clanId) recipients.Add(client.ClientId);
+            }
+        }
+        else
+        {
+            recipientId = Clean(recipientId);
+            if (recipientId.Length == 0 || recipientId == sender.PlayerId) return;
+            foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
+            {
+                PvPPlayerIdentity identity = client.PlayerObject != null ? client.PlayerObject.GetComponent<PvPPlayerIdentity>() : null;
+                if (identity != null && identity.PlayerId == recipientId) recipients.Add(client.ClientId);
+            }
+            if (!recipients.Contains(OwnerClientId)) recipients.Add(OwnerClientId);
+        }
+        if (recipients.Count == 0) return;
+        nextNetworkMessageTime = Time.time + 0.35f;
+        ReceiveNetworkMessageClientRpc(channelValue, sender.PlayerId, sender.DisplayName,
+            channel == ChatChannel.Private ? recipientId : "", clanId, text, DateTime.UtcNow.Ticks,
+            new ClientRpcParams { Send = new ClientRpcSendParams { TargetClientIds = recipients.ToArray() } });
+    }
+
+    [ClientRpc]
+    private void ReceiveNetworkMessageClientRpc(int channelValue, string senderId, string senderName,
+        string recipientId, string clanId, string text, long utcTicks, ClientRpcParams rpcParams = default)
+    {
+        NetworkManager manager = NetworkManager.Singleton;
+        if (manager == null || manager.LocalClient == null || manager.LocalClient.PlayerObject == null) return;
+        PlayerChatManager local = manager.LocalClient.PlayerObject.GetComponent<PlayerChatManager>();
+        if (local == null) return;
+        if ((ChatChannel)channelValue == ChatChannel.Private &&
+            local.localPlayerId != senderId && local.localPlayerId != recipientId) return;
+        local.AddReceivedMessage((ChatChannel)channelValue, senderId, senderName, recipientId, clanId, text, utcTicks);
+    }
+
+    private void AddReceivedMessage(ChatChannel channel, string senderId, string senderName,
+        string recipientId, string clanId, string text, long utcTicks)
+    {
+        messages.Add(new ChatMessage { channel = channel, senderId = senderId, senderName = senderName,
+            recipientId = recipientId, clanId = clanId, message = text, utcTicks = utcTicks });
+        while (messages.Count > maxMessages) messages.RemoveAt(0);
+        OnChatChanged?.Invoke();
     }
 
     private bool AddMessage(ChatChannel channel, string text, string recipientId, string clanId, out string error)
@@ -92,7 +182,13 @@ public class PlayerChatManager : MonoBehaviour
     public List<ChatMessage> GetVisibleMessages(ChatChannel channel)
     {
         List<ChatMessage> result = new List<ChatMessage>();
-        string clanId = string.Empty;
+        PvPPlayerIdentity networkIdentity = GetComponent<PvPPlayerIdentity>();
+        if (IsNetworkManaged && IsSpawned && networkIdentity != null)
+        {
+            localPlayerId = networkIdentity.PlayerId;
+            localPlayerName = networkIdentity.DisplayName;
+        }
+        string clanId = IsNetworkManaged && IsSpawned && networkIdentity != null ? networkIdentity.FactionId : string.Empty;
         if (channel == ChatChannel.Clan && clanSystem != null)
         {
             ClanSystem.Clan clan = clanSystem.FindClanForPlayer(localPlayerId);
@@ -117,6 +213,7 @@ public class PlayerChatManager : MonoBehaviour
 
     private void Save()
     {
+        if (IsNetworkManaged) return;
         PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(new SaveData { messages = messages }));
         PlayerPrefs.Save();
     }
