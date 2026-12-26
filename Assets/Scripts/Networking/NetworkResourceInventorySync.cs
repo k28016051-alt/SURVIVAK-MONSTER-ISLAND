@@ -47,6 +47,11 @@ public class NetworkResourceInventorySync : NetworkBehaviour
         Publish();
     }
 
+    public void ServerPublishNow()
+    {
+        if (IsServer && IsSpawned) Publish();
+    }
+
     private void Publish()
     {
         if (!IsServer || inventory == null) return;
