@@ -14,6 +14,7 @@ var _network_send_elapsed := 0.0
 var inventory: Dictionary = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, "meat": 5, "water": 3}
 var _inventory_label: Label
 var _survival_hud: CanvasLayer
+var _remote_avatars: Dictionary = {}
 
 func _ready() -> void:
     add_to_group("player")
@@ -23,6 +24,8 @@ func _ready() -> void:
     _survival_hud.set_script(load("res://Scripts/survival_hud.gd"))
     add_child(_survival_hud)
     _authority = get_tree().current_scene.get_node_or_null("WorldAuthority")
+    if _authority != null and _authority.has_signal("player_position_snapshot_received"):
+        _authority.player_position_snapshot_received.connect(_on_remote_player_position)
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     mobile_controls.jump_pressed.connect(_jump)
@@ -139,3 +142,29 @@ func _place_local_building() -> void:
         world.add_child(piece)
         piece.global_position = global_position + (-global_transform.basis.z * 3.0)
     _refresh_inventory()
+
+func _on_remote_player_position(account_id: String, remote_position: Vector3) -> void:
+    var root := get_tree().current_scene
+    var local_id := str(root.get("local_account_id"))
+    if account_id == local_id or account_id.is_empty():
+        return
+    var avatar: Node3D = _remote_avatars.get(account_id)
+    if not is_instance_valid(avatar):
+        avatar = Node3D.new()
+        avatar.name = "Remote_" + account_id.validate_filename()
+        var body := MeshInstance3D.new()
+        var capsule := CapsuleMesh.new()
+        capsule.radius = 0.42
+        capsule.height = 1.8
+        body.mesh = capsule
+        var material := StandardMaterial3D.new()
+        material.albedo_color = Color(0.65, 0.28, 0.18)
+        body.material_override = material
+        body.position.y = 0.9
+        avatar.add_child(body)
+        var world_players := root.get_node_or_null("World/Players")
+        if world_players == null:
+            return
+        world_players.add_child(avatar)
+        _remote_avatars[account_id] = avatar
+    avatar.global_position = remote_position
