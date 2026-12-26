@@ -17,6 +17,7 @@ public class PetCompanionController : MonoBehaviour
     public string PetName=>petName;
     public Command CurrentCommand=>currentCommand;
     public bool IsTamed=>isTamed;
+    public bool IsOwnedBy(Transform player) => isTamed && owner != null && owner == player;
 
     private void Awake()
     {
