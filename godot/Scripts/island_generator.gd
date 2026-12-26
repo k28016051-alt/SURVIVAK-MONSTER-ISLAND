@@ -86,16 +86,19 @@ void vertex() {
 void fragment() {
     float detail = noise2(terrain_position * 0.22);
     float broad = noise2(terrain_position * 0.055);
+    float micro = noise2(terrain_position * 0.92);
+    float pebble = noise2(terrain_position * 2.8);
     float slope = 1.0 - clamp(NORMAL.y, 0.0, 1.0);
-    vec3 grass_a = vec3(0.105, 0.235, 0.075);
-    vec3 grass_b = vec3(0.22, 0.32, 0.105);
-    vec3 rock = vec3(0.27, 0.285, 0.265);
-    vec3 sand = vec3(0.48, 0.39, 0.245);
-    vec3 ground = mix(grass_a, grass_b, smoothstep(0.25, 0.78, detail + broad * 0.25));
-    ground = mix(ground, rock, smoothstep(0.22, 0.72, slope));
-    ground = mix(sand, ground, smoothstep(0.15, 1.35, terrain_position.y));
-    ALBEDO = ground * mix(0.86, 1.12, detail);
-    ROUGHNESS = 0.96;
+    vec3 grass_a = vec3(0.085, 0.205, 0.060);
+    vec3 grass_b = vec3(0.245, 0.355, 0.115);
+    vec3 rock = vec3(0.255, 0.275, 0.265);
+    vec3 sand = vec3(0.53, 0.425, 0.275);
+    vec3 ground = mix(grass_a, grass_b, smoothstep(0.22, 0.80, detail + broad * 0.25));
+    ground = mix(ground, rock, smoothstep(0.20, 0.70, slope));
+    ground = mix(sand, ground, smoothstep(0.12, 1.45, terrain_position.y));
+    float fine_variation = mix(0.90, 1.10, micro) * mix(0.96, 1.04, pebble);
+    ALBEDO = ground * fine_variation * mix(0.88, 1.10, detail);
+    ROUGHNESS = mix(0.88, 1.0, micro);
 }
 """
     var terrain_material := ShaderMaterial.new()
