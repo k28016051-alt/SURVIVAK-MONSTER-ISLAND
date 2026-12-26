@@ -16,6 +16,7 @@ func _ready() -> void:
     _create_hills()
     _create_trees()
     _create_understory()
+    _create_grass()
     _create_palms()
     _create_rocks()
     _create_ore_deposits()
@@ -233,8 +234,57 @@ func _create_trees() -> void:
             crown.mesh = crown_mesh
             crown.position = Vector3(x + _rng.randf_range(-0.22, 0.22), ground_y + height * 0.62 + float(tier) * 0.68, z + _rng.randf_range(-0.22, 0.22))
             crown.rotation.y = _rng.randf_range(0.0, TAU)
-            crown.material_override = _material(foliage_color.lightened(float(tier) * 0.045))
+            crown.material_override = _foliage_material(foliage_color.lightened(float(tier) * 0.045))
             add_child(crown)
+
+
+func _foliage_material(tint: Color) -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform vec4 leaf_tint : source_color;
+void vertex() {
+    float sway = sin(TIME * 1.35 + VERTEX.x * 1.7 + VERTEX.z * 1.2);
+    VERTEX.x += sway * 0.045 * max(VERTEX.y, 0.0);
+    VERTEX.z += cos(TIME * 1.05 + VERTEX.x * 1.3) * 0.025 * max(VERTEX.y, 0.0);
+}
+void fragment() {
+    float variation = 0.92 + 0.08 * sin(UV.x * 31.0 + UV.y * 19.0);
+    ALBEDO = leaf_tint.rgb * variation;
+    ROUGHNESS = 0.92;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    material.set_shader_parameter("leaf_tint", tint)
+    return material
+
+
+func _create_grass() -> void:
+    # Единый MultiMesh держит сотни травинок с малым числом draw calls.
+    var grass := MultiMeshInstance3D.new()
+    grass.name = "WindGrass"
+    var blade := CylinderMesh.new()
+    blade.top_radius = 0.0
+    blade.bottom_radius = 0.055
+    blade.height = 0.52
+    blade.radial_segments = 3
+    grass.multimesh = MultiMesh.new()
+    grass.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    grass.multimesh.mesh = blade
+    grass.multimesh.instance_count = 180
+    grass.material_override = _foliage_material(Color(0.18, 0.34, 0.10))
+    for i in grass.multimesh.instance_count:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := sqrt(_rng.randf()) * island_radius * 0.68
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var y := _terrain_height(x, z)
+        var blade_height := _rng.randf_range(0.65, 1.35)
+        var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(Vector3(_rng.randf_range(0.65, 1.15), blade_height, _rng.randf_range(0.65, 1.15)))
+        grass.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(x, y + blade_height * 0.25, z)))
+    add_child(grass)
 
 
 func _create_understory() -> void:
