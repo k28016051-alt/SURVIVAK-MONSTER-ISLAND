@@ -93,4 +93,6 @@ public class PvPPlayerIdentity : NetworkBehaviour
         factionId = string.IsNullOrWhiteSpace(newFactionId) ? "" : newFactionId.Trim();
         if (IsSpawned && IsServer) PublishIdentity();
     }
+
+    public void SetFactionId(string newFactionId) => SetFactionServer(newFactionId);
 }
