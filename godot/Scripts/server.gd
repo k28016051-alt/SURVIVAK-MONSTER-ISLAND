@@ -127,10 +127,11 @@ func _on_auth_verified(result: int, response_code: int, _headers: PackedStringAr
     var world_authority := get_node_or_null("WorldAuthority")
     if world_authority != null:
         world_authority.register_player_server(account_id)
-    world_authority.send_world_snapshot(peer_id)
-    world_authority.inventory_snapshot.rpc_id(peer_id, world_authority.player_inventories.get(account_id, {}).duplicate(true))
-    world_authority.survival_snapshot.rpc_id(peer_id, world_authority.survival_stats.get(account_id, {}).duplicate(true))
     _load_profile(account_id)
+    if world_authority != null:
+        world_authority.send_world_snapshot(peer_id)
+        world_authority.inventory_snapshot.rpc_id(peer_id, world_authority.player_inventories.get(account_id, {}).duplicate(true))
+        world_authority.survival_snapshot.rpc_id(peer_id, world_authority.survival_stats.get(account_id, {}).duplicate(true))
     print("Authenticated account %s (%s)" % [account_id, display_name])
     auth_result.rpc_id(peer_id, true, display_name, account_id)
 
@@ -209,23 +210,44 @@ func _remove_tree(path: String) -> void:
     DirAccess.remove_absolute(absolute)
 
 func _load_profile(account_id: String) -> void:
-    # Profile filenames are derived only from the account ID returned by /auth/verify.
     var safe_id := account_id.validate_filename()
     if safe_id.is_empty():
         return
     var path := PROFILE_DIR.path_join(safe_id + ".json")
-    if FileAccess.file_exists(path):
-        var data = JSON.parse_string(FileAccess.get_file_as_string(path))
-        if typeof(data) == TYPE_DICTIONARY:
-            print("Loaded server profile for account %s" % account_id)
+    if not FileAccess.file_exists(path):
+        return
+    var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+    if typeof(data) != TYPE_DICTIONARY:
+        push_warning("SURVIVAK: invalid profile data; defaults retained.")
+        return
+    var world_authority := get_node_or_null("WorldAuthority")
+    if world_authority == null:
+        return
+    if data.get("inventory", null) is Dictionary:
+        world_authority.player_inventories[account_id] = data["inventory"].duplicate(true)
+    if data.get("survival", null) is Dictionary:
+        world_authority.survival_stats[account_id] = data["survival"].duplicate(true)
+    if data.get("position", null) is Array and data["position"].size() >= 3:
+        world_authority.player_positions[account_id] = data["position"].duplicate()
+    print("Loaded server profile for account %s" % account_id)
 
 func _save_profile_for_account(account_id: String) -> void:
     if account_id.is_empty():
         return
+    var world_authority := get_node_or_null("WorldAuthority")
+    if world_authority == null:
+        return
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PROFILE_DIR))
+    var profile := {
+        "account_id": account_id,
+        "inventory": world_authority.player_inventories.get(account_id, {}).duplicate(true),
+        "survival": world_authority.survival_stats.get(account_id, {}).duplicate(true),
+        "position": world_authority.player_positions.get(account_id, [0.0, 0.0, 0.0]).duplicate(),
+        "saved_at_utc": Time.get_datetime_string_from_system(true)
+    }
     var file := FileAccess.open(PROFILE_DIR.path_join(account_id.validate_filename() + ".json"), FileAccess.WRITE)
     if file:
-        file.store_string(JSON.stringify({"account_id": account_id, "saved_at_utc": Time.get_datetime_string_from_system(true)}))
+        file.store_string(JSON.stringify(profile))
         file.close()
 
 func _spawn_local_player() -> void:
