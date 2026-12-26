@@ -72,12 +72,19 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
     _sphere(root, Vector3(0, 1.25, 0.05), Vector3(0.72, 0.78, 1.18) * size, skin)
     _sphere(root, Vector3(0, 1.78, -0.78) * size, Vector3(0.42, 0.48, 0.62) * size, skin)
     _sphere(root, Vector3(0, 1.48, -0.03) * size, Vector3(0.54, 0.35, 0.92) * size, belly)
+    _sphere(root, Vector3(0, 1.54, -1.02) * size, Vector3(0.31, 0.13, 0.48) * size, belly)
     _capsule(root, Vector3(0, 1.10, 1.0) * size, Vector3(0.25, 1.18, 0.26) * size, skin, Vector3(PI * 0.5, 0, 0))
     for side in [-1.0, 1.0]:
         _capsule(root, Vector3(side * 0.46, 0.52, 0.20) * size, Vector3(0.30, 0.60, 0.32) * size, skin)
         _capsule(root, Vector3(side * 0.38, 1.35, -0.52) * size, Vector3(0.18, 0.42, 0.18) * size, skin)
         _sphere(root, Vector3(side * 0.33, 1.92, -1.05) * size, Vector3(0.085, 0.09, 0.07) * size, Color(1.0, 0.76, 0.12))
         _sphere(root, Vector3(side * 0.33, 1.92, -1.10) * size, Vector3(0.032, 0.045, 0.03) * size, Color(0.02, 0.02, 0.015))
+        _sphere(root, Vector3(side * 0.17, 1.78, -1.28) * size, Vector3(0.035, 0.025, 0.025) * size, skin.darkened(0.55))
+        for toe in 3:
+            _cone(root, Vector3(side * (0.46 + float(toe - 1) * 0.12), 0.28, -0.02) * size, Vector3(0.055, 0.16, 0.055) * size, Color(0.72, 0.68, 0.55), Vector3(PI, 0, 0))
+    for tooth in 5:
+        var tooth_x := (float(tooth) - 2.0) * 0.105 * size
+        _cone(root, Vector3(tooth_x, 1.48 * size, -1.31 * size), Vector3(0.035, 0.11, 0.035) * size, Color(0.88, 0.84, 0.70), Vector3(PI, 0, 0))
     if spiked:
         for i in 7:
             _cone(root, Vector3(0, (2.05 - float(i) * 0.08) * size, (-0.78 + float(i) * 0.34) * size), Vector3(0.16, 0.38, 0.16) * size, skin.darkened(0.22))
