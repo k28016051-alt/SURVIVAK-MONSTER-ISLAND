@@ -90,6 +90,8 @@ func _physics_process(delta: float) -> void:
     elif velocity.y < 0.0:
         velocity.y = 0.0
     move_and_slide()
+    if multiplayer.multiplayer_peer == null and _authority != null:
+        _authority.update_player_state_server("offline_player", global_position, inventory)
     _network_send_elapsed += delta
     if _network_send_elapsed >= 0.05:
         _network_send_elapsed = 0.0
@@ -154,6 +156,19 @@ func _refresh_inventory() -> void:
         _inventory_label.text = "Ресурсы: дерево %d | камень %d | мясо %d | вода %d | Оружие: %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon]
 
 func _attack_placeholder() -> void:
+    if multiplayer.multiplayer_peer == null and _authority != null:
+        var offline_target := ""
+        var offline_distance := 55.0 if equipped_weapon in ["bow", "pistol", "shotgun", "rifle", "rpg"] else 4.5
+        for key in _remote_avatars.keys():
+            if str(key).begins_with("structure_"):
+                var target: Node3D = _remote_avatars[key]
+                var distance := global_position.distance_to(target.global_position)
+                if distance < offline_distance:
+                    offline_distance = distance
+                    offline_target = str(key).trim_prefix("structure_")
+        if not offline_target.is_empty():
+            _authority.request_weapon_attack(offline_target, equipped_weapon)
+        return
     if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
         var closest_id := ""
         var max_range := 3.5
@@ -173,6 +188,23 @@ func _attack_placeholder() -> void:
     print("SURVIVAK: выбрано оружие %s; для сетевого боя нужен авторизованный сервер." % equipped_weapon)
 
 func _interact_placeholder() -> void:
+    if multiplayer.multiplayer_peer == null and _authority != null:
+        var offline_target := ""
+        var offline_distance := 4.0
+        for key in _remote_avatars.keys():
+            if str(key).begins_with("structure_"):
+                var target: Node3D = _remote_avatars[key]
+                var distance := global_position.distance_to(target.global_position)
+                if distance < offline_distance:
+                    offline_distance = distance
+                    offline_target = str(key).trim_prefix("structure_")
+        if offline_target == "godzilla_egg":
+            _authority.request_hatch_godzilla_egg()
+        elif not offline_target.is_empty():
+            _authority.request_dinosaur_feed(offline_target)
+        else:
+            _interact_local_consumable()
+        return
     if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
         var closest_id := ""
         var closest_distance := 4.0
@@ -190,6 +222,17 @@ func _interact_placeholder() -> void:
         else:
             print("SURVIVAK: подойди ближе к существу или яйцу.")
         return
+    if int(inventory.get("meat", 0)) > 0:
+        inventory["meat"] = int(inventory["meat"]) - 1
+        if is_instance_valid(_survival_hud):
+            _survival_hud.restore_food(35.0)
+    elif int(inventory.get("water", 0)) > 0:
+        inventory["water"] = int(inventory["water"]) - 1
+        if is_instance_valid(_survival_hud):
+            _survival_hud.restore_water(45.0)
+    _refresh_inventory()
+
+func _interact_local_consumable() -> void:
     if int(inventory.get("meat", 0)) > 0:
         inventory["meat"] = int(inventory["meat"]) - 1
         if is_instance_valid(_survival_hud):
