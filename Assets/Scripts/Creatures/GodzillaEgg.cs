@@ -9,6 +9,7 @@ public class GodzillaEgg : NetworkBehaviour
     [SerializeField] private Transform hatchPoint;
     [SerializeField] private bool startIncubationOnStart;
     private bool incubating;
+    private float localIncubationStartTime;
     private readonly NetworkVariable<bool> replicatedIncubating = new NetworkVariable<bool>(false,
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private readonly NetworkVariable<double> incubationEndTime = new NetworkVariable<double>(0d,
@@ -20,7 +21,8 @@ public class GodzillaEgg : NetworkBehaviour
         get
         {
             if (!IsIncubating) return 0f;
-            double now = IsSpawned && NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : Time.time;
+            if (!IsSpawned) return Mathf.Clamp01((Time.time - localIncubationStartTime) / incubationSeconds);
+            double now = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : Time.time;
             double start = incubationEndTime.Value - incubationSeconds;
             return Mathf.Clamp01((float)((now - start) / incubationSeconds));
         }
@@ -44,6 +46,7 @@ public class GodzillaEgg : NetworkBehaviour
         if (IsSpawned && !IsServer) return false;
         if (IsIncubating || godzillaHatchlingPrefab == null) return false;
         incubating = true;
+        localIncubationStartTime = Time.time;
         if (IsSpawned)
         {
             replicatedIncubating.Value = true;
