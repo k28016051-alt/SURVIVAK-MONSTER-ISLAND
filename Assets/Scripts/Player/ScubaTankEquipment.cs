@@ -26,7 +26,8 @@ public class ScubaTankEquipment : MonoBehaviour
         if (oxygen == null) return;
         oxygen.SetEquipmentOxygenBonus(Mathf.Max(1f, extraOxygen));
         oxygen.RefillWithEquipment();
-        EquippedItem = item;\n        IsEquipped = true;
+        EquippedItem = item;
+        IsEquipped = true;
     }
 
     public void UnequipTank()
@@ -34,6 +35,7 @@ public class ScubaTankEquipment : MonoBehaviour
         if (oxygen == null) oxygen = GetComponent<OxygenSystem>();
         if (oxygen == null) return;
         oxygen.SetEquipmentOxygenBonus(0f);
-        EquippedItem = null;\n        IsEquipped = false;
+        EquippedItem = null;
+        IsEquipped = false;
     }
 }
