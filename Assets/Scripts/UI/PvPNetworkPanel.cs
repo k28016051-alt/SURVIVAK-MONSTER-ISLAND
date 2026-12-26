@@ -39,12 +39,12 @@ public class PvPNetworkPanel : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
 
         GameObject open = Make(canvasObject.transform, "NETWORK_BUTTON",
-            new Vector2(0.5f, 0.5f), new Vector2(0f, 520f), new Vector2(230f, 72f));
+            new Vector2(0.5f, 0.5f), new Vector2(0f, 500f), new Vector2(230f, 72f));
         AddLabel(open.transform, "СЕТЬ", 24);
         open.AddComponent<Button>().onClick.AddListener(() => panel.SetActive(!panel.activeSelf));
 
         panel = Make(canvasObject.transform, "NETWORK_WINDOW",
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 1200f));
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 1080f));
         AddText(panel.transform, "ПОДКЛЮЧЕНИЕ К PVP", new Vector2(0.5f, 1f),
             new Vector2(0f, -55f), new Vector2(800f, 65f), 32);
         authUrlInput = AddInput(panel.transform, "HTTPS URL аккаунт-сервера", new Vector2(0.5f, 0.5f), new Vector2(0f, 400f), new Vector2(700f, 65f));
@@ -60,9 +60,9 @@ public class PvPNetworkPanel : MonoBehaviour
         AddButton(panel.transform, "СОЗДАТЬ АККАУНТ", new Vector2(0.5f, 0.5f), new Vector2(0f, -230f), new Vector2(700f, 65f), () => StartCoroutine(AuthAndConnect(true)));
         AddButton(panel.transform, "ПОДКЛЮЧИТЬСЯ (БЕЗ НОВОГО ВХОДА)", new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(700f, 65f), Connect);
         AddButton(panel.transform, "HOST (ТЕСТ)", new Vector2(0.5f, 0.5f), new Vector2(0f, -430f), new Vector2(700f, 65f), StartHost);
-        AddButton(panel.transform, "ОТКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.5f), new Vector2(0f, -530f), new Vector2(400f, 60f), Disconnect);
+        AddButton(panel.transform, "ОТКЛЮЧИТЬСЯ", new Vector2(0.5f, 0.5f), new Vector2(0f, -490f), new Vector2(400f, 55f), Disconnect);
         status = AddText(panel.transform, "Сервер не выбран. Для подключения нужен реальный IP.",
-            new Vector2(0.5f, 0.5f), new Vector2(0f, -570f), new Vector2(800f, 70f), 18);
+            new Vector2(0.5f, 0.5f), new Vector2(0f, -550f), new Vector2(800f, 40f), 18);
     }
 
 
