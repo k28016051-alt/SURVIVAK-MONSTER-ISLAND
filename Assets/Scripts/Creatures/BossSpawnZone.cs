@@ -52,6 +52,8 @@ public class BossSpawnZone : MonoBehaviour
 
     private IEnumerator SpawnLoop()
     {
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (manager != null && manager.IsListening && !manager.IsServer) yield break;
         yield return new WaitForSeconds(3f);
         while (true)
         {
@@ -97,6 +99,19 @@ public class BossSpawnZone : MonoBehaviour
             Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
 
         activeBoss.name = bossPrefab.name + "_Boss";
+        Unity.Netcode.NetworkObject bossNetworkObject = activeBoss.GetComponent<Unity.Netcode.NetworkObject>();
+        Unity.Netcode.NetworkManager manager = Unity.Netcode.NetworkManager.Singleton;
+        if (manager != null && manager.IsListening)
+        {
+            if (!manager.IsServer || bossNetworkObject == null)
+            {
+                Debug.LogError("SURVIVAK: сетевая зона босса требует NetworkObject на prefab и серверный спавн.");
+                Destroy(activeBoss);
+                activeBoss = null;
+                return false;
+            }
+            bossNetworkObject.Spawn(true);
+        }
         if (spawnUnderwater)
         {
             UnderwaterCreatureController underwater = activeBoss.GetComponent<UnderwaterCreatureController>();
