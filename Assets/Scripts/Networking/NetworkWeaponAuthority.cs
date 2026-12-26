@@ -120,9 +120,8 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     {
         damage = 10f;
         cooldown = 0.6f;
-        if (!IsServer) return false;
-        if (weapon == null || weapon.EquippedItem == null) return true;
-        if (weapon.CurrentDurability <= 0f) return false;
+        if (!IsServer || weapon == null || weapon.EquippedItem == null ||
+            weapon.EquippedItem.IsArmor || weapon.CurrentDurability <= 0f) return false;
         damage = weapon.EquippedItem.Damage;
         cooldown = weapon.EquippedItem.Cooldown;
         return damage > 0f;
