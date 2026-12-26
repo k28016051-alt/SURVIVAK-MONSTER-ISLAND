@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class CreatureGenetics : MonoBehaviour
@@ -105,5 +106,35 @@ public class CreatureGenetics : MonoBehaviour
             rarity==GeneRarity.Uncommon?"Необычный":"Обычный";
         string suffix=element==Element.None?"": " ("+element+")";
         return prefix+suffix;
+    }
+
+    [Serializable] private class GeneticsSaveData
+    {
+        public GeneRarity rarity; public Element element; public Color bodyColor;
+        public float healthMultiplier; public float damageMultiplier; public float speedMultiplier;
+    }
+
+    public string SaveToJson()
+    {
+        return JsonUtility.ToJson(new GeneticsSaveData {
+            rarity = rarity, element = element, bodyColor = bodyColor,
+            healthMultiplier = healthMultiplier, damageMultiplier = damageMultiplier, speedMultiplier = speedMultiplier
+        });
+    }
+
+    public void LoadFromJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return;
+        try
+        {
+            GeneticsSaveData data = JsonUtility.FromJson<GeneticsSaveData>(json);
+            if (data == null) return;
+            rarity = data.rarity; element = data.element; bodyColor = data.bodyColor;
+            healthMultiplier = Mathf.Clamp(data.healthMultiplier, .8f, 1.2f);
+            damageMultiplier = Mathf.Clamp(data.damageMultiplier, .8f, 1.2f);
+            speedMultiplier = Mathf.Clamp(data.speedMultiplier, .8f, 1.2f);
+            ApplyAppearance();
+        }
+        catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки генетики: " + e.Message); }
     }
 }
