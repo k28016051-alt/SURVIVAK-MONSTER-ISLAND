@@ -1,7 +1,8 @@
 using UnityEngine;
 using Unity.Netcode;
 
-public class DinosaurTaming : MonoBehaviour
+[RequireComponent(typeof(NetworkObject))]
+public class DinosaurTaming : NetworkBehaviour
 {
     [SerializeField] private InventoryItemData preferredFood;
     [SerializeField,Min(1)] private int foodRequired=5;
@@ -12,8 +13,43 @@ public class DinosaurTaming : MonoBehaviour
     [SerializeField] private DinosaurBreeding breeding;
     [SerializeField] private PetCompanionController companion;
     private int foodGiven;
+    private readonly NetworkVariable<bool> networkTamed = new NetworkVariable<bool>(false,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    private readonly NetworkVariable<int> networkFoodGiven = new NetworkVariable<int>(0,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-    public bool IsTamed=>tamed;
+    public bool IsTamed => IsSpawned ? networkTamed.Value : tamed;
+    public int FoodGiven => IsSpawned ? networkFoodGiven.Value : foodGiven;
+
+    public override void OnNetworkSpawn()
+    {
+        networkTamed.OnValueChanged += OnNetworkTamingChanged;
+        networkFoodGiven.OnValueChanged += OnNetworkFoodChanged;
+        if (IsServer) PublishNetworkTaming(); else ApplyNetworkTaming();
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        networkTamed.OnValueChanged -= OnNetworkTamingChanged;
+        networkFoodGiven.OnValueChanged -= OnNetworkFoodChanged;
+    }
+
+    private void OnNetworkTamingChanged(bool previous, bool current) { if (!IsServer) ApplyNetworkTaming(); }
+    private void OnNetworkFoodChanged(int previous, int current) { if (!IsServer) foodGiven = current; }
+    private void PublishNetworkTaming()
+    {
+        if (!IsServer || !IsSpawned) return;
+        networkTamed.Value = tamed;
+        networkFoodGiven.Value = foodGiven;
+    }
+    private void ApplyNetworkTaming()
+    {
+        tamed = networkTamed.Value;
+        foodGiven = networkFoodGiven.Value;
+        if (breeding != null) breeding.SetTamed(tamed);
+        if (companion != null) companion.SetTamed(tamed);
+        if (tamed && creatureAI != null) creatureAI.enabled = false;
+    }
 
     private void Awake()
     {
@@ -33,6 +69,7 @@ public class DinosaurTaming : MonoBehaviour
         if (network != null && network.IsListening && !network.IsServer) return false;
         if(tamed || inventory==null || preferredFood==null || !inventory.RemoveItem(preferredFood,1))return false;
         foodGiven++;
+        PublishNetworkTaming();
         if(foodGiven>=foodRequired)
         {
             tamed=true;
@@ -43,6 +80,7 @@ public class DinosaurTaming : MonoBehaviour
             if (saveIdentity == null) saveIdentity = gameObject.AddComponent<PetSaveIdentity>();
             if (string.IsNullOrWhiteSpace(saveIdentity.PrefabKey)) saveIdentity.Configure(gameObject.name);
             if (player != null) saveIdentity.BindOwner(player);
+            PublishNetworkTaming();
             Debug.Log("SURVIVAK: существо приручено — "+name);
         }
         return true;
@@ -58,7 +96,9 @@ public class DinosaurTaming : MonoBehaviour
 
     public void SetTamedForLoad()
     {
+        if (IsSpawned && !IsServer) return;
         tamed = true;
+        PublishNetworkTaming();
         if (breeding != null) breeding.SetTamed(true);
         if (companion != null) companion.SetTamed(true);
         if (creatureAI != null) creatureAI.enabled = false;
