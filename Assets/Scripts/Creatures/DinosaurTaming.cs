@@ -48,7 +48,7 @@ public class DinosaurTaming : NetworkBehaviour
         foodGiven = networkFoodGiven.Value;
         if (breeding != null) breeding.SetTamed(tamed);
         if (companion != null) companion.SetTamed(tamed);
-        if (tamed && creatureAI != null) creatureAI.enabled = false;
+        if (creatureAI != null && ((IsSpawned && !IsServer) || companion == null)) creatureAI.enabled = false;
     }
 
     private void Awake()
@@ -79,7 +79,7 @@ public class DinosaurTaming : NetworkBehaviour
                 companion.SetTamed(true);
                 if (player != null) companion.Claim(player);
             }
-            if(creatureAI!=null)creatureAI.enabled=false;
+            if(creatureAI!=null && (companion==null || player==null))creatureAI.enabled=false;
             PetSaveIdentity saveIdentity = GetComponent<PetSaveIdentity>();
             if (saveIdentity == null) saveIdentity = gameObject.AddComponent<PetSaveIdentity>();
             if (string.IsNullOrWhiteSpace(saveIdentity.PrefabKey)) saveIdentity.Configure(gameObject.name);
