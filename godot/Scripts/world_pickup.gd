@@ -4,9 +4,11 @@ extends Area3D
 @export var amount := 5
 @export var pickup_id := ""
 var _taken := false
+var _base_height: float = 0.6
 
 func _ready() -> void:
     body_entered.connect(_on_body_entered)
+    call_deferred("_align_to_terrain")
     var authority := get_tree().current_scene.get_node_or_null("WorldAuthority")
     if authority != null and authority.has_signal("pickup_removed_received"):
         authority.pickup_removed_received.connect(_on_pickup_removed)
@@ -19,10 +21,16 @@ func _ready() -> void:
     collision.shape = shape
     add_child(collision)
 
+func _align_to_terrain() -> void:
+    var world := get_parent()
+    if world != null and world.has_method("get_terrain_height"):
+        _base_height = float(world.call("get_terrain_height", position.x, position.z)) + 0.6
+        position.y = _base_height
+
 func _process(delta: float) -> void:
     if not _taken:
         rotation.y += delta * 0.8
-        position.y = 0.6 + sin(float(Time.get_ticks_msec()) * 0.002) * 0.10
+        position.y = _base_height + sin(float(Time.get_ticks_msec()) * 0.002) * 0.10
 
 func _on_body_entered(body: Node3D) -> void:
     if _taken or not body.is_in_group("player"):
