@@ -158,6 +158,7 @@ public static class IslandRoadGenerator
             crate.transform.SetParent(wreck.transform);
             crate.transform.localPosition = new Vector3(-3.5f + i * 3f, 1.5f, 2.2f);
             crate.transform.localScale = new Vector3(1.5f, 1.2f, 1.5f);
+            crate.AddComponent<UnderwaterLootCrate>();
         }
 
         // Подводная каменная гряда с обычными узлами камня.
