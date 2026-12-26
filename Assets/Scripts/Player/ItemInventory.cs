@@ -37,6 +37,22 @@ public class ItemInventory : MonoBehaviour
         OnInventoryChanged?.Invoke(); return amount;
     }
 
+    // Использует одну единицу еды или воды из выбранного слота.
+    public bool UseItem(int index, SurvivalNeeds needs)
+    {
+        Slot slot = GetSlot(index);
+        if (slot == null || slot.item == null || needs == null || !slot.item.IsConsumable) return false;
+
+        if (slot.item.SurvivalType == SurvivalItemType.Food) needs.Eat(slot.item.RestoreAmount);
+        else if (slot.item.SurvivalType == SurvivalItemType.Water) needs.Drink(slot.item.RestoreAmount);
+        else return false;
+
+        slot.amount--;
+        if (slot.amount <= 0) { slot.amount = 0; slot.item = null; }
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
     public bool RemoveFromSlot(int index, int amount)
     {
         Slot s = GetSlot(index); if (s == null || s.item == null || amount <= 0 || s.amount < amount) return false;
