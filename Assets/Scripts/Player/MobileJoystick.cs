@@ -43,6 +43,8 @@ public class MobileJoystick : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         normalized = Vector2.ClampMagnitude(normalized, 1f);
         joystickHandle.anchoredPosition = normalized * handleRange;
         player.SetMobileMoveInput(normalized);
+        NetworkPlayerAuthority networkPlayer = player.GetComponent<NetworkPlayerAuthority>();
+        if (networkPlayer != null) NetworkInputBridge.Set(networkPlayer, normalized);
     }
 
     public void OnPointerUp(PointerEventData eventData)
@@ -51,6 +53,10 @@ public class MobileJoystick : MonoBehaviour, IPointerDownHandler, IPointerUpHand
             joystickHandle.anchoredPosition = Vector2.zero;
 
         if (player != null)
+        {
             player.ClearMobileMoveInput();
+            NetworkPlayerAuthority networkPlayer = player.GetComponent<NetworkPlayerAuthority>();
+            if (networkPlayer != null) NetworkInputBridge.Set(networkPlayer, Vector2.zero);
+        }
     }
 }
