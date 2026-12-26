@@ -42,6 +42,9 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 
 ## Recent prototype systems
 
+- `PlayerTradeManager` adds local two-player resource trades with proximity checks, editable offers, double confirmation, and cancellation if players separate or resources change. It is not networked; authoritative server transactions are still required.
+
+
 - Territory cupboard upkeep now uses UTC timestamps to catch up missed cycles on the next launch (capped at seven in-game days per launch); this remains local-only and is not server-authoritative.
 - `ClanSystem` provides local clan creation, invitations, roles, leadership transfer, member removal, and PlayerPrefs persistence. It is not shared between devices until server storage is implemented.
 
