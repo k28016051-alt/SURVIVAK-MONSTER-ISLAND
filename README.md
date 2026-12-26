@@ -24,7 +24,7 @@ Early prototype setup. This repository is not yet a complete or playable game.
 
 ## Getting started
 
-This repository currently contains source scripts and Editor generators, not a complete Unity project: scenes, prefabs, `Packages/manifest.json`, and `ProjectSettings` are not included yet. Create a new Unity 6 project with the Universal 3D (URP) template, then copy the `Assets` folder from this repository into it.
+This repository now includes a starter Unity 6 project structure with `Packages/manifest.json`, `ProjectSettings/ProjectVersion.txt`, `.gitignore`, source scripts, and Editor generators. It is still not a finished playable project: generated Unity scenes, prefabs, final art, and a tested Android build are not included. Download the repository ZIP, open its root folder in Unity Hub with a compatible Unity 6 editor, and let Unity resolve packages. If Unity reports missing or incompatible packages, use the Package Manager/Console messages to correct them.
 
 In Unity, use `SURVIVAK → Создать тестовый остров`, save the scene, then use `SURVIVAK → Добавить игрока и мобильный интерфейс` and save again. Press Play and inspect the Console. Both generators create placeholder geometry; they do not produce final art or an Android build. BuildingSaveSystem and TamedPetSaveSystem require prefab registries to be configured in the Inspector. Local PlayerPrefs saves are prototype-only and are not multiplayer/server persistence.
 
