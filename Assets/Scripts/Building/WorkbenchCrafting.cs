@@ -44,6 +44,7 @@ public class WorkbenchCrafting : MonoBehaviour
     {
         if (recipe == null || recipe.outputItem == null) return "Не назначен предмет";
         if (research == null || !research.IsUnlocked(recipe.researchId)) return "Сначала изучи чертёж";
+        if (resources == null) return "Не назначен инвентарь ресурсов";
         if (itemInventory == null) return "Не назначен инвентарь предметов";
         if (!resources.Has(ResourceNode.ResourceType.Scrap, recipe.scrapCost) ||
             !resources.Has(ResourceNode.ResourceType.Wood, recipe.woodCost)) return "Не хватает ресурсов";
