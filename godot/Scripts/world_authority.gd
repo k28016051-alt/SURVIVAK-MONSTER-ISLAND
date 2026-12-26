@@ -636,6 +636,18 @@ func _save_world() -> void:
         profiles_file.store_string(JSON.stringify({"inventories": player_inventories, "survival": survival_stats}))
         profiles_file.close()
 
+func _align_saved_structure_positions() -> void:
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire"]
+    for structure_id in structures.keys():
+        var entry: Dictionary = structures[structure_id]
+        var kind := str(entry.get("kind", ""))
+        if not ground_aligned_kinds.has(kind):
+            continue
+        var position := _to_vector3(entry.get("position", [0.0, 0.0, 0.0]))
+        position.y = _terrain_surface_height(position.x, position.z)
+        entry["position"] = [position.x, position.y, position.z]
+        structures[structure_id] = entry
+
 func _load_world() -> void:
     var path := "user://world/world_state.json"
     if FileAccess.file_exists(path):
@@ -644,6 +656,7 @@ func _load_world() -> void:
             var loaded = parsed.get("structures", {})
             if typeof(loaded) == TYPE_DICTIONARY:
                 structures = loaded
+                _align_saved_structure_positions()
             var loaded_pickups = parsed.get("pickups", {})
             if typeof(loaded_pickups) == TYPE_DICTIONARY:
                 world_pickups = loaded_pickups
