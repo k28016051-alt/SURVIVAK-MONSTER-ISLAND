@@ -63,6 +63,14 @@ public class ItemInventoryUI : MonoBehaviour
         Refresh();
     }
 
+    // Подключи к действию передачи предмета выбранному сетевому игроку.
+    public void TransferSelectedTo(Unity.Netcode.NetworkObject targetPlayer, int amount)
+    {
+        if (inventory == null || selectedSlot < 0 || targetPlayer == null || amount < 1) return;
+        if (IsNetworkedInventory()) networkInventory.RequestTransfer(selectedSlot, targetPlayer, amount);
+        Refresh();
+    }
+
     public void DropOneFromSelected()
     {
         if (inventory != null && selectedSlot >= 0)
