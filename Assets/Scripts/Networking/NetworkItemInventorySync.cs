@@ -21,6 +21,7 @@ public class NetworkItemInventorySync : NetworkBehaviour
     private NetworkList<SlotData> replicatedSlots;
     private ItemInventory localInventory;
     private bool applying;
+    private float nextInventoryAction;
 
     private void Awake()
     {
@@ -117,6 +118,7 @@ public class NetworkItemInventorySync : NetworkBehaviour
     [ServerRpc]
     private void MoveSlotServerRpc(int from, int to)
     {
+        if (!CanMutateInventory()) return;
         if (localInventory == null || from < 0 || to < 0 ||
             from >= localInventory.SlotCount || to >= localInventory.SlotCount || from == to) return;
         if (localInventory.MoveOrMerge(from, to)) PublishInventory();
@@ -125,6 +127,7 @@ public class NetworkItemInventorySync : NetworkBehaviour
     [ServerRpc]
     private void SplitSlotServerRpc(int slot)
     {
+        if (!CanMutateInventory()) return;
         if (localInventory == null || slot < 0 || slot >= localInventory.SlotCount) return;
         if (localInventory.SplitStack(slot)) PublishInventory();
     }
@@ -132,6 +135,7 @@ public class NetworkItemInventorySync : NetworkBehaviour
     [ServerRpc]
     private void UseSlotServerRpc(int slot)
     {
+        if (!CanMutateInventory()) return;
         if (localInventory == null || slot < 0 || slot >= localInventory.SlotCount) return;
         SurvivalNeeds needs = GetComponent<SurvivalNeeds>();
         if (needs != null && localInventory.UseItem(slot, needs)) PublishInventory();
@@ -140,6 +144,7 @@ public class NetworkItemInventorySync : NetworkBehaviour
     [ServerRpc]
     private void DropSlotServerRpc(int slot)
     {
+        if (!CanMutateInventory()) return;
         if (localInventory == null || droppedItemPrefab == null ||
             slot < 0 || slot >= localInventory.SlotCount) return;
         ItemInventory.Slot entry = localInventory.GetSlot(slot);
@@ -162,6 +167,7 @@ public class NetworkItemInventorySync : NetworkBehaviour
     [ServerRpc]
     private void EquipScubaServerRpc(int slot)
     {
+        if (!CanMutateInventory()) return;
         if (localInventory == null || slot < 0 || slot >= localInventory.SlotCount) return;
         if (localInventory.EquipScubaTank(slot)) PublishInventory();
     }
@@ -169,10 +175,20 @@ public class NetworkItemInventorySync : NetworkBehaviour
     [ServerRpc]
     private void UnequipScubaServerRpc()
     {
+        if (!CanMutateInventory()) return;
         ScubaTankEquipment equipment = GetComponent<ScubaTankEquipment>();
         if (equipment == null || !equipment.IsEquipped || equipment.EquippedItem == null) return;
         if (localInventory != null && localInventory.UnequipScubaTank(equipment.EquippedItem))
             PublishInventory();
+    }
+
+    private bool CanMutateInventory()
+    {
+        if (!IsServer || !IsSpawned || localInventory == null || Time.time < nextInventoryAction) return false;
+        NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+        if (authority == null || authority.Health.Value <= 0f) return false;
+        nextInventoryAction = Time.time + 0.08f;
+        return true;
     }
 
     private void OnLocalInventoryChanged()
