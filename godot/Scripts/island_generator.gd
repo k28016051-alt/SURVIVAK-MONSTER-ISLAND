@@ -272,19 +272,40 @@ func _create_trees() -> void:
         trunk.position = Vector3(x, ground_y + height * 0.5, z)
         trunk.material_override = _material(Color(0.25, 0.13, 0.07))
         add_child(trunk)
-        var foliage_color := Color(0.09, _rng.randf_range(0.25, 0.37), 0.12)
+        # Наклонные ветви соединяют ствол с кроной и ломают силуэт простого цилиндра.
+        for branch_index in 3:
+            var branch := MeshInstance3D.new()
+            var branch_mesh := CylinderMesh.new()
+            branch_mesh.top_radius = 0.045
+            branch_mesh.bottom_radius = 0.105
+            branch_mesh.height = _rng.randf_range(0.85, 1.35)
+            branch_mesh.radial_segments = 7
+            branch.mesh = branch_mesh
+            var branch_side := -1.0 if branch_index % 2 == 0 else 1.0
+            branch.position = Vector3(x + branch_side * 0.42, ground_y + height * (0.48 + float(branch_index) * 0.09), z + _rng.randf_range(-0.22, 0.22))
+            branch.rotation.z = branch_side * _rng.randf_range(0.48, 0.82)
+            branch.rotation.x = _rng.randf_range(-0.28, 0.28)
+            branch.material_override = _material(Color(0.22, 0.115, 0.06))
+            add_child(branch)
+        var foliage_color := Color(0.075, _rng.randf_range(0.23, 0.36), 0.095)
         for tier in 3:
-            var crown := MeshInstance3D.new()
-            var crown_mesh := SphereMesh.new()
-            crown_mesh.radial_segments = 16
-            crown_mesh.rings = 10
-            crown_mesh.radius = _rng.randf_range(1.05, 1.48) * (1.0 - float(tier) * 0.12)
-            crown_mesh.height = crown_mesh.radius * _rng.randf_range(1.05, 1.42)
-            crown.mesh = crown_mesh
-            crown.position = Vector3(x + _rng.randf_range(-0.22, 0.22), ground_y + height * 0.62 + float(tier) * 0.68, z + _rng.randf_range(-0.22, 0.22))
-            crown.rotation.y = _rng.randf_range(0.0, TAU)
-            crown.material_override = _foliage_material(foliage_color.lightened(float(tier) * 0.045))
-            add_child(crown)
+            var tier_y := ground_y + height * 0.62 + float(tier) * 0.68
+            var tier_radius := _rng.randf_range(1.05, 1.48) * (1.0 - float(tier) * 0.12)
+            # Несколько отдельных лиственных масс создают менее шарообразную крону.
+            for cluster_index in 3:
+                var crown := MeshInstance3D.new()
+                var crown_mesh := SphereMesh.new()
+                crown_mesh.radial_segments = 11
+                crown_mesh.rings = 7
+                crown_mesh.radius = tier_radius * _rng.randf_range(0.66, 0.88)
+                crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.82, 1.18)
+                crown.mesh = crown_mesh
+                var cluster_angle := TAU * float(cluster_index) / 3.0 + _rng.randf_range(-0.3, 0.3)
+                var cluster_offset := Vector3(cos(cluster_angle) * tier_radius * 0.34, _rng.randf_range(-0.16, 0.16), sin(cluster_angle) * tier_radius * 0.34)
+                crown.position = Vector3(x, tier_y, z) + cluster_offset
+                crown.rotation.y = _rng.randf_range(0.0, TAU)
+                crown.material_override = _foliage_material(foliage_color.lightened(float(tier) * 0.045 + float(cluster_index) * 0.012))
+                add_child(crown)
 
 
 func _foliage_material(tint: Color) -> ShaderMaterial:
