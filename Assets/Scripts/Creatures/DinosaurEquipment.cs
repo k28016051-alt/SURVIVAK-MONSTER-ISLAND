@@ -13,6 +13,8 @@ public class DinosaurEquipment : MonoBehaviour
     [SerializeField] private bool hasSaddle;
     [SerializeField,Range(0f,.8f)] private float armorDamageReduction;
     [SerializeField] private bool armorEquipped;
+    [SerializeField,Min(0f)] private float armorDurability;
+    [SerializeField,Min(1f)] private float armorMaxDurability;
 
     [Header("Груз")]
     [SerializeField,Min(1)] private int cargoCapacity=100;
@@ -30,7 +32,9 @@ public class DinosaurEquipment : MonoBehaviour
 
     public bool HasSaddle=>hasSaddle;
     public bool HasArmor=>armorEquipped;
-    public float ArmorDamageReduction=>armorEquipped?armorDamageReduction:0f;
+    public float ArmorDamageReduction=>armorEquipped && armorDurability>0?armorDamageReduction:0f;
+    public float ArmorDurability=>armorDurability;
+    public float ArmorMaxDurability=>armorMaxDurability;
     public int CargoUsed
     {
         get { int total=0; if(cargo!=null)foreach(CargoStack s in cargo)if(s!=null)total+=s.amount; return total; }
@@ -48,9 +52,37 @@ public class DinosaurEquipment : MonoBehaviour
     // Значение 0.25 означает, что броня уменьшает входящий урон на 25%.
     public bool EquipArmor(float damageReduction)
     {
-        if(damageReduction<=0)return false;
+        return EquipArmor(damageReduction,100f);
+    }
+
+    public bool EquipArmor(float damageReduction,float durability)
+    {
+        if(damageReduction<=0 || durability<=0)return false;
         armorDamageReduction=Mathf.Clamp(damageReduction,0f,.8f);
+        armorMaxDurability=durability;
+        armorDurability=durability;
         armorEquipped=true;
+        return true;
+    }
+
+    public float AbsorbDamage(float incomingDamage)
+    {
+        if(!armorEquipped || armorDurability<=0 || incomingDamage<=0)return incomingDamage;
+        float absorbed=incomingDamage*armorDamageReduction;
+        armorDurability=Mathf.Max(0f,armorDurability-absorbed);
+        if(armorDurability<=0)
+        {
+            armorEquipped=false;
+            armorDamageReduction=0f;
+            Debug.Log("SURVIVAK: броня динозавра сломалась.");
+        }
+        return incomingDamage-absorbed;
+    }
+
+    public bool RepairArmor(float durabilityAmount)
+    {
+        if(!armorEquipped || durabilityAmount<=0 || armorMaxDurability<=0)return false;
+        armorDurability=Mathf.Min(armorMaxDurability,armorDurability+durabilityAmount);
         return true;
     }
 
