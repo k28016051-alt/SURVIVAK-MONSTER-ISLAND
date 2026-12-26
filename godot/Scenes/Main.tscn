@@ -13,6 +13,11 @@ background_color = Color(0.42, 0.66, 0.82, 1)
 ambient_light_source = 3
 ambient_light_color = Color(0.78, 0.84, 0.9, 1)
 ambient_light_energy = 0.7
+tonemap_mode = 2
+tonemap_exposure = 1.0
+fog_enabled = true
+fog_light_color = Color(0.55, 0.66, 0.69, 1)
+fog_density = 0.0012
 
 [sub_resource type="PlaneMesh" id="GroundMesh"]
 size = Vector2(220, 220)
