@@ -6,6 +6,7 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 @export var hill_count := 16
 @export var tree_count := 58
 @export var rock_count := 34
+@export var rock_scatter_count := 150
 var _rng := RandomNumberGenerator.new()
 var _foliage_shader: Shader
 
@@ -20,6 +21,7 @@ func _ready() -> void:
     _create_grass()
     _create_palms()
     _create_rocks()
+    _create_rock_scatter()
     _create_ore_deposits()
     _create_cave_entrance()
     _create_underwater_reef()
@@ -398,6 +400,32 @@ func _create_rocks() -> void:
         rock.scale = Vector3(_rng.randf_range(0.8, 1.5), 0.7, _rng.randf_range(0.8, 1.4))
         rock.material_override = _material(Color(0.30, 0.32, 0.31))
         add_child(rock)
+
+func _create_rock_scatter() -> void:
+    # Единый MultiMesh добавляет сотни мелких камней без сотен отдельных draw calls.
+    var scatter := MultiMeshInstance3D.new()
+    scatter.name = "TerrainPebbleScatter"
+    var pebble_mesh := SphereMesh.new()
+    pebble_mesh.radial_segments = 8
+    pebble_mesh.rings = 5
+    pebble_mesh.radius = 1.0
+    pebble_mesh.height = 1.35
+    scatter.multimesh = MultiMesh.new()
+    scatter.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    scatter.multimesh.mesh = pebble_mesh
+    scatter.multimesh.instance_count = maxi(0, rock_scatter_count)
+    for i in scatter.multimesh.instance_count:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(12.0, island_radius * 0.86)
+        var pebble_x := cos(angle) * distance
+        var pebble_z := sin(angle) * distance
+        var size := _rng.randf_range(0.12, 0.42)
+        var pebble_scale := Vector3(size * _rng.randf_range(0.8, 1.5), size * _rng.randf_range(0.45, 0.85), size * _rng.randf_range(0.8, 1.4))
+        var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(pebble_scale)
+        var pebble_y := _terrain_height(pebble_x, pebble_z) + size * 0.20
+        scatter.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(pebble_x, pebble_y, pebble_z)))
+    scatter.material_override = _material(Color(0.28, 0.30, 0.29))
+    add_child(scatter)
 
 func _create_ore_deposits() -> void:
     # Видимые залежи руды. Это пока декорации: добыча и коллизии для кирки ещё не подключены.
