@@ -1,3 +1,5 @@
+using System.Collections;
+using Unity.Netcode;
 using UnityEngine;
 [RequireComponent(typeof(Rigidbody),typeof(Collider))]
 public class RocketProjectile : MonoBehaviour
@@ -13,10 +15,20 @@ weapon=data;owner=shooter;
 Rigidbody body=GetComponent<Rigidbody>();
 body.useGravity=false;body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
 body.velocity=direction.normalized*speed;transform.forward=direction.normalized;
-Destroy(gameObject,lifeTime);
+if (GetComponent<NetworkObject>() == null || !GetComponent<NetworkObject>().IsSpawned) Destroy(gameObject,lifeTime);
+else if (GetComponent<NetworkObject>().IsServer) StartCoroutine(ExpireAfterLifetime());
 }
+private IEnumerator ExpireAfterLifetime()
+{
+yield return new WaitForSeconds(lifeTime);
+NetworkObject networkObject = GetComponent<NetworkObject>();
+if (networkObject != null && networkObject.IsSpawned && networkObject.IsServer) networkObject.Despawn(true);
+}
+
 private void OnCollisionEnter(Collision collision)
 {
+NetworkObject networkObject = GetComponent<NetworkObject>();
+if (networkObject != null && networkObject.IsSpawned && !networkObject.IsServer) return;
 if(detonated || (owner!=null && collision.transform.root==owner.transform.root))return;
 Vector3 point=collision.contactCount>0?collision.GetContact(0).point:transform.position;
 Detonate(point);
@@ -41,6 +53,11 @@ CombatStructureHealth structure=hit.GetComponentInParent<CombatStructureHealth>(
 if(structure!=null)structure.TakeDamage(damage,weapon);
 }
 }
-Destroy(gameObject);
+NetworkObject networkObject = GetComponent<NetworkObject>();
+if (networkObject != null && networkObject.IsSpawned)
+{
+    if (networkObject.IsServer) networkObject.Despawn(true);
+}
+else Destroy(gameObject);
 }
 }
