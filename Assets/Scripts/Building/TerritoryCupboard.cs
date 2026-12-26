@@ -24,6 +24,11 @@ public class TerritoryCupboard : MonoBehaviour
     [SerializeField, Min(0)] private int metalPerCycle = 10;
     [SerializeField, Min(0f)] private float decayDamagePerCycle = 100f;
 
+    [Header("Окно рейдов (UTC)")]
+    [SerializeField] private bool raidProtectionEnabled = true;
+    [SerializeField, Range(0, 23)] private int raidStartUtcHour = 17;
+    [SerializeField, Range(1, 24)] private int raidDurationHours = 4;
+
     private float upkeepTimer;
     private bool upkeepActive = true;
     private long lastClockUtcTicks;
@@ -35,6 +40,24 @@ public class TerritoryCupboard : MonoBehaviour
     public int StoredStone => storedStone;
     public int StoredMetal => storedMetal;
     public bool UpkeepActive => upkeepActive;
+    public bool RaidProtectionEnabled => raidProtectionEnabled;
+
+    public bool IsRaidAllowedAt(Vector3 position)
+    {
+        if (Vector3.Distance(transform.position, position) > protectionRadius)
+            return true;
+        if (!raidProtectionEnabled) return true;
+
+        DateTime utc = DateTime.UtcNow;
+        int hour = utc.Hour;
+        int start = Mathf.Clamp(raidStartUtcHour, 0, 23);
+        int duration = Mathf.Clamp(raidDurationHours, 1, 24);
+        int end = (start + duration) % 24;
+
+        bool insideWindow = duration == 24 ||
+            (start < end ? hour >= start && hour < end : hour >= start || hour < end);
+        return insideWindow;
+    }
 
     public void ConfigureOwner(string id)
     {
@@ -187,6 +210,9 @@ public class TerritoryCupboard : MonoBehaviour
         public float upkeepTimer;
         public bool upkeepActive;
         public long lastClockUtcTicks;
+        public bool raidProtectionEnabled;
+        public int raidStartUtcHour;
+        public int raidDurationHours;
     }
 
     public string SaveToJson()
@@ -201,7 +227,10 @@ public class TerritoryCupboard : MonoBehaviour
             storedMetal = storedMetal,
             upkeepTimer = upkeepTimer,
             upkeepActive = upkeepActive,
-            lastClockUtcTicks = lastClockUtcTicks > 0 ? lastClockUtcTicks : DateTime.UtcNow.Ticks
+            lastClockUtcTicks = lastClockUtcTicks > 0 ? lastClockUtcTicks : DateTime.UtcNow.Ticks,
+            raidProtectionEnabled = raidProtectionEnabled,
+            raidStartUtcHour = raidStartUtcHour,
+            raidDurationHours = raidDurationHours
         });
     }
 
@@ -221,6 +250,9 @@ public class TerritoryCupboard : MonoBehaviour
             upkeepTimer = Mathf.Max(0f, data.upkeepTimer);
             upkeepActive = data.upkeepActive;
             lastClockUtcTicks = data.lastClockUtcTicks > 0 ? data.lastClockUtcTicks : DateTime.UtcNow.Ticks;
+            raidProtectionEnabled = data.raidProtectionEnabled;
+            raidStartUtcHour = Mathf.Clamp(data.raidStartUtcHour, 0, 23);
+            raidDurationHours = Mathf.Clamp(data.raidDurationHours, 1, 24);
         }
         catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки шкафа территории: " + e.Message); }
     }
