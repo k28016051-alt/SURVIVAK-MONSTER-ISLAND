@@ -286,20 +286,36 @@ func _publish_structure(structure_id: String) -> void:
         structure_state_changed.rpc(structure_id, structures[structure_id].duplicate(true))
         _save_world()
 
+func save_now() -> void:
+    if multiplayer.is_server():
+        _save_world()
+
 func _save_world() -> void:
-    var absolute := ProjectSettings.globalize_path("user://world")
-    DirAccess.make_dir_recursive_absolute(absolute)
-    var file := FileAccess.open("user://world/world_state.json", FileAccess.WRITE)
-    if file:
-        file.store_string(JSON.stringify({"structures": structures}))
-        file.close()
+    var world_absolute := ProjectSettings.globalize_path("user://world")
+    var profiles_absolute := ProjectSettings.globalize_path("user://profiles")
+    DirAccess.make_dir_recursive_absolute(world_absolute)
+    DirAccess.make_dir_recursive_absolute(profiles_absolute)
+    var world_file := FileAccess.open("user://world/world_state.json", FileAccess.WRITE)
+    if world_file:
+        world_file.store_string(JSON.stringify({"structures": structures}))
+        world_file.close()
+    var profiles_file := FileAccess.open("user://profiles/profiles.json", FileAccess.WRITE)
+    if profiles_file:
+        profiles_file.store_string(JSON.stringify({"inventories": player_inventories}))
+        profiles_file.close()
 
 func _load_world() -> void:
     var path := "user://world/world_state.json"
-    if not FileAccess.file_exists(path):
-        return
-    var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
-    if typeof(parsed) == TYPE_DICTIONARY:
-        var loaded = parsed.get("structures", {})
-        if typeof(loaded) == TYPE_DICTIONARY:
-            structures = loaded
+    if FileAccess.file_exists(path):
+        var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+        if typeof(parsed) == TYPE_DICTIONARY:
+            var loaded = parsed.get("structures", {})
+            if typeof(loaded) == TYPE_DICTIONARY:
+                structures = loaded
+    var profiles_path := "user://profiles/profiles.json"
+    if FileAccess.file_exists(profiles_path):
+        var profiles = JSON.parse_string(FileAccess.get_file_as_string(profiles_path))
+        if typeof(profiles) == TYPE_DICTIONARY:
+            var inventories = profiles.get("inventories", {})
+            if typeof(inventories) == TYPE_DICTIONARY:
+                player_inventories = inventories
