@@ -8,6 +8,8 @@ public class OxygenSystem : MonoBehaviour
     [SerializeField, Min(1f)] private float maxOxygen = 100f;
     [SerializeField, Min(0.1f)] private float oxygenLossPerSecond = 8f;
     [SerializeField, Min(0.1f)] private float oxygenRestorePerSecond = 18f;
+    [SerializeField] private InventoryItemData scubaTankItem;
+    [SerializeField, Min(0f)] private float scubaTankOxygenBonus = 100f;
 
     [Header("Урон при удушье")]
     [SerializeField, Min(0.1f)] private float damageInterval = 2f;
@@ -52,7 +54,9 @@ public class OxygenSystem : MonoBehaviour
         if (health != null && health.IsDead) return;
 
         bool underwater = player != null && player.IsSwimming;
+        float oxygenCap = MaxOxygen;
         float previous = CurrentOxygen;
+        CurrentOxygen = Mathf.Min(CurrentOxygen, oxygenCap);
 
         if (underwater)
             CurrentOxygen = Mathf.Max(0f, CurrentOxygen - oxygenLossPerSecond * Time.deltaTime);
@@ -86,7 +90,7 @@ public class OxygenSystem : MonoBehaviour
 
     public void RefillOxygen()
     {
-        CurrentOxygen = maxOxygen;
+        CurrentOxygen = MaxOxygen;
         damageTimer = 0f;
         OnOxygenChanged?.Invoke();
     }
