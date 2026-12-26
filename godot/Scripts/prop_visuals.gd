@@ -85,6 +85,13 @@ static func create_building(kind: String) -> Node3D:
             _box(root, Vector3(0, 0.36, 0), Vector3(3.0, 0.12, 3.0), wood)
             for x in [-1.0, 0.0, 1.0]:
                 _box(root, Vector3(x, 0.46, 0), Vector3(0.055, 0.08, 2.85), Color(0.25, 0.15, 0.08))
+            # Торцевые балки, металлические крепления и видимые гвозди.
+            for z in [-1.38, 1.38]:
+                _box(root, Vector3(0, 0.49, z), Vector3(2.9, 0.10, 0.12), wood)
+            for x in [-1.35, 1.35]:
+                for z in [-1.35, 1.35]:
+                    _box(root, Vector3(x, 0.55, z), Vector3(0.16, 0.12, 0.16), Color(0.24, 0.27, 0.28))
+                    _sphere(root, Vector3(x, 0.62, z), Vector3(0.035, 0.025, 0.035), Color(0.72, 0.72, 0.68))
         "wall":
             for i in 5:
                 _box(root, Vector3(0, 0.25 + float(i) * 0.48, 0), Vector3(3.0, 0.44, 0.22), plank)
@@ -92,16 +99,34 @@ static func create_building(kind: String) -> Node3D:
                 _box(root, Vector3(x, 1.2, -0.13), Vector3(0.055, 2.35, 0.035), wood)
             for x in [-1.35, 1.35]:
                 _box(root, Vector3(x, 1.2, 0), Vector3(0.18, 2.5, 0.32), wood)
+            # Диагональные распорки придают стене конструктивную жёсткость.
+            _box(root, Vector3(-0.68, 1.20, -0.15), Vector3(0.12, 2.05, 0.10), wood, Vector3(0, 0, -0.55))
+            _box(root, Vector3(0.68, 1.20, -0.15), Vector3(0.12, 2.05, 0.10), wood, Vector3(0, 0, 0.55))
+            for x in [-1.25, 1.25]:
+                for y in [0.48, 0.96, 1.44, 1.92]:
+                    _sphere(root, Vector3(x, y, -0.18), Vector3(0.035, 0.035, 0.025), Color(0.72, 0.68, 0.55))
         "door":
             for i in 5:
                 _box(root, Vector3(0, 0.25 + float(i) * 0.48, 0), Vector3(1.35, 0.44, 0.20), plank)
             _box(root, Vector3(-0.72, 1.2, 0), Vector3(0.16, 2.5, 0.3), wood)
             _box(root, Vector3(0.72, 1.2, 0), Vector3(0.16, 2.5, 0.3), wood)
             _sphere(root, Vector3(0.48, 1.2, -0.16), Vector3(0.08, 0.08, 0.08), Color(0.85, 0.68, 0.25))
+            _box(root, Vector3(0, 2.43, -0.14), Vector3(1.55, 0.14, 0.12), wood)
+            for y in [0.38, 2.0]:
+                for x in [-0.55, 0.55]:
+                    _box(root, Vector3(x, y, -0.17), Vector3(0.10, 0.28, 0.055), Color(0.25, 0.28, 0.29))
+            _sphere(root, Vector3(0.48, 1.2, -0.23), Vector3(0.045, 0.045, 0.035), Color(0.96, 0.82, 0.42))
         "chest":
             _box(root, Vector3(0, 0.42, 0), Vector3(1.4, 0.8, 0.9), wood)
             _box(root, Vector3(0, 0.86, 0), Vector3(1.45, 0.18, 0.96), plank)
             _box(root, Vector3(0, 0.53, -0.47), Vector3(0.20, 0.34, 0.06), Color(0.75, 0.59, 0.22))
+            # Металлические углы, обручи и замочная скважина.
+            for x in [-0.62, 0.62]:
+                _box(root, Vector3(x, 0.44, -0.465), Vector3(0.10, 0.78, 0.055), Color(0.30, 0.34, 0.36))
+                _box(root, Vector3(x, 0.87, 0), Vector3(0.10, 0.12, 0.92), Color(0.30, 0.34, 0.36))
+            _sphere(root, Vector3(0, 0.55, -0.52), Vector3(0.055, 0.07, 0.025), Color(0.12, 0.13, 0.14))
+            for x in [-0.45, 0.45]:
+                _sphere(root, Vector3(x, 0.87, -0.50), Vector3(0.035, 0.035, 0.025), Color(0.82, 0.76, 0.58))
         "campfire":
             for i in 8:
                 var a := TAU * float(i) / 8.0
@@ -114,6 +139,14 @@ static func create_building(kind: String) -> Node3D:
             flame_material.emission_enabled = true
             flame_material.emission = Color(1.0, 0.18, 0.025)
             flame_material.emission_energy_multiplier = 1.4
+            var ember_mat := _mat(Color(1.0, 0.42, 0.06))
+            ember_mat.emission_enabled = true
+            ember_mat.emission = Color(1.0, 0.22, 0.025)
+            ember_mat.emission_energy_multiplier = 0.8
+            for i in 5:
+                var a := TAU * float(i) / 5.0
+                var ember := _sphere(root, Vector3(cos(a) * 0.20, 0.38, sin(a) * 0.20), Vector3(0.08, 0.05, 0.08), Color(1.0, 0.32, 0.035))
+                ember.material_override = ember_mat
         _:
             _box(root, Vector3(0, 0.5, 0), Vector3(2.0, 1.0, 0.3), wood)
     return root
