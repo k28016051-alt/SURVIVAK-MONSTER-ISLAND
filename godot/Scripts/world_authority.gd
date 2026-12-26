@@ -273,10 +273,22 @@ func update_player_state_server(account_id: String, position: Vector3, inventory
     player_positions[account_id] = [position.x, position.y, position.z]
     player_inventories[account_id] = inventory.duplicate(true)
 
+func _terrain_surface_height(x: float, z: float) -> float:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return 0.0
+    var world := scene.get_node_or_null("World")
+    if world != null and world.has_method("get_terrain_height"):
+        return float(world.call("get_terrain_height", x, z))
+    return 0.0
+
 func register_structure_server(structure_id: String, kind: String, position: Vector3,
         owner_account_id: String, lock_code: String = "") -> void:
     if not multiplayer.is_server() or structure_id.is_empty() or structure_id.length() > 80:
         return
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire"]
+    if ground_aligned_kinds.has(kind):
+        position.y = _terrain_surface_height(position.x, position.z)
     var entry := {
         "kind": kind,
         "position": [position.x, position.y, position.z],
