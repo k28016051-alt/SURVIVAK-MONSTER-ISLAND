@@ -1,4 +1,5 @@
-#if UNITY_EDITOR
+ #if UNITY_EDITOR
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -7,6 +8,7 @@ using UnityEngine.UI;
 using UnityEditor.Events;
 using UnityEngine.SceneManagement;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using Unity.Netcode.Transports.UTP;
 
 /// <summary>Добавляет базового игрока, камеру и мобильные системы в открытую сцену.</summary>
@@ -69,6 +71,9 @@ public static class CreateSurvivakStarterPlayer
         player.AddComponent<MobileInventoryPanel>();
         player.AddComponent<PlayerChatManager>();
         player.AddComponent<PlayerChatPanel>();
+        player.AddComponent<WeaponCombatController>();
+        player.AddComponent<CombatArmor>();
+        player.AddComponent<MobileCombatPanel>();
         player.AddComponent<ServerBrowserManager>();
         player.AddComponent<ServerBrowserPanel>();
         player.AddComponent<PvPNetworkPanel>();
@@ -83,6 +88,8 @@ public static class CreateSurvivakStarterPlayer
         CreateMobileControls(player.transform, camera, player.GetComponent<ThirdPersonPlayer>(),
             player.GetComponent<PlayerInteractor>(), player.GetComponent<MobileInventoryPanel>(),
             player.GetComponent<PlayerChatPanel>(), player.GetComponent<ServerBrowserPanel>());
+
+        CreateNetworkPlayerPrefab(player);
 
         Selection.activeGameObject = player;
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
@@ -205,6 +212,71 @@ public static class CreateSurvivakStarterPlayer
         text.raycastTarget = false;
     }
 
+
+    private static void CreateNetworkPlayerPrefab(GameObject scenePlayer)
+    {
+        if (scenePlayer.GetComponent<NetworkObject>() == null)
+            scenePlayer.AddComponent<NetworkObject>();
+        if (scenePlayer.GetComponent<NetworkTransform>() == null)
+            scenePlayer.AddComponent<NetworkTransform>();
+        if (scenePlayer.GetComponent<NetworkPlayerAuthority>() == null)
+            scenePlayer.AddComponent<NetworkPlayerAuthority>();
+        if (scenePlayer.GetComponent<NetworkItemInventorySync>() == null)
+            scenePlayer.AddComponent<NetworkItemInventorySync>();
+        if (scenePlayer.GetComponent<NetworkResourceInventorySync>() == null)
+            scenePlayer.AddComponent<NetworkResourceInventorySync>();
+        if (scenePlayer.GetComponent<NetworkGameplayCommands>() == null)
+            scenePlayer.AddComponent<NetworkGameplayCommands>();
+        if (scenePlayer.GetComponent<NetworkWeaponAuthority>() == null)
+            scenePlayer.AddComponent<NetworkWeaponAuthority>();
+
+        string folder = "Assets/Prefabs";
+        if (!AssetDatabase.IsValidFolder(folder))
+            AssetDatabase.CreateFolder("Assets", "Prefabs");
+        string path = folder + "/SURVIVAK_Player.prefab";
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(scenePlayer, path);
+        if (prefab == null)
+        {
+            Debug.LogError("SURVIVAK: не удалось создать сетевой Player Prefab.");
+            return;
+        }
+
+        InventoryItemData[] items = AssetDatabase.FindAssets("t:InventoryItemData")
+            .Select(guid => AssetDatabase.LoadAssetAtPath<InventoryItemData>(AssetDatabase.GUIDToAssetPath(guid)))
+            .Where(item => item != null).ToArray();
+        CombatItemData[] weapons = AssetDatabase.FindAssets("t:CombatItemData")
+            .Select(guid => AssetDatabase.LoadAssetAtPath<CombatItemData>(AssetDatabase.GUIDToAssetPath(guid)))
+            .Where(item => item != null).ToArray();
+
+        NetworkItemInventorySync itemSync = prefab.GetComponent<NetworkItemInventorySync>();
+        if (itemSync != null)
+        {
+            SerializedObject serialized = new SerializedObject(itemSync);
+            serialized.FindProperty("itemCatalog").arraySize = items.Length;
+            for (int i = 0; i < items.Length; i++)
+                serialized.FindProperty("itemCatalog").GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        NetworkWeaponAuthority weaponSync = prefab.GetComponent<NetworkWeaponAuthority>();
+        if (weaponSync != null)
+        {
+            SerializedObject serialized = new SerializedObject(weaponSync);
+            serialized.FindProperty("weaponCatalog").arraySize = weapons.Length;
+            for (int i = 0; i < weapons.Length; i++)
+                serialized.FindProperty("weaponCatalog").GetArrayElementAtIndex(i).objectReferenceValue = weapons[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        NetworkManager manager = Object.FindFirstObjectByType<NetworkManager>();
+        if (manager != null)
+        {
+            manager.NetworkConfig.PlayerPrefab = prefab;
+            EditorUtility.SetDirty(manager);
+        }
+        EditorUtility.SetDirty(prefab);
+        Debug.Log("SURVIVAK: создан Assets/Prefabs/SURVIVAK_Player.prefab с сетевыми компонентами и каталогами предметов. Player Prefab назначен в NetworkManager.");
+    }
 
     private static void EnsureNetworkManager()
     {
