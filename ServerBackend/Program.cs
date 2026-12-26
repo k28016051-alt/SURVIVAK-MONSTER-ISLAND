@@ -79,7 +79,7 @@ byte[] HashPassword(string password, byte[] salt) =>
 
 string IssueToken(UserRecord user)
 {
-    var payload = JsonSerializer.SerializeToUtf8Bytes(new TokenClaims
+    var payload = JsonSerializer.SerializeToUtf8Bytes(new
     {
         sub = user.AccountId,
         name = user.DisplayName,
@@ -108,7 +108,6 @@ async Task SaveUsersAsync()
 }
 
 record AuthRequest(string UserName, string Password, string? DisplayName);
-sealed class TokenClaims { public string sub = ""; public string name = ""; public long exp; }
 sealed class UserRecord
 {
     public string AccountId { get; set; } = "";
