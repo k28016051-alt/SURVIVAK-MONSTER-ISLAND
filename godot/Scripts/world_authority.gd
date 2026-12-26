@@ -57,6 +57,29 @@ func initialize_server() -> void:
             register_structure_server("wild_leviathan", "leviathan", Vector3(91.0, -2.0, 4.0), "wild")
             structures["wild_leviathan"]["health"] = 1800.0
             structures["wild_leviathan"]["food_required"] = 8
+        var extra_creatures := [
+            ["wild_raptor", "raptor", Vector3(15.0, 0.0, 18.0), 1500.0],
+            ["wild_triceratops", "triceratops", Vector3(-28.0, 0.0, 14.0), 2400.0],
+            ["wild_spinosaurus", "spinosaurus", Vector3(48.0, 0.0, 24.0), 3600.0],
+            ["wild_pteranodon", "pteranodon", Vector3(-42.0, 8.0, -30.0), 1100.0],
+            ["boss_dragon", "boss_dragon", Vector3(58.0, 0.0, -48.0), 9000.0],
+            ["boss_titan", "boss_titan", Vector3(-58.0, 0.0, -48.0), 14000.0]
+        ]
+        for creature in extra_creatures:
+            var creature_id := str(creature[0])
+            if not structures.has(creature_id):
+                register_structure_server(creature_id, str(creature[1]), creature[2], "wild")
+                structures[creature_id]["health"] = float(creature[3])
+                structures[creature_id]["food_required"] = 8 if str(creature[1]).begins_with("boss_") else 4
+        var world_machines := [
+            ["buggy_display", "buggy", Vector3(9.0, 0.0, 14.0)],
+            ["copters_display", "helicopter", Vector3(-12.0, 0.0, 15.0)],
+            ["stone_crusher_display", "crusher", Vector3(14.0, 0.0, -12.0)]
+        ]
+        for machine in world_machines:
+            var machine_id := str(machine[0])
+            if not structures.has(machine_id):
+                register_structure_server(machine_id, str(machine[1]), machine[2], "world")
         if world_pickups.is_empty():
             world_pickups = {"wood_a": {"item": "wood", "amount": 15, "position": [3.0, 0.6, 2.0]}, "stone_a": {"item": "stone", "amount": 10, "position": [-4.0, 0.6, 3.0]}, "wood_b": {"item": "wood", "amount": 20, "position": [7.0, 0.6, -5.0]}, "meat_a": {"item": "meat", "amount": 3, "position": [-7.0, 0.6, -4.0]}, "water_a": {"item": "water", "amount": 3, "position": [5.0, 0.6, 8.0]}}
 
@@ -85,7 +108,7 @@ func _tick_creatures() -> void:
     for creature_id in structures.keys():
         var entry: Dictionary = structures[creature_id]
         var kind := str(entry.get("kind", ""))
-        if not ["bear", "dinosaur", "lion", "leviathan", "godzilla", "baby_godzilla"].has(kind):
+        if not ["bear", "dinosaur", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"].has(kind):
             continue
         if bool(entry.get("dead", false)):
             continue
@@ -395,7 +418,7 @@ func request_dinosaur_feed(structure_id: String) -> void:
     if account_id.is_empty() or not player_positions.has(account_id):
         return
     var entry: Dictionary = structures[structure_id]
-    if not ["dinosaur", "bear", "lion", "leviathan"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
+    if not ["dinosaur", "bear", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
         return
     if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > INTERACTION_RANGE:
         return
