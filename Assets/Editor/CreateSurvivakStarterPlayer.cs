@@ -249,6 +249,8 @@ public static class CreateSurvivakStarterPlayer
             scenePlayer.AddComponent<NetworkResourceInventorySync>();
         if (scenePlayer.GetComponent<NetworkGameplayCommands>() == null)
             scenePlayer.AddComponent<NetworkGameplayCommands>();
+        if (scenePlayer.GetComponent<NetworkCreatureCommands>() == null)
+            scenePlayer.AddComponent<NetworkCreatureCommands>();
         if (scenePlayer.GetComponent<NetworkBuildCommand>() == null)
             scenePlayer.AddComponent<NetworkBuildCommand>();
         if (scenePlayer.GetComponent<NetworkWeaponAuthority>() == null)
@@ -360,6 +362,7 @@ public static class CreateSurvivakStarterPlayer
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkWeaponAuthority>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkBuildCommand>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkGameplayCommands>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkCreatureCommands>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkResourceInventorySync>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkItemInventorySync>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkPlayerAuthority>());
