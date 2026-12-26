@@ -233,15 +233,12 @@ func _interact_placeholder() -> void:
     _refresh_inventory()
 
 func _interact_local_consumable() -> void:
+    if _authority == null:
+        return
     if int(inventory.get("meat", 0)) > 0:
-        inventory["meat"] = int(inventory["meat"]) - 1
-        if is_instance_valid(_survival_hud):
-            _survival_hud.restore_food(35.0)
+        _authority.request_use_consumable("meat")
     elif int(inventory.get("water", 0)) > 0:
-        inventory["water"] = int(inventory["water"]) - 1
-        if is_instance_valid(_survival_hud):
-            _survival_hud.restore_water(45.0)
-    _refresh_inventory()
+        _authority.request_use_consumable("water")
 
 func _unhandled_key_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode == KEY_B:
