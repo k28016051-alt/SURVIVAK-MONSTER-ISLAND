@@ -6,6 +6,8 @@ public class BuildSystem : MonoBehaviour
     [Header("Камера и инвентарь")]
     [SerializeField] private Camera playerCamera;
     [SerializeField] private Inventory inventory;
+    [Header("Защита территории")]
+    [SerializeField] private string builderId = "local_player";
 
     [Header("Фундаменты: дерево, камень, металл, металл высокого качества")]
     [SerializeField] private GameObject[] foundationPrefabs = new GameObject[4];
@@ -86,6 +88,16 @@ public class BuildSystem : MonoBehaviour
             position.z = Mathf.Round(position.z / gridSize) * gridSize;
         }
 
+        TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
+        foreach (TerritoryCupboard cupboard in cupboards)
+        {
+            if (cupboard != null && !cupboard.IsBuildAllowed(position, builderId))
+            {
+                Debug.Log("Строительство запрещено: территория защищена чужим шкафом.");
+                return;
+            }
+        }
+
         if (!TryPayPlacementCost(selectedTier))
             return;
 
@@ -116,6 +128,16 @@ public class BuildSystem : MonoBehaviour
         {
             Debug.Log("Наведи прицел на свою постройку.");
             return;
+        }
+
+        TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
+        foreach (TerritoryCupboard cupboard in cupboards)
+        {
+            if (cupboard != null && !cupboard.IsBuildAllowed(structure.transform.position, builderId))
+            {
+                Debug.Log("Нельзя улучшать постройку на чужой территории.");
+                return;
+            }
         }
 
         BuildableStructure.MaterialTier nextTier;
