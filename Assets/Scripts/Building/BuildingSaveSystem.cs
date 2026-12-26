@@ -51,8 +51,8 @@ public class BuildingSaveSystem : MonoBehaviour
         {
             if (identity == null || string.IsNullOrWhiteSpace(identity.PrefabKey)) continue;
             identity.EnsureId();
-            StorageChest chest = identity.GetComponent<StorageChest>();
-            DoorLock door = identity.GetComponent<DoorLock>();
+            StorageChest chest = identity.GetComponentInChildren<StorageChest>(true);
+            DoorLock door = identity.GetComponentInChildren<DoorLock>(true);
             data.buildings.Add(new BuildingRecord
             {
                 id = identity.PersistentId,
@@ -98,10 +98,10 @@ public class BuildingSaveSystem : MonoBehaviour
             identity.transform.SetPositionAndRotation(record.position, record.rotation);
             identity.transform.localScale = record.scale;
 
-            StorageChest chest = identity.GetComponent<StorageChest>();
+            StorageChest chest = identity.GetComponentInChildren<StorageChest>(true);
             if (chest != null && !string.IsNullOrEmpty(record.chestJson)) chest.LoadFromJson(record.chestJson);
 
-            DoorLock door = identity.GetComponent<DoorLock>();
+            DoorLock door = identity.GetComponentInChildren<DoorLock>(true);
             if (door != null && record.hasDoor) door.SetOpenForLoad(record.doorOpen);
         }
     }
