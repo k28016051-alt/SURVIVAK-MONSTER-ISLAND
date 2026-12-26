@@ -518,6 +518,7 @@ func register_offline_player() -> void:
         return
     register_player_server("offline_player")
 
+@rpc("any_peer", "call_remote", "reliable")
 func request_pickup(pickup_id: String) -> void:
     if not multiplayer.is_server():
         return
@@ -563,6 +564,7 @@ func request_use_consumable(item_id: String) -> void:
         inventory_snapshot_received.emit(inventory.duplicate(true))
         survival_snapshot_received.emit(stats.duplicate(true))
 
+@rpc("any_peer", "call_remote", "reliable")
 func request_place_building(kind: String, position: Vector3) -> void:
     if not multiplayer.is_server():
         return
@@ -644,6 +646,7 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
         structures[target_id] = entry
         _publish_structure(target_id)
 
+@rpc("any_peer", "call_remote", "reliable")
 func request_melee_attack(target_id: String) -> void:
     if not multiplayer.is_server():
         return
