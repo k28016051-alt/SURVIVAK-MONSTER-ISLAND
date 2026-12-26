@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 using UnityEngine.UI;
 
 public class DoorKeypad : MonoBehaviour
@@ -64,6 +65,21 @@ public class DoorKeypad : MonoBehaviour
         if (enteredCode.Length != codeLength)
         {
             SetMessage("Введи все четыре цифры");
+            return;
+        }
+
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            NetworkObject player = NetworkManager.Singleton.LocalClient != null ? NetworkManager.Singleton.LocalClient.PlayerObject : null;
+            NetworkObject doorObject = targetDoor.GetComponent<NetworkObject>();
+            NetworkBuildingCommands commands = player != null ? player.GetComponent<NetworkBuildingCommands>() : null;
+            if (doorObject != null && commands != null)
+            {
+                commands.RequestDoorUnlock(doorObject, enteredCode);
+                SetMessage("Проверка кода сервером...");
+                ClearCode();
+            }
+            else SetMessage("Сетевая дверь не настроена");
             return;
         }
 
