@@ -43,6 +43,8 @@ public class PvPNetworkSession : MonoBehaviour
 
     private void Awake()
     {
+        if (string.IsNullOrWhiteSpace(tokenSigningSecret))
+            tokenSigningSecret = Environment.GetEnvironmentVariable("SURVIVAK_TOKEN_SECRET") ?? string.Empty;
         manager = GetComponent<NetworkManager>();
         transport = GetComponent<UnityTransport>();
         if (manager == null) manager = NetworkManager.Singleton;
