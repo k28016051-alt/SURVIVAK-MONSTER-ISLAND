@@ -29,8 +29,9 @@ public class TerritoryCupboardPanel : MonoBehaviour
         }
         if (statusText == null) return;
         if (cupboard == null) { statusText.text = "Шкаф не выбран"; return; }
-        if (!cupboard.CanAccess(playerId)) { statusText.text = "Нет доступа к шкафу"; return; }
-        statusText.text = "ШКАФ ТЕРРИТОРИИ\n" +
+        bool online = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
+        if (!online && !cupboard.CanAccess(playerId)) { statusText.text = "Нет доступа к шкафу"; return; }
+        statusText.text = "ШКАФ ТЕРРИТОРИИ" + (online ? " (сервер проверит доступ)" : "") + "\n" +
             $"Дерево: {cupboard.StoredWood}\nКамень: {cupboard.StoredStone}\nМеталл: {cupboard.StoredMetal}\n" +
             $"Радиус защиты: {cupboard.ProtectionRadius:0} м\n" +
             $"Содержание: {(cupboard.UpkeepActive ? "оплачено" : "не хватает ресурсов")}";
