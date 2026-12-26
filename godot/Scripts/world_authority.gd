@@ -22,6 +22,7 @@ var survival_stats: Dictionary = {}
 var world_pickups: Dictionary = {}
 var _survival_elapsed := 0.0
 var _save_elapsed := 0.0
+var _creature_elapsed := 0.0
 const PLAYER_MOVE_SPEED := 5.5
 const PLAYER_INPUT_TIMEOUT := 0.35
 
@@ -48,6 +49,14 @@ func initialize_server() -> void:
             register_structure_server("godzilla_egg", "godzilla_egg", Vector3(28.0, 0.0, -22.0), "wild")
             structures["godzilla_egg"]["health"] = 1000.0
             structures["godzilla_egg"]["hatch_progress"] = 0
+        if not structures.has("wild_lion"):
+            register_structure_server("wild_lion", "lion", Vector3(-22.0, 0.0, -18.0), "wild")
+            structures["wild_lion"]["health"] = 220.0
+            structures["wild_lion"]["food_required"] = 4
+        if not structures.has("wild_leviathan"):
+            register_structure_server("wild_leviathan", "leviathan", Vector3(91.0, -2.0, 4.0), "wild")
+            structures["wild_leviathan"]["health"] = 1800.0
+            structures["wild_leviathan"]["food_required"] = 8
         if world_pickups.is_empty():
             world_pickups = {"wood_a": {"item": "wood", "amount": 15, "position": [3.0, 0.6, 2.0]}, "stone_a": {"item": "stone", "amount": 10, "position": [-4.0, 0.6, 3.0]}, "wood_b": {"item": "wood", "amount": 20, "position": [7.0, 0.6, -5.0]}, "meat_a": {"item": "meat", "amount": 3, "position": [-7.0, 0.6, -4.0]}, "water_a": {"item": "water", "amount": 3, "position": [5.0, 0.6, 8.0]}}
 
@@ -55,6 +64,10 @@ func _process(delta: float) -> void:
     if not multiplayer.is_server():
         return
     _process_server_movement(delta)
+    _creature_elapsed += delta
+    if _creature_elapsed >= 0.4:
+        _creature_elapsed = 0.0
+        _tick_creatures()
     _survival_elapsed += delta
     if _survival_elapsed >= 1.0:
         _survival_elapsed = 0.0
@@ -63,6 +76,67 @@ func _process(delta: float) -> void:
     if _save_elapsed >= 30.0:
         _save_elapsed = 0.0
         _save_world()
+
+
+func _tick_creatures() -> void:
+    if player_positions.is_empty():
+        return
+    var player_ids := player_positions.keys()
+    for creature_id in structures.keys():
+        var entry: Dictionary = structures[creature_id]
+        var kind := str(entry.get("kind", ""))
+        if not ["bear", "dinosaur", "lion", "leviathan", "godzilla", "baby_godzilla"].has(kind):
+            continue
+        if bool(entry.get("dead", false)):
+            continue
+        var position := _to_vector3(entry.get("position", [0.0, 0.0, 0.0]))
+        var owner := str(entry.get("owner", "wild"))
+        var tamed := bool(entry.get("tamed", false))
+        var target_id := ""
+        var target_distance := 99999.0
+        for account_id in player_ids:
+            var candidate := _to_vector3(player_positions[account_id])
+            var distance := position.distance_to(candidate)
+            if distance < target_distance:
+                target_distance = distance
+                target_id = str(account_id)
+        if target_id.is_empty():
+            continue
+        var target_position := _to_vector3(player_positions[target_id])
+        var command := str(entry.get("pet_command", "follow"))
+        var should_move := false
+        var speed := 1.8
+        if tamed:
+            if owner == target_id and command == "follow" and target_distance > 3.2:
+                should_move = true
+                speed = 3.0
+            elif owner != target_id and command == "defend" and target_distance < 8.0:
+                should_move = true
+                speed = 2.8
+        elif kind != "leviathan" and target_distance < (12.0 if kind == "godzilla" else 9.0):
+            should_move = true
+            speed = 2.4 if kind == "godzilla" else 3.1
+        if should_move:
+            var direction := target_position - position
+            direction.y = 0.0
+            if direction.length() > 0.1:
+                position += direction.normalized() * speed * 0.4
+        if not tamed and target_distance < (5.0 if kind == "godzilla" else 2.2):
+            var now := Time.get_ticks_msec() / 1000.0
+            var last_attack := float(entry.get("last_attack", 0.0))
+            if now - last_attack >= 1.8:
+                var stats: Dictionary = survival_stats.get(target_id, {})
+                stats["health"] = maxf(0.0, float(stats.get("health", 100.0)) - (18.0 if kind == "godzilla" else 8.0))
+                survival_stats[target_id] = stats
+                entry["last_attack"] = now
+                var peer_id := _peer_for_account(target_id)
+                if peer_id > 0:
+                    survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
+                elif multiplayer.multiplayer_peer == null and target_id == "offline_player":
+                    survival_snapshot_received.emit(stats.duplicate(true))
+        entry["position"] = [position.x, position.y, position.z]
+        structures[creature_id] = entry
+        _publish_structure(str(creature_id))
 
 func _process_server_movement(delta: float) -> void:
     var now := Time.get_ticks_msec() / 1000.0
@@ -268,7 +342,7 @@ func request_dinosaur_feed(structure_id: String) -> void:
     if account_id.is_empty() or not player_positions.has(account_id):
         return
     var entry: Dictionary = structures[structure_id]
-    if not ["dinosaur", "bear"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
+    if not ["dinosaur", "bear", "lion"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
         return
     if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > INTERACTION_RANGE:
         return
