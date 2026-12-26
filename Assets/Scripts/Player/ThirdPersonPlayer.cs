@@ -35,6 +35,8 @@ public class ThirdPersonPlayer : MonoBehaviour
 
     private void Update()
     {
+        Health health = GetComponent<Health>();
+        if (health != null && health.IsDead) return;
         if (cameraTransform == null) return;
 
         Vector2 input;
