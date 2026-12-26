@@ -16,19 +16,19 @@ Rigidbody body=GetComponent<Rigidbody>();
 body.useGravity=false;body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
 body.velocity=direction.normalized*speed;transform.forward=direction.normalized;
 if (GetComponent<NetworkObject>() == null || !GetComponent<NetworkObject>().IsSpawned) Destroy(gameObject,lifeTime);
-else if (GetComponent<NetworkObject>().IsServer) StartCoroutine(ExpireAfterLifetime());
+else if (GetComponent<NetworkObject>().NetworkManager != null && GetComponent<NetworkObject>().NetworkManager.IsServer) StartCoroutine(ExpireAfterLifetime());
 }
 private IEnumerator ExpireAfterLifetime()
 {
 yield return new WaitForSeconds(lifeTime);
 NetworkObject networkObject = GetComponent<NetworkObject>();
-if (networkObject != null && networkObject.IsSpawned && networkObject.IsServer) networkObject.Despawn(true);
+if (networkObject != null && networkObject.IsSpawned && networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) networkObject.Despawn(true);
 }
 
 private void OnCollisionEnter(Collision collision)
 {
 NetworkObject networkObject = GetComponent<NetworkObject>();
-if (networkObject != null && networkObject.IsSpawned && !networkObject.IsServer) return;
+if (networkObject != null && networkObject.IsSpawned && !networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) return;
 if(detonated || (owner!=null && collision.transform.root==owner.transform.root))return;
 Vector3 point=collision.contactCount>0?collision.GetContact(0).point:transform.position;
 Detonate(point);
@@ -65,7 +65,7 @@ if(structure!=null)structure.TakeDamage(damage,weapon);
 NetworkObject networkObject = GetComponent<NetworkObject>();
 if (networkObject != null && networkObject.IsSpawned)
 {
-    if (networkObject.IsServer) networkObject.Despawn(true);
+    if (networkObject.NetworkManager != null && networkObject.NetworkManager.IsServer) networkObject.Despawn(true);
 }
 else Destroy(gameObject);
 }
