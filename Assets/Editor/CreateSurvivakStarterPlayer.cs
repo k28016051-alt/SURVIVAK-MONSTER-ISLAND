@@ -242,6 +242,14 @@ public static class CreateSurvivakStarterPlayer
         GameObject c4Prefab = EnsureNetworkC4Prefab(folder);
         GameObject[,] buildPrefabs = EnsureNetworkBuildPrefabs(folder);
 
+        BuildSystem sceneBuildSystem = scenePlayer.GetComponent<BuildSystem>();
+        if (sceneBuildSystem != null)
+        {
+            SerializedObject sceneBuildData = new SerializedObject(sceneBuildSystem);
+            AssignBuildPrefabArrays(sceneBuildData, buildPrefabs);
+            sceneBuildData.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         string path = folder + "/SURVIVAK_Player.prefab";
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(scenePlayer, path);
         if (prefab == null)
@@ -326,6 +334,17 @@ public static class CreateSurvivakStarterPlayer
             EditorUtility.SetDirty(manager);
         }
         EditorUtility.SetDirty(prefab);
+
+        // The scene preview player stays offline; only the prefab asset is spawned by Netcode.
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkWeaponAuthority>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkBuildCommand>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkGameplayCommands>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkResourceInventorySync>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkItemInventorySync>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkPlayerAuthority>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkTransform>());
+        Object.DestroyImmediate(scenePlayer.GetComponent<NetworkObject>());
+
         Debug.Log("SURVIVAK: создан Assets/Prefabs/SURVIVAK_Player.prefab с сетевыми компонентами и каталогами предметов. Player Prefab назначен в NetworkManager.");
     }
 
