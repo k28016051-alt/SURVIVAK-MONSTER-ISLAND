@@ -67,9 +67,12 @@ public class WorkbenchCrafting : MonoBehaviour
             return false;
         }
 
-        if (!resources.Spend(ResourceNode.ResourceType.Scrap, recipe.scrapCost) ||
-            !resources.Spend(ResourceNode.ResourceType.Wood, recipe.woodCost))
+        bool scrapSpent = recipe.scrapCost == 0 || resources.Spend(ResourceNode.ResourceType.Scrap, recipe.scrapCost);
+        bool woodSpent = recipe.woodCost == 0 || resources.Spend(ResourceNode.ResourceType.Wood, recipe.woodCost);
+        if (!scrapSpent || !woodSpent)
         {
+            if (scrapSpent && recipe.scrapCost > 0) resources.Add(ResourceNode.ResourceType.Scrap, recipe.scrapCost);
+            if (woodSpent && recipe.woodCost > 0) resources.Add(ResourceNode.ResourceType.Wood, recipe.woodCost);
             RemoveAddedItem(recipe.outputItem, recipe.outputAmount);
             return false;
         }
