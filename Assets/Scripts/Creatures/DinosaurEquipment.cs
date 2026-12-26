@@ -166,4 +166,46 @@ public class DinosaurEquipment : MonoBehaviour
         }
         return transferred;
     }
+
+    [Serializable] private class EquipmentSaveData
+    {
+        public bool hasSaddle; public float armorDamageReduction; public bool armorEquipped;
+        public float armorDurability; public float armorMaxDurability; public int cargoCapacity;
+        public CargoStack[] cargo;
+    }
+
+    public string SaveToJson()
+    {
+        return JsonUtility.ToJson(new EquipmentSaveData {
+            hasSaddle = hasSaddle, armorDamageReduction = armorDamageReduction,
+            armorEquipped = armorEquipped, armorDurability = armorDurability,
+            armorMaxDurability = armorMaxDurability, cargoCapacity = cargoCapacity, cargo = cargo
+        });
+    }
+
+    public void LoadFromJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return;
+        try
+        {
+            EquipmentSaveData data = JsonUtility.FromJson<EquipmentSaveData>(json);
+            if (data == null) return;
+            hasSaddle = data.hasSaddle;
+            armorDamageReduction = Mathf.Clamp(data.armorDamageReduction, 0f, .8f);
+            armorMaxDurability = Mathf.Max(0f, data.armorMaxDurability);
+            armorDurability = Mathf.Clamp(data.armorDurability, 0f, armorMaxDurability);
+            armorEquipped = data.armorEquipped && armorDurability > 0f;
+            if (data.cargo != null)
+            {
+                cargo = new CargoStack[6];
+                for (int i = 0; i < cargo.Length; i++)
+                {
+                    if (i < data.cargo.Length && data.cargo[i] != null)
+                        cargo[i] = new CargoStack { resource = data.cargo[i].resource, amount = Mathf.Max(0, data.cargo[i].amount) };
+                    else cargo[i] = new CargoStack { resource = (ResourceNode.ResourceType)i };
+                }
+            }
+        }
+        catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки экипировки динозавра: " + e.Message); }
+    }
 }
