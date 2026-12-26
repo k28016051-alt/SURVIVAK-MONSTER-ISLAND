@@ -61,7 +61,9 @@ public class NetworkPlayerAuthority : NetworkBehaviour
         }
         Hunger.OnValueChanged += OnNeedsChanged;
         Thirst.OnValueChanged += OnNeedsChanged;
+        Health.OnValueChanged += OnHealthChanged;
         ApplyNeeds();
+        ApplyHealth();
         if (IsOwner && oldMovement != null) oldMovement.enabled = false;
     }
 
@@ -69,9 +71,18 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     {
         Hunger.OnValueChanged -= OnNeedsChanged;
         Thirst.OnValueChanged -= OnNeedsChanged;
+        Health.OnValueChanged -= OnHealthChanged;
     }
 
     private void OnNeedsChanged(float previous, float current) => ApplyNeeds();
+    private void OnHealthChanged(float previous, float current) => ApplyHealth();
+
+    private void ApplyHealth()
+    {
+        if (IsServer) return;
+        global::Health legacyHealth = GetComponent<global::Health>();
+        if (legacyHealth != null) legacyHealth.ApplyNetworkState(Health.Value);
+    }
 
     private void ApplyNeeds()
     {
