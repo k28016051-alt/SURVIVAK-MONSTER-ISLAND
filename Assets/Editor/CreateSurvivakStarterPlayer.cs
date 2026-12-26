@@ -71,6 +71,7 @@ public static class CreateSurvivakStarterPlayer
         player.AddComponent<PlayerChatPanel>();
         player.AddComponent<ServerBrowserManager>();
         player.AddComponent<ServerBrowserPanel>();
+        player.AddComponent<PvPNetworkPanel>();
 
         FollowCamera follow = camera.GetComponent<FollowCamera>();
         if (follow == null) follow = camera.gameObject.AddComponent<FollowCamera>();
