@@ -302,6 +302,6 @@ public class WeaponCombatController : MonoBehaviour
         GameObject charge = Instantiate(c4ChargePrefab, position, Quaternion.identity);
         TimedCombatExplosive explosive = charge.GetComponent<TimedCombatExplosive>();
         if (explosive == null) explosive = charge.AddComponent<TimedCombatExplosive>();
-        explosive.Initialize(equippedItem, c4FuseSeconds);
+        explosive.Initialize(equippedItem, c4FuseSeconds, gameObject);
     }
 }
