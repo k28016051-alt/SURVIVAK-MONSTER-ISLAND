@@ -3,6 +3,9 @@ using UnityEngine;
 public class CreatureAI : MonoBehaviour
 {
     public enum CreatureRole { Passive, Defensive, Predator, Boss }
+    [SerializeField] private CreatureProfile profile;
+    private CreatureCombatAbilities specialAbilities;
+
     [Header("Тип существа")]
     [SerializeField] private CreatureRole role=CreatureRole.Predator;
     [SerializeField] private float maxHealth=120f;
@@ -25,7 +28,18 @@ public class CreatureAI : MonoBehaviour
     public float Health=>health;
     public float MaxHealth=>maxHealth;
 
-    private void Awake(){health=maxHealth;ChooseWanderTarget();}
+    private void Awake()
+    {
+        if(profile!=null)
+        {
+            role=profile.role; maxHealth=profile.health; moveSpeed=profile.moveSpeed;
+            detectionRange=profile.detectionRange; attackRange=profile.attackRange;
+            damage=profile.damage; attackCooldown=profile.attackCooldown;
+        }
+        health=maxHealth;
+        specialAbilities=GetComponent<CreatureCombatAbilities>();
+        ChooseWanderTarget();
+    }
 
     private void Update()
     {
@@ -74,6 +88,7 @@ public class CreatureAI : MonoBehaviour
     {
         nextAttack=Time.time+attackCooldown;
         if(target==null)return;
+        if(specialAbilities!=null && specialAbilities.TryUse(target)) return;
         Health h=target.GetComponent<Health>();
         if(h!=null)h.TakeDamage(role==CreatureRole.Boss?damage*bossDamageMultiplier:damage);
     }
