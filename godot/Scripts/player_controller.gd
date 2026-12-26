@@ -116,11 +116,40 @@ func _create_inventory_hud() -> void:
     _inventory_label.add_theme_font_size_override("font_size", 17)
     _inventory_label.add_theme_color_override("font_color", Color.WHITE)
     layer.add_child(_inventory_label)
+    _create_weapon_hud()
     _refresh_inventory()
+
+func _create_weapon_hud() -> void:
+    var layer := get_node_or_null("WeaponHUD")
+    if layer != null:
+        layer.queue_free()
+    layer = CanvasLayer.new()
+    layer.name = "WeaponHUD"
+    add_child(layer)
+    var row := HBoxContainer.new()
+    row.position = Vector2(18, 92)
+    row.add_theme_constant_override("separation", 5)
+    layer.add_child(row)
+    var weapons := ["club", "spear", "bow", "pistol", "shotgun", "rifle", "rpg"]
+    var labels := ["Дуб", "Коп", "Лук", "Пист", "Дроб", "Винт", "РПГ"]
+    for i in weapons.size():
+        var button := Button.new()
+        button.text = labels[i]
+        button.custom_minimum_size = Vector2(58, 42)
+        button.add_theme_font_size_override("font_size", 12)
+        button.pressed.connect(_equip_weapon.bind(weapons[i]))
+        row.add_child(button)
+
+func _equip_weapon(weapon_id: String) -> void:
+    if int(inventory.get(weapon_id, 0)) < 1:
+        print("SURVIVAK: этого оружия нет в инвентаре.")
+        return
+    equipped_weapon = weapon_id
+    print("SURVIVAK: выбрано оружие %s" % weapon_id)
 
 func _refresh_inventory() -> void:
     if is_instance_valid(_inventory_label):
-        _inventory_label.text = "Ресурсы: дерево %d | камень %d | мясо %d | вода %d" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0))]
+        _inventory_label.text = "Ресурсы: дерево %d | камень %d | мясо %d | вода %d | Оружие: %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon]
 
 func _attack_placeholder() -> void:
     if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
