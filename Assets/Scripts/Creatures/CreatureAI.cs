@@ -38,6 +38,8 @@ public class CreatureAI : MonoBehaviour
         }
         health=maxHealth;
         specialAbilities=GetComponent<CreatureCombatAbilities>();
+        CreatureGenetics genes=GetComponent<CreatureGenetics>();
+        if(genes!=null)ApplyGeneticModifiers(genes);
         ChooseWanderTarget();
     }
 
@@ -98,6 +100,15 @@ public class CreatureAI : MonoBehaviour
         Vector2 random=Random.insideUnitCircle*wanderRadius;
         wanderTarget=transform.position+new Vector3(random.x,0,random.y);
         nextWander=Time.time+Random.Range(3f,7f);
+    }
+
+    public void ApplyGeneticModifiers(CreatureGenetics genes)
+    {
+        if(genes==null)return;
+        maxHealth*=genes.HealthMultiplier;
+        health=maxHealth;
+        damage*=genes.DamageMultiplier;
+        moveSpeed*=genes.SpeedMultiplier;
     }
 
     public void TakeDamage(float amount)
