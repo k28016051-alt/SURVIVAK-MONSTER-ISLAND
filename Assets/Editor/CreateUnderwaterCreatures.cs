@@ -1,0 +1,126 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEditor.SceneManagement;
+using System.IO;
+
+/// <summary>Создаёт простые тестовые подводные префабы, приманку и зону спавна.</summary>
+public static class CreateUnderwaterCreatures
+{
+    private const string Root = "Assets/Resources/UnderwaterCreatures";
+    private const string ItemPath = "Assets/Resources/Items/Loot/SeaweedBait.asset";
+    private const float SeaLevel = 2.2f;
+
+    [MenuItem("SURVIVAK/Создать подводных существ и приманку")]
+    public static void CreateAll()
+    {
+        EnsureFolder("Assets/Resources");
+        EnsureFolder("Assets/Resources/UnderwaterCreatures");
+        EnsureFolder("Assets/Resources/Items");
+        EnsureFolder("Assets/Resources/Items/Loot");
+
+        InventoryItemData bait = AssetDatabase.LoadAssetAtPath<InventoryItemData>(ItemPath);
+        if (bait == null)
+        {
+            bait = ScriptableObject.CreateInstance<InventoryItemData>();
+            SerializedObject itemData = new SerializedObject(bait);
+            itemData.FindProperty("itemName").stringValue = "Водорослевая приманка";
+            itemData.FindProperty("description").stringValue = "Приманка для мирных и некоторых хищных подводных существ.";
+            itemData.FindProperty("maxStack").intValue = 30;
+            itemData.FindProperty("loseOnDeath").boolValue = true;
+            itemData.FindProperty("scubaTank").boolValue = false;
+            itemData.FindProperty("survivalType").enumValueIndex = 0;
+            itemData.FindProperty("restoreAmount").floatValue = 0f;
+            itemData.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(bait, ItemPath);
+        }
+
+        GameObject fish = CreateCreaturePrefab("ReefFish", new Vector3(1.25f, 0.7f, 0.65f),
+            new Color(0.15f, 0.72f, 0.82f), bait, 3, 0, 2.6f);
+        GameObject eel = CreateCreaturePrefab("ElectricEel", new Vector3(1.9f, 0.42f, 0.48f),
+            new Color(0.65f, 0.78f, 0.12f), bait, 5, 1, 3.2f);
+        GameObject shark = CreateCreaturePrefab("AbyssShark", new Vector3(2.4f, 0.9f, 1.05f),
+            new Color(0.24f, 0.32f, 0.42f), bait, 8, 2, 3.8f);
+
+        CreateOrUpdateSpawnZone(fish, eel, shark);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("SURVIVAK: созданы тестовые подводные существа, приманка и зона спавна. Сохрани сцену (Ctrl+S).");
+    }
+
+    private static GameObject CreateCreaturePrefab(string assetName, Vector3 scale, Color color,
+        InventoryItemData bait, int foodRequired, int temperament, float speed)
+    {
+        string path = Root + "/" + assetName + ".prefab";
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (existing != null) return existing;
+
+        GameObject creature = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        creature.name = assetName;
+        creature.transform.localScale = scale;
+
+        Renderer renderer = creature.GetComponent<Renderer>();
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material material = new Material(shader);
+        material.name = assetName + "_Material";
+        material.color = color;
+        string materialPath = Root + "/" + assetName + "_Material.mat";
+        AssetDatabase.CreateAsset(material, materialPath);
+        renderer.sharedMaterial = material;
+
+        UnderwaterCreatureController controller = creature.AddComponent<UnderwaterCreatureController>();
+        SerializedObject controllerData = new SerializedObject(controller);
+        controllerData.FindProperty("temperament").enumValueIndex = temperament;
+        controllerData.FindProperty("swimSpeed").floatValue = speed;
+        controllerData.FindProperty("wanderRadius").floatValue = 9f;
+        controllerData.FindProperty("detectionRange").floatValue = 10f;
+        controllerData.ApplyModifiedPropertiesWithoutUndo();
+
+        UnderwaterCreatureTaming taming = creature.AddComponent<UnderwaterCreatureTaming>();
+        SerializedObject tameData = new SerializedObject(taming);
+        tameData.FindProperty("preferredFood").objectReferenceValue = bait;
+        tameData.FindProperty("foodRequired").intValue = foodRequired;
+        tameData.ApplyModifiedPropertiesWithoutUndo();
+
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(creature, path);
+        Object.DestroyImmediate(creature);
+        return prefab;
+    }
+
+    private static void CreateOrUpdateSpawnZone(GameObject fish, GameObject eel, GameObject shark)
+    {
+        GameObject zoneObject = GameObject.Find("Underwater_Creature_Spawn_Zone");
+        if (zoneObject == null) zoneObject = new GameObject("Underwater_Creature_Spawn_Zone");
+
+        UnderwaterCreatureSpawnZone zone = zoneObject.GetComponent<UnderwaterCreatureSpawnZone>();
+        if (zone == null) zone = zoneObject.AddComponent<UnderwaterCreatureSpawnZone>();
+        zone.Configure(SeaLevel, 135f, 10, 2f, 12f);
+
+        SerializedObject zoneData = new SerializedObject(zone);
+        SerializedProperty entries = zoneData.FindProperty("creatures");
+        entries.ClearArray();
+        AddEntry(entries, fish, 5f);
+        AddEntry(entries, eel, 3f);
+        AddEntry(entries, shark, 1f);
+        zoneData.ApplyModifiedPropertiesWithoutUndo();
+        EditorSceneManager.MarkSceneDirty(zone.gameObject.scene);
+    }
+
+    private static void AddEntry(SerializedProperty entries, GameObject prefab, float weight)
+    {
+        int index = entries.arraySize;
+        entries.InsertArrayElementAtIndex(index);
+        SerializedProperty entry = entries.GetArrayElementAtIndex(index);
+        entry.FindPropertyRelative("prefab").objectReferenceValue = prefab;
+        entry.FindPropertyRelative("weight").floatValue = weight;
+    }
+
+    private static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        string parent = Path.GetDirectoryName(path).Replace("\\", "/");
+        string folder = Path.GetFileName(path);
+        if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, folder);
+    }
+}
