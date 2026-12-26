@@ -36,7 +36,7 @@ func _create_terrain() -> void:
     # Полноценная треугольная 3D-поверхность острова с физической коллизией.
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var cells := 96
+    var cells := 112
     var extent := 102.0
     var step := extent * 2.0 / float(cells)
     for z_index in cells:
@@ -68,6 +68,7 @@ func _create_terrain() -> void:
 shader_type spatial;
 render_mode world_vertex_coords, diffuse_burley, specular_schlick_ggx;
 varying vec3 terrain_position;
+varying float terrain_height;
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -80,25 +81,46 @@ float noise2(vec2 p) {
     return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
                mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+float fbm(vec2 p) {
+    float value = 0.0;
+    float amplitude = 0.5;
+    for (int i = 0; i < 4; i++) {
+        value += noise2(p) * amplitude;
+        p *= 2.03;
+        amplitude *= 0.5;
+    }
+    return value;
+}
 void vertex() {
     terrain_position = VERTEX.xz;
+    terrain_height = VERTEX.y;
 }
 void fragment() {
-    float detail = noise2(terrain_position * 0.22);
-    float broad = noise2(terrain_position * 0.055);
-    float micro = noise2(terrain_position * 0.92);
-    float pebble = noise2(terrain_position * 2.8);
+    float broad = fbm(terrain_position * 0.035);
+    float detail = fbm(terrain_position * 0.19);
+    float micro = noise2(terrain_position * 1.7);
+    float grain = noise2(terrain_position * 5.2);
     float slope = 1.0 - clamp(NORMAL.y, 0.0, 1.0);
-    vec3 grass_a = vec3(0.085, 0.205, 0.060);
-    vec3 grass_b = vec3(0.245, 0.355, 0.115);
-    vec3 rock = vec3(0.255, 0.275, 0.265);
-    vec3 sand = vec3(0.53, 0.425, 0.275);
-    vec3 ground = mix(grass_a, grass_b, smoothstep(0.22, 0.80, detail + broad * 0.25));
-    ground = mix(ground, rock, smoothstep(0.20, 0.70, slope));
-    ground = mix(sand, ground, smoothstep(0.12, 1.45, terrain_position.y));
-    float fine_variation = mix(0.90, 1.10, micro) * mix(0.96, 1.04, pebble);
-    ALBEDO = ground * fine_variation * mix(0.88, 1.10, detail);
-    ROUGHNESS = mix(0.88, 1.0, micro);
+    float elevation = smoothstep(2.0, 8.5, terrain_height);
+    float rock_mask = smoothstep(0.27, 0.66, slope + broad * 0.18);
+    float grass_mask = smoothstep(0.20, 0.72, detail + broad * 0.20);
+    vec3 deep_grass = vec3(0.045, 0.135, 0.045);
+    vec3 sun_grass = vec3(0.19, 0.31, 0.085);
+    vec3 dry_grass = vec3(0.29, 0.30, 0.12);
+    vec3 stone_dark = vec3(0.16, 0.18, 0.17);
+    vec3 stone_light = vec3(0.34, 0.35, 0.32);
+    vec3 sand_dark = vec3(0.40, 0.31, 0.19);
+    vec3 sand_light = vec3(0.68, 0.56, 0.36);
+    vec3 grass = mix(deep_grass, sun_grass, grass_mask);
+    grass = mix(grass, dry_grass, elevation * 0.34);
+    vec3 stone = mix(stone_dark, stone_light, fbm(terrain_position * 0.42));
+    vec3 ground = mix(grass, stone, rock_mask);
+    float beach_mask = 1.0 - smoothstep(0.18, 1.35, terrain_height);
+    vec3 sand = mix(sand_dark, sand_light, fbm(terrain_position * 0.31));
+    ground = mix(ground, sand, beach_mask);
+    float color_grain = mix(0.91, 1.09, micro) * mix(0.97, 1.035, grain);
+    ALBEDO = ground * color_grain;
+    ROUGHNESS = mix(0.78, 0.98, micro);
 }
 """
     var terrain_material := ShaderMaterial.new()
