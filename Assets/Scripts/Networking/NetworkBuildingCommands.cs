@@ -46,7 +46,18 @@ public class NetworkBuildingCommands : NetworkBehaviour
         StorageChest chest = target.GetComponentInChildren<StorageChest>(true);
         Inventory inventory = GetComponent<Inventory>();
         NetworkResourceInventorySync sync = GetComponent<NetworkResourceInventorySync>();
-        if (chest == null || inventory == null) return;
+        PvPPlayerIdentity identity = GetComponent<PvPPlayerIdentity>();
+        if (chest == null || inventory == null || identity == null) return;
+
+        // Сундуки внутри защищённой территории доступны только владельцу и его авторизованным игрокам.
+        TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
+        foreach (TerritoryCupboard cupboard in cupboards)
+        {
+            if (cupboard != null &&
+                Vector3.Distance(cupboard.transform.position, target.transform.position) <= cupboard.ProtectionRadius &&
+                !cupboard.CanAccess(identity.PlayerId)) return;
+        }
+
         ResourceNode.ResourceType type = (ResourceNode.ResourceType)typeValue;
         int moved = deposit ? chest.Deposit(inventory, type, amount) : chest.Withdraw(inventory, type, amount);
         if (moved > 0 && sync != null) sync.ServerPublishNow();
