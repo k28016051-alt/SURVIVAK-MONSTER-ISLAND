@@ -47,7 +47,7 @@ public class DinosaurEquipment : MonoBehaviour
         for(int i=0;i<cargo.Length;i++)if(cargo[i]==null)cargo[i]=new CargoStack{resource=(ResourceNode.ResourceType)i};
     }
 
-    public bool InstallSaddle(){hasSaddle=true;return true;}
+    public bool InstallSaddle(){if(hasSaddle)return false;hasSaddle=true;return true;}
 
     // Значение 0.25 означает, что броня уменьшает входящий урон на 25%.
     public bool EquipArmor(float damageReduction)
@@ -73,17 +73,17 @@ public class DinosaurEquipment : MonoBehaviour
         if(armorDurability<=0)
         {
             armorEquipped=false;
-            armorDamageReduction=0f;
-            Debug.Log("SURVIVAK: броня динозавра сломалась.");
+            Debug.Log("SURVIVAK: броня динозавра сломалась. Её можно починить.");
         }
         return incomingDamage-absorbed;
     }
 
     public bool RepairArmor(float durabilityAmount)
     {
-        if(!armorEquipped || durabilityAmount<=0 || armorMaxDurability<=0)return false;
+        if(durabilityAmount<=0 || armorMaxDurability<=0 || armorDamageReduction<=0)return false;
         armorDurability=Mathf.Min(armorMaxDurability,armorDurability+durabilityAmount);
-        return true;
+        armorEquipped=armorDurability>0;
+        return armorEquipped;
     }
 
     public void BeginGathering(Transform petOwner,ResourceNode.ResourceType resource)
