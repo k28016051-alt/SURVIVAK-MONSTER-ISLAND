@@ -28,21 +28,22 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, scale_value: Vector3, color
     node.scale = scale_value
     var mat := StandardMaterial3D.new()
     mat.albedo_color = color
-    mat.roughness = 0.9
+    mat.roughness = 0.78
+    mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
     node.material_override = mat
     parent.add_child(node)
     return node
 
 func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var mesh := CapsuleMesh.new()
-    mesh.radial_segments = 8
-    mesh.rings = 4
+    mesh.radial_segments = 12
+    mesh.rings = 6
     return _part(parent, mesh, pos, size, color)
 
 func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var mesh := SphereMesh.new()
-    mesh.radial_segments = 10
-    mesh.rings = 6
+    mesh.radial_segments = 16
+    mesh.rings = 10
     return _part(parent, mesh, pos, size, color)
 
 func _make_survivor() -> void:
@@ -54,6 +55,12 @@ func _make_survivor() -> void:
     _sphere(self, Vector3(0, 1.72, 0), Vector3(0.30, 0.34, 0.30), skin)
     _sphere(self, Vector3(0, 1.91, 0.015), Vector3(0.32, 0.16, 0.32), Color(0.16, 0.11, 0.075))
     _sphere(self, Vector3(0, 1.68, -0.035), Vector3(0.29, 0.10, 0.29), skin)
+    # Лицо, глаза и детали одежды.
+    for side in [-1.0, 1.0]:
+        _sphere(self, Vector3(side * 0.105, 1.76, -0.275), Vector3(0.045, 0.055, 0.025), Color(0.94, 0.88, 0.70))
+        _sphere(self, Vector3(side * 0.105, 1.76, -0.296), Vector3(0.021, 0.035, 0.014), Color(0.12, 0.075, 0.045))
+        _sphere(self, Vector3(side * 0.19, 1.34, -0.17), Vector3(0.10, 0.14, 0.12), Color(0.15, 0.25, 0.20))
+    _sphere(self, Vector3(0, 1.66, -0.31), Vector3(0.055, 0.045, 0.07), skin)
     # Рюкзак
     var pack := BoxMesh.new()
     pack.size = Vector3(0.42, 0.56, 0.22)
@@ -62,6 +69,15 @@ func _make_survivor() -> void:
     var pocket := BoxMesh.new()
     pocket.size = Vector3(0.24, 0.22, 0.08)
     _part(self, pocket, Vector3(0, 1.20, -0.245), Vector3.ONE, Color(0.12, 0.22, 0.17))
+    var belt := BoxMesh.new()
+    belt.size = Vector3(0.70, 0.10, 0.50)
+    _part(self, belt, Vector3(0, 0.88, -0.01), Vector3.ONE, Color(0.12, 0.10, 0.075))
+    var buckle := BoxMesh.new()
+    buckle.size = Vector3(0.13, 0.13, 0.045)
+    _part(self, buckle, Vector3(0, 0.88, -0.27), Vector3.ONE, Color(0.68, 0.52, 0.20))
+    var strap := BoxMesh.new()
+    strap.size = Vector3(0.10, 0.64, 0.07)
+    _part(self, strap, Vector3(0.28, 1.42, -0.22), Vector3.ONE, Color(0.40, 0.29, 0.14))
     _left_leg = Node3D.new()
     _left_leg.position = Vector3(-0.20, 0.78, 0)
     add_child(_left_leg)
@@ -71,6 +87,10 @@ func _make_survivor() -> void:
     for leg in [_left_leg, _right_leg]:
         _capsule(leg, Vector3(0, -0.22, 0), Vector3(0.27, 0.55, 0.28), pants)
         _sphere(leg, Vector3(0, -0.52, -0.07), Vector3(0.29, 0.16, 0.40), boots)
+        var knee := SphereMesh.new()
+        knee.radial_segments = 12
+        knee.rings = 8
+        _part(leg, knee, Vector3(0, -0.18, -0.14), Vector3(0.16, 0.15, 0.06), Color(0.23, 0.27, 0.26))
     _left_arm = Node3D.new()
     _left_arm.position = Vector3(-0.48, 1.36, 0)
     add_child(_left_arm)
@@ -80,3 +100,4 @@ func _make_survivor() -> void:
     for arm in [_left_arm, _right_arm]:
         _capsule(arm, Vector3(0, -0.25, 0), Vector3(0.23, 0.46, 0.23), shirt)
         _capsule(arm, Vector3(0, -0.57, -0.015), Vector3(0.18, 0.30, 0.18), skin)
+        _sphere(arm, Vector3(0, -0.65, -0.02), Vector3(0.17, 0.13, 0.17), Color(0.24, 0.22, 0.16))
