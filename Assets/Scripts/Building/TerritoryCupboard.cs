@@ -41,6 +41,8 @@ public class TerritoryCupboard : MonoBehaviour
     public int StoredMetal => storedMetal;
     public bool UpkeepActive => upkeepActive;
     public bool RaidProtectionEnabled => raidProtectionEnabled;
+    public int RaidStartUtcHour => raidStartUtcHour;
+    public int RaidDurationHours => raidDurationHours;
 
     public bool IsRaidAllowedAt(Vector3 position)
     {
