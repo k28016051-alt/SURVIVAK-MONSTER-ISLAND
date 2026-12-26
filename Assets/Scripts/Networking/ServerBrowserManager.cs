@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SurvivakServerMode { PvE, PvP }
+public enum SurvivakServerMode { PvP }
 
 [Serializable]
 public class SurvivakServerEntry
@@ -52,10 +52,8 @@ public class ServerBrowserManager : MonoBehaviour
     {
         servers = new List<SurvivakServerEntry>
         {
-            new SurvivakServerEntry("pve-eu-01", "Остров — PvE #1", "Европа", SurvivakServerMode.PvE, "Совместное выживание. Игроки не наносят урон друг другу."),
-            new SurvivakServerEntry("pve-eu-02", "Остров — PvE #2", "Европа", SurvivakServerMode.PvE, "Строительство, приручение и исследование острова."),
             new SurvivakServerEntry("pvp-eu-01", "Остров — PvP #1", "Европа", SurvivakServerMode.PvP, "Сражения между игроками и рейды по правилам сервера."),
-            new SurvivakServerEntry("pvp-eu-02", "Остров — PvP #2", "Европа", SurvivakServerMode.PvP, "Жёсткое выживание и борьба за ресурсы.")
+            new SurvivakServerEntry("pvp-eu-02", "Остров — PvP #2", "Европа", SurvivakServerMode.PvP, "Жёсткое PvP-выживание и борьба за территории.")
         };
     }
 
