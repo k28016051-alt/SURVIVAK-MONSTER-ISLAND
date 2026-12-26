@@ -82,3 +82,5 @@ GitHub Actions runs `python tools/validate_csharp_sources.py` and a .NET 8 build
 ## Развёртывание аккаунтов
 
 Шаблон Docker Compose + Caddy для HTTPS Auth API находится в [deploy/README_RU.md](deploy/README_RU.md). Он требует собственного Linux VPS, домена и секретов. Это не разворачивает игровой Dedicated Server автоматически.
+
+- [Инструкция по облачной Android/Linux-сборке через GitHub Actions](Docs/BUILD_RELEASE_RU.md).
