@@ -17,10 +17,14 @@ public static class CreateSurvivakStarterPlayer
     [MenuItem("SURVIVAK/Добавить игрока и мобильный интерфейс")]
     public static void Create()
     {
-        if (Object.FindFirstObjectByType<ThirdPersonPlayer>() != null)
+        ThirdPersonPlayer existingPlayer = Object.FindFirstObjectByType<ThirdPersonPlayer>();
+        if (existingPlayer != null)
         {
+            EnsureNetworkManager();
+            CreateNetworkPlayerPrefab(existingPlayer.gameObject);
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorUtility.DisplayDialog("SURVIVAK",
-                "Игрок уже найден в сцене. Второй игрок не создан.", "OK");
+                "Существующий игрок обновлён: сетевой Player Prefab создан и назначен. Второй игрок не создан.", "OK");
             return;
         }
 
@@ -214,8 +218,25 @@ public static class CreateSurvivakStarterPlayer
     }
 
 
+    private static T EnsureComponent<T>(GameObject target) where T : Component
+    {
+        T component = target.GetComponent<T>();
+        return component != null ? component : target.AddComponent<T>();
+    }
+
     private static void CreateNetworkPlayerPrefab(GameObject scenePlayer)
     {
+        EnsureComponent<CharacterController>(scenePlayer);
+        EnsureComponent<PvPPlayerIdentity>(scenePlayer);
+        EnsureComponent<Inventory>(scenePlayer);
+        EnsureComponent<ItemInventory>(scenePlayer);
+        EnsureComponent<SurvivalNeeds>(scenePlayer);
+        EnsureComponent<Health>(scenePlayer);
+        EnsureComponent<WeaponCombatController>(scenePlayer);
+        EnsureComponent<CombatArmor>(scenePlayer);
+        EnsureComponent<MobileCombatPanel>(scenePlayer);
+        EnsureComponent<BuildSystem>(scenePlayer);
+
         if (scenePlayer.GetComponent<NetworkObject>() == null)
             scenePlayer.AddComponent<NetworkObject>();
         if (scenePlayer.GetComponent<NetworkTransform>() == null)
