@@ -16,6 +16,9 @@ public class Health : MonoBehaviour
     [SerializeField, Min(0f)] private float respawnDelay = 5f;
     [SerializeField] private Transform respawnPoint;
     [SerializeField] private bool hidePlayerWhileDead = true;
+    [SerializeField] private SurvivalNeeds survivalNeeds;
+    [SerializeField, Range(0f, 100f)] private float hungerAfterRespawn = 65f;
+    [SerializeField, Range(0f, 100f)] private float thirstAfterRespawn = 65f;
 
     public float CurrentHealth { get; private set; }
     public float MaxHealth => maxHealth;
@@ -39,6 +42,7 @@ public class Health : MonoBehaviour
         movement = GetComponent<ThirdPersonPlayer>();
         interactor = GetComponent<PlayerInteractor>();
         combatArmor = GetComponent<CombatArmor>();
+        if (survivalNeeds == null) survivalNeeds = GetComponent<SurvivalNeeds>();
     }
 
     public void TakeDamage(float damage)
