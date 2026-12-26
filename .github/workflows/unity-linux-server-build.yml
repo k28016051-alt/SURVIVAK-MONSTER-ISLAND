@@ -21,7 +21,7 @@ jobs:
           projectPath: .
           unityVersion: 6000.0.35f1
           targetPlatform: StandaloneLinux64
-          standaloneBuildSubtarget: Server
+          customParameters: -standaloneBuildSubtarget Server
           buildsPath: build
           buildName: SURVIVAK-Server
 
