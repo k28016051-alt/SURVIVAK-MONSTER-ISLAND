@@ -24,6 +24,10 @@ public class TamedPetSaveSystem : MonoBehaviour
         public Vector3 position;
         public Quaternion rotation;
         public int command;
+        public string geneticsJson;
+        public string progressionJson;
+        public string equipmentJson;
+        public string breedingJson;
     }
 
     [Serializable]
@@ -80,7 +84,11 @@ public class TamedPetSaveSystem : MonoBehaviour
                 petName = identity.ReadPetName(),
                 position = identity.transform.position,
                 rotation = identity.transform.rotation,
-                command = identity.ReadCommand()
+                command = identity.ReadCommand(),
+                geneticsJson = identity.GetComponent<CreatureGenetics>() != null ? identity.GetComponent<CreatureGenetics>().SaveToJson() : string.Empty,
+                progressionJson = identity.GetComponent<PetProgression>() != null ? identity.GetComponent<PetProgression>().SaveToJson() : string.Empty,
+                equipmentJson = identity.GetComponent<DinosaurEquipment>() != null ? identity.GetComponent<DinosaurEquipment>().SaveToJson() : string.Empty,
+                breedingJson = identity.GetComponent<DinosaurBreeding>() != null ? identity.GetComponent<DinosaurBreeding>().SaveToJson() : string.Empty
             });
 
             if (data.pets.Count >= Mathf.Max(1, maxSavedPets)) break;
@@ -145,6 +153,15 @@ public class TamedPetSaveSystem : MonoBehaviour
                 PetCompanionController companion = instance.GetComponent<PetCompanionController>();
                 if (companion != null) companion.SetTamed(true);
             }
+
+            CreatureGenetics genetics = instance.GetComponent<CreatureGenetics>();
+            if (genetics != null) genetics.LoadFromJson(record.geneticsJson);
+            PetProgression progression = instance.GetComponent<PetProgression>();
+            if (progression != null) progression.LoadFromJson(record.progressionJson);
+            DinosaurEquipment equipment = instance.GetComponent<DinosaurEquipment>();
+            if (equipment != null) equipment.LoadFromJson(record.equipmentJson);
+            DinosaurBreeding breeding = instance.GetComponent<DinosaurBreeding>();
+            if (breeding != null) breeding.LoadFromJson(record.breedingJson);
 
             identity.BindOwner(player);
             identity.RestorePetName(record.petName);
