@@ -6,6 +6,7 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 static func create(kind: String) -> Node3D:
     var root := Node3D.new()
     root.name = kind.capitalize() + "Model"
+    root.set_script(preload("res://Scripts/creature_idle.gd"))
     match kind:
         "raptor":
             _build_species(root, Color(0.20, 0.43, 0.18), 0.72, true)
