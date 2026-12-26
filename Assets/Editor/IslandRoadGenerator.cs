@@ -346,7 +346,7 @@ public static class IslandRoadGenerator
             barrel.transform.position = position + Vector3.up * 0.8f;
             barrel.transform.localScale = new Vector3(0.75f, 0.8f, 0.75f);
             barrel.AddComponent<ScrapBarrel>();
-            barrel.AddComponent<NetworkObject>();
+            EnsureNetworkResourceObject(barrel);
         }
     }
 
