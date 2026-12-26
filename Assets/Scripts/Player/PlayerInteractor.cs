@@ -99,6 +99,14 @@ public class PlayerInteractor : MonoBehaviour
         UnderwaterCreatureTaming underwaterCreature = hit.collider.GetComponentInParent<UnderwaterCreatureTaming>();
         if (underwaterCreature != null)
         {
+            Unity.Netcode.NetworkObject underwaterNetworkObject = underwaterCreature.GetComponent<Unity.Netcode.NetworkObject>();
+            if (underwaterNetworkObject == null) underwaterNetworkObject = underwaterCreature.GetComponentInParent<Unity.Netcode.NetworkObject>();
+            NetworkDinosaurTamingCommands underwaterCommands = GetComponent<NetworkDinosaurTamingCommands>();
+            if (underwaterNetworkObject != null && underwaterNetworkObject.IsSpawned)
+            {
+                if (underwaterCommands != null) underwaterCommands.RequestFeed(underwaterNetworkObject);
+                return;
+            }
             ThirdPersonPlayer swimmer = GetComponent<ThirdPersonPlayer>();
             ItemInventory underwaterInventory = GetComponent<ItemInventory>();
             if (swimmer == null || !swimmer.IsSwimming)
@@ -140,8 +148,20 @@ public class PlayerInteractor : MonoBehaviour
         ItemInventory itemInventory = GetComponent<ItemInventory>();
         if (taming != null && itemInventory != null)
         {
-            if (taming.IsTamed && taming.TryMount(transform)) mountedDragon = taming.GetComponent<FlyingDragonMount>();
-            else taming.Feed(itemInventory, transform);
+            if (taming.IsTamed && taming.TryMount(transform))
+                mountedDragon = taming.GetComponent<FlyingDragonMount>();
+            else
+            {
+                Unity.Netcode.NetworkObject dinosaurNetworkObject = taming.GetComponent<Unity.Netcode.NetworkObject>();
+                if (dinosaurNetworkObject == null) dinosaurNetworkObject = taming.GetComponentInParent<Unity.Netcode.NetworkObject>();
+                NetworkDinosaurTamingCommands dinosaurCommands = GetComponent<NetworkDinosaurTamingCommands>();
+                if (dinosaurNetworkObject != null && dinosaurNetworkObject.IsSpawned)
+                {
+                    if (dinosaurCommands != null) dinosaurCommands.RequestFeed(dinosaurNetworkObject);
+                    return;
+                }
+                taming.Feed(itemInventory, transform);
+            }
             return;
         }
 
