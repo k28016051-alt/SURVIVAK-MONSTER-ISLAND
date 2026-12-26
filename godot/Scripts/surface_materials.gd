@@ -44,8 +44,10 @@ static func make(color: Color, roughness: float = 0.82, metallic: float = 0.0, t
     material.albedo_texture = _texture()
     material.normal_enabled = true
     material.normal_texture = _normal_map()
-    material.normal_scale = 0.34
+    material.normal_scale = 0.38
     material.roughness_texture = _texture()
+    material.uv1_triplanar = true
+    material.uv1_world_triplanar = true
     material.uv1_scale = tiling
     material.roughness = roughness
     material.metallic = metallic
