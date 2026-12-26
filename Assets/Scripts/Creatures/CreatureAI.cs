@@ -1,0 +1,95 @@
+using UnityEngine;
+
+public class CreatureAI : MonoBehaviour
+{
+    public enum CreatureRole { Passive, Defensive, Predator, Boss }
+    [Header("Тип существа")]
+    [SerializeField] private CreatureRole role=CreatureRole.Predator;
+    [SerializeField] private float maxHealth=120f;
+    [SerializeField] private float moveSpeed=3f;
+    [SerializeField] private float detectionRange=12f;
+    [SerializeField] private float attackRange=2.2f;
+    [SerializeField] private float damage=12f;
+    [SerializeField] private float attackCooldown=2f;
+    [SerializeField] private float wanderRadius=8f;
+    [SerializeField] private float bossDamageMultiplier=2f;
+
+    private float health;
+    private float nextAttack;
+    private float nextWander;
+    private Vector3 wanderTarget;
+    private Transform target;
+    private bool dead;
+
+    public bool IsDead=>dead;
+    public float Health=>health;
+
+    private void Awake(){health=maxHealth;ChooseWanderTarget();}
+
+    private void Update()
+    {
+        if(dead)return;
+        if(role==CreatureRole.Passive)return;
+        FindTarget();
+        if(target!=null)
+        {
+            float distance=Vector3.Distance(transform.position,target.position);
+            if(distance>attackRange) MoveTowards(target.position);
+            else if(Time.time>=nextAttack) AttackTarget();
+        }
+        else
+        {
+            if(Time.time>=nextWander)ChooseWanderTarget();
+            MoveTowards(wanderTarget);
+        }
+    }
+
+    private void FindTarget()
+    {
+        if(target!=null && Vector3.Distance(transform.position,target.position)<=detectionRange*1.5f)return;
+        target=null;
+        Collider[] hits=Physics.OverlapSphere(transform.position,detectionRange);
+        float best=float.MaxValue;
+        foreach(Collider hit in hits)
+        {
+            Health player=hit.GetComponentInParent<Health>();
+            if(player==null || player.IsDead || player.transform==transform)continue;
+            float d=Vector3.Distance(transform.position,player.transform.position);
+            if(d<best){best=d;target=player.transform;}
+        }
+        if(role==CreatureRole.Defensive && target!=null && Vector3.Distance(transform.position,target.position)>4f)target=null;
+    }
+
+    private void MoveTowards(Vector3 destination)
+    {
+        Vector3 flat=destination-transform.position; flat.y=0;
+        if(flat.sqrMagnitude<.3f)return;
+        Vector3 direction=flat.normalized;
+        transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(direction),Time.deltaTime*5f);
+        transform.position+=direction*moveSpeed*Time.deltaTime;
+    }
+
+    private void AttackTarget()
+    {
+        nextAttack=Time.time+attackCooldown;
+        if(target==null)return;
+        Health h=target.GetComponent<Health>();
+        if(h!=null)h.TakeDamage(role==CreatureRole.Boss?damage*bossDamageMultiplier:damage);
+    }
+
+    private void ChooseWanderTarget()
+    {
+        Vector2 random=Random.insideUnitCircle*wanderRadius;
+        wanderTarget=transform.position+new Vector3(random.x,0,random.y);
+        nextWander=Time.time+Random.Range(3f,7f);
+    }
+
+    public void TakeDamage(float amount)
+    {
+        if(dead || amount<=0)return;
+        health=Mathf.Max(0,health-amount);
+        if(health<=0){dead=true;gameObject.SetActive(false);}
+    }
+
+    private void OnDrawGizmosSelected(){Gizmos.color=Color.red;Gizmos.DrawWireSphere(transform.position,detectionRange);}
+}
