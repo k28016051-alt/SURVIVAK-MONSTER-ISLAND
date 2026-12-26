@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class StorageChest : MonoBehaviour
@@ -10,6 +11,8 @@ public class StorageChest : MonoBehaviour
     private int fiber;
     private int metal;
     private int highQualityMetal;
+
+    [Serializable] private class ChestSaveData { public int wood; public int stone; public int fiber; public int metal; public int highQualityMetal; }
 
     public int Capacity => Mathf.Max(0, capacity);
     public int StoredTotal => wood + stone + fiber + metal + highQualityMetal;
@@ -48,6 +51,29 @@ public class StorageChest : MonoBehaviour
 
         Change(type, -amount);
         return amount;
+    }
+
+    public string SaveToJson()
+    {
+        return JsonUtility.ToJson(new ChestSaveData { wood = wood, stone = stone, fiber = fiber, metal = metal, highQualityMetal = highQualityMetal });
+    }
+
+    public void LoadFromJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return;
+        try
+        {
+            ChestSaveData data = JsonUtility.FromJson<ChestSaveData>(json);
+            if (data == null) return;
+            wood = Mathf.Max(0, data.wood);
+            stone = Mathf.Max(0, data.stone);
+            fiber = Mathf.Max(0, data.fiber);
+            metal = Mathf.Max(0, data.metal);
+            highQualityMetal = Mathf.Max(0, data.highQualityMetal);
+            int excess = Mathf.Max(0, StoredTotal - Capacity);
+            if (excess > 0) highQualityMetal = Mathf.Max(0, highQualityMetal - excess);
+        }
+        catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки сундука: " + e.Message); }
     }
 
     private void Change(ResourceNode.ResourceType type, int amount)
