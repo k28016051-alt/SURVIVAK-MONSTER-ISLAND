@@ -165,6 +165,19 @@ public class Health : MonoBehaviour
         CurrentHealth = Mathf.Clamp(value, 1f, maxHealth);
     }
 
+    // Replicated visual/state mirror; gameplay damage and respawn remain server-owned.
+    public void ApplyNetworkState(float value)
+    {
+        CurrentHealth = Mathf.Clamp(value, 0f, maxHealth);
+        bool dead = CurrentHealth <= 0f;
+        if (IsDead == dead) return;
+        IsDead = dead;
+        if (characterController != null) characterController.enabled = !dead;
+        if (hidePlayerWhileDead)
+            foreach (Renderer renderer in playerRenderers)
+                if (renderer != null) renderer.enabled = !dead;
+    }
+
     public void RestoreHealth(float amount)
     {
         if (amount <= 0f || IsDead) return;
