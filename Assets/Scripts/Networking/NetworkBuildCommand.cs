@@ -12,6 +12,8 @@ public class NetworkBuildCommand : NetworkBehaviour
     [SerializeField] private GameObject[] wallPrefabs = new GameObject[4];
     [SerializeField] private GameObject[] stairsPrefabs = new GameObject[4];
     [SerializeField, Min(1f)] private float maxBuildDistance = 7f;
+    [SerializeField, Min(0.1f)] private float buildCooldown = 0.35f;
+    private float nextBuildTime;
 
     public void RequestPlace(BuildableStructure.PieceType piece, BuildableStructure.MaterialTier tier, Vector3 position, Quaternion rotation)
     {
@@ -27,8 +29,12 @@ public class NetworkBuildCommand : NetworkBehaviour
     [ServerRpc]
     private void PlaceServerRpc(int pieceValue, int tierValue, Vector3 position, Quaternion rotation)
     {
-        if (!IsServer || pieceValue < 0 || pieceValue > 5 || tierValue < 0 || tierValue > 3) return;
-        if (Vector3.Distance(transform.position, position) > maxBuildDistance) return;
+        NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || authority == null || authority.Health.Value <= 0f || Time.time < nextBuildTime ||
+            pieceValue < 0 || pieceValue > 5 || tierValue < 0 || tierValue > 3) return;
+        if (Vector3.Distance(transform.position, position) > maxBuildDistance ||
+            float.IsNaN(position.x) || float.IsNaN(position.y) || float.IsNaN(position.z)) return;
+        nextBuildTime = Time.time + buildCooldown;
         GameObject prefab = GetPrefab((BuildableStructure.PieceType)pieceValue, (BuildableStructure.MaterialTier)tierValue);
         if (prefab == null || !prefab.TryGetComponent<NetworkObject>(out _)) return;
         Inventory inventory = GetComponent<Inventory>();
@@ -61,8 +67,11 @@ public class NetworkBuildCommand : NetworkBehaviour
     [ServerRpc]
     private void UpgradeServerRpc(NetworkObjectReference targetReference)
     {
-        if (!targetReference.TryGet(out NetworkObject target) || target == null ||
+        NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || authority == null || authority.Health.Value <= 0f || Time.time < nextBuildTime ||
+            !targetReference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned ||
             Vector3.Distance(transform.position, target.transform.position) > maxBuildDistance) return;
+        nextBuildTime = Time.time + buildCooldown;
         BuildableStructure old = target.GetComponent<BuildableStructure>();
         if (old == null) return;
         string playerId = GetComponent<PvPPlayerIdentity>() != null ? GetComponent<PvPPlayerIdentity>().PlayerId : OwnerClientId.ToString();
