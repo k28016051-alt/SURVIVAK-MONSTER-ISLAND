@@ -24,10 +24,6 @@ public class GodzillaEgg : MonoBehaviour
         Transform point = hatchPoint != null ? hatchPoint : transform;
         GameObject baby = Instantiate(godzillaHatchlingPrefab, point.position, point.rotation);
         baby.name = "Godzilla_Hatchling";
-        CreatureAI ai = baby.GetComponent<CreatureAI>();
-        if (ai != null) ai.enabled = false;
-        DinosaurTaming taming = baby.GetComponent<DinosaurTaming>();
-        if (taming != null) taming.enabled = false;
         Debug.Log("SURVIVAK: вылупился детёныш Годзиллы!");
         Destroy(gameObject);
     }
