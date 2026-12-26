@@ -7,6 +7,7 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 @export var tree_count := 58
 @export var rock_count := 34
 @export var rock_scatter_count := 150
+@export var grass_instance_count := 640
 var _rng := RandomNumberGenerator.new()
 var _foliage_shader: Shader
 
@@ -292,7 +293,7 @@ void vertex() {
 }
 void fragment() {
     float variation = 0.92 + 0.08 * sin(UV.x * 31.0 + UV.y * 19.0);
-    ALBEDO = leaf_tint.rgb * variation;
+    ALBEDO = leaf_tint.rgb * COLOR.rgb * variation;
     ROUGHNESS = 0.92;
 }
 """
@@ -313,8 +314,9 @@ func _create_grass() -> void:
     blade.radial_segments = 3
     grass.multimesh = MultiMesh.new()
     grass.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    grass.multimesh.use_colors = true
     grass.multimesh.mesh = blade
-    grass.multimesh.instance_count = 260
+    grass.multimesh.instance_count = maxi(0, grass_instance_count)
     grass.material_override = _foliage_material(Color(0.18, 0.34, 0.10))
     for i in grass.multimesh.instance_count:
         var angle := _rng.randf_range(0.0, TAU)
@@ -325,6 +327,8 @@ func _create_grass() -> void:
         var blade_height := _rng.randf_range(0.65, 1.35)
         var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(Vector3(_rng.randf_range(0.65, 1.15), blade_height, _rng.randf_range(0.65, 1.15)))
         grass.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(x, y + blade_height * 0.25, z)))
+        var grass_tint := Color(_rng.randf_range(0.78, 1.12), _rng.randf_range(0.82, 1.12), _rng.randf_range(0.70, 0.92), 1.0)
+        grass.multimesh.set_instance_color(i, grass_tint)
     add_child(grass)
 
 
