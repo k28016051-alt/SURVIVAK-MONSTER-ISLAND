@@ -142,6 +142,23 @@ func _attack_placeholder() -> void:
     print("SURVIVAK: выбрано оружие %s; для сетевого боя нужен авторизованный сервер." % equipped_weapon)
 
 func _interact_placeholder() -> void:
+    if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
+        var closest_id := ""
+        var closest_distance := 4.0
+        for key in _remote_avatars.keys():
+            if str(key).begins_with("structure_"):
+                var target: Node3D = _remote_avatars[key]
+                var distance := global_position.distance_to(target.global_position)
+                if distance < closest_distance:
+                    closest_distance = distance
+                    closest_id = str(key).trim_prefix("structure_")
+        if closest_id == "godzilla_egg":
+            _authority.request_hatch_godzilla_egg.rpc_id(1)
+        elif not closest_id.is_empty():
+            _authority.request_dinosaur_feed.rpc_id(1, closest_id)
+        else:
+            print("SURVIVAK: подойди ближе к существу или яйцу.")
+        return
     if int(inventory.get("meat", 0)) > 0:
         inventory["meat"] = int(inventory["meat"]) - 1
         if is_instance_valid(_survival_hud):
@@ -230,10 +247,10 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     var mesh := MeshInstance3D.new()
     var material := StandardMaterial3D.new()
     var mesh_resource: Mesh
-    if kind == "godzilla":
+    if kind in ["godzilla", "baby_godzilla"]:
         var body := CapsuleMesh.new()
-        body.radius = 2.8
-        body.height = 9.0
+        body.radius = 2.8 if kind == "godzilla" else 1.0
+        body.height = 9.0 if kind == "godzilla" else 3.2
         mesh_resource = body
         material.albedo_color = Color(0.10, 0.22, 0.18)
         mesh.position.y = 4.5
