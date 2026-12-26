@@ -1,0 +1,43 @@
+services:
+  survivak-auth:
+    build:
+      context: ../ServerBackend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      SURVIVAK_TOKEN_SECRET: ${SURVIVAK_TOKEN_SECRET:?Set SURVIVAK_TOKEN_SECRET in .env}
+      SURVIVAK_DATA_DIR: /data
+    volumes:
+      - survivak-auth-data:/data
+    expose:
+      - "8080"
+    networks:
+      - survivak-private
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - survivak-auth
+    environment:
+      SURVIVAK_AUTH_DOMAIN: ${SURVIVAK_AUTH_DOMAIN:?Set SURVIVAK_AUTH_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - survivak-caddy-data:/data
+      - survivak-caddy-config:/config
+    networks:
+      - survivak-private
+
+volumes:
+  survivak-auth-data:
+  survivak-caddy-data:
+  survivak-caddy-config:
+
+networks:
+  survivak-private:
+    driver: bridge
