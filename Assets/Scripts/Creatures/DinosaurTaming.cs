@@ -42,6 +42,8 @@ public class DinosaurTaming : MonoBehaviour
     public bool TryMount(Transform player)
     {
         if(!tamed || mountController==null)return false;
+        DinosaurEquipment equipment=GetComponent<DinosaurEquipment>();
+        if(equipment!=null && !equipment.HasSaddle)return false;
         return mountController.Mount(player);
     }
 }
