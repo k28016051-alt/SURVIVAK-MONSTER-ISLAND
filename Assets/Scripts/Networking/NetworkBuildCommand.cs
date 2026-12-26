@@ -32,7 +32,14 @@ public class NetworkBuildCommand : NetworkBehaviour
         GameObject prefab = GetPrefab((BuildableStructure.PieceType)pieceValue, (BuildableStructure.MaterialTier)tierValue);
         if (prefab == null || !prefab.TryGetComponent<NetworkObject>(out _)) return;
         Inventory inventory = GetComponent<Inventory>();
-        ResourceNode.ResourceType costType = (ResourceNode.ResourceType)tierValue;
+        ResourceNode.ResourceType costType;
+        switch ((BuildableStructure.MaterialTier)tierValue)
+        {
+            case BuildableStructure.MaterialTier.Wood: costType = ResourceNode.ResourceType.Wood; break;
+            case BuildableStructure.MaterialTier.Stone: costType = ResourceNode.ResourceType.Stone; break;
+            case BuildableStructure.MaterialTier.Metal: costType = ResourceNode.ResourceType.Metal; break;
+            default: costType = ResourceNode.ResourceType.HighQualityMetal; break;
+        }
         if (inventory == null || !inventory.Spend(costType, 10)) return;
         TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
         PvPPlayerIdentity builderIdentity = GetComponent<PvPPlayerIdentity>();
