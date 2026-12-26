@@ -24,8 +24,10 @@ func _on_size_changed() -> void:
     _screen_size = get_viewport().get_visible_rect().size
     queue_redraw()
 
-func _process(_delta: float) -> void:
+func consume_look_delta() -> Vector2:
+    var result := look_delta
     look_delta = Vector2.ZERO
+    return result
 
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
