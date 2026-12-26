@@ -116,7 +116,18 @@ public class NetworkPlayerPersistence : NetworkBehaviour
                 if (controller != null) controller.enabled = true;
             }
             if (health != null && data.hasRespawnPoint)
+            {
                 health.SetRespawnPoint(data.respawnPosition, data.respawnRotation);
+                if (data.health <= 0f)
+                {
+                    CharacterController respawnController = GetComponent<CharacterController>();
+                    if (respawnController != null) respawnController.enabled = false;
+                    transform.SetPositionAndRotation(data.respawnPosition, data.respawnRotation);
+                    if (respawnController != null) respawnController.enabled = true;
+                    health.SetHealthForLoad(health.MaxHealth);
+                }
+            }
+            else if (health != null && data.health <= 0f) health.SetHealthForLoad(health.MaxHealth);
         }
         catch (Exception e) { Debug.LogError("SURVIVAK: server player profile load failed: " + e.Message); }
     }
