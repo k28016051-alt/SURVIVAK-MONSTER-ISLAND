@@ -10,11 +10,20 @@ public class WeaponCombatController : MonoBehaviour
     [SerializeField] private float c4FuseSeconds=4f;
     [SerializeField] private LayerMask hitMask=~0;
     private float nextUseTime;
+    [SerializeField,Min(0f)] private float currentDurability;
+    public float CurrentDurability=>currentDurability;
+    public bool HasEquippedItem=>equippedItem!=null;
 
     public CombatItemData EquippedItem=>equippedItem;
 
     private void Awake(){if(aimCamera==null)aimCamera=Camera.main;}
-    public bool Equip(CombatItemData item){if(item==null || item.IsArmor)return false;equippedItem=item;return true;}
+    public bool Equip(CombatItemData item)
+    {
+        if(item==null || item.IsArmor)return false;
+        equippedItem=item;
+        currentDurability=item.Durability;
+        return true;
+    }
 
     // Экипирует оружие/инструмент из выбранного слота и тратит одну единицу.
     public bool EquipFromInventory(int slotIndex)
