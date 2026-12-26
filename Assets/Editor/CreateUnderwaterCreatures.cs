@@ -2,6 +2,9 @@ using UnityEditor;
 using UnityEngine;
 using UnityEditor.SceneManagement;
 using System.IO;
+using System.Collections.Generic;
+using Unity.Netcode;
+using Unity.Netcode.Components;
 
 /// <summary>Создаёт простые тестовые подводные префабы, приманку и зону спавна.</summary>
 public static class CreateUnderwaterCreatures
@@ -43,6 +46,7 @@ public static class CreateUnderwaterCreatures
 
         CreateOrUpdateSpawnZone(fish, eel, shark);
         GameObject leviathan = CreateLeviathanPrefab(bait);
+        RegisterNetworkPrefabs(new[] { fish, eel, shark, leviathan });
         CreateLeviathanSpawnZone(leviathan);
         CreateBaitGathering(bait);
         AssetDatabase.SaveAssets();
@@ -55,7 +59,11 @@ public static class CreateUnderwaterCreatures
     {
         string path = Root + "/" + assetName + ".prefab";
         GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (existing != null) return existing;
+        if (existing != null)
+        {
+            EnsureNetworkComponents(path);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
 
         GameObject creature = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         creature.name = assetName;
@@ -83,6 +91,9 @@ public static class CreateUnderwaterCreatures
         controllerData.FindProperty("wanderRadius").floatValue = 9f;
         controllerData.FindProperty("detectionRange").floatValue = 10f;
         controllerData.ApplyModifiedPropertiesWithoutUndo();
+
+        if (creature.GetComponent<NetworkObject>() == null) creature.AddComponent<NetworkObject>();
+        if (creature.GetComponent<NetworkTransform>() == null) creature.AddComponent<NetworkTransform>();
 
         UnderwaterCreatureTaming taming = creature.AddComponent<UnderwaterCreatureTaming>();
         SerializedObject tameData = new SerializedObject(taming);
@@ -118,7 +129,11 @@ public static class CreateUnderwaterCreatures
     {
         string path = Root + "/AbyssLeviathan.prefab";
         GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (existing != null) return existing;
+        if (existing != null)
+        {
+            EnsureNetworkComponents(path);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
 
         GameObject leviathan = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         leviathan.name = "AbyssLeviathan";
@@ -158,6 +173,9 @@ public static class CreateUnderwaterCreatures
         bossData.FindProperty("bossAbilityCooldown").floatValue = 12f;
         bossData.ApplyModifiedPropertiesWithoutUndo();
 
+        if (leviathan.GetComponent<NetworkObject>() == null) leviathan.AddComponent<NetworkObject>();
+        if (leviathan.GetComponent<NetworkTransform>() == null) leviathan.AddComponent<NetworkTransform>();
+
         UnderwaterCreatureTaming taming = leviathan.AddComponent<UnderwaterCreatureTaming>();
         SerializedObject tameData = new SerializedObject(taming);
         tameData.FindProperty("preferredFood").objectReferenceValue = bait;
@@ -167,6 +185,45 @@ public static class CreateUnderwaterCreatures
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(leviathan, path);
         Object.DestroyImmediate(leviathan);
         return prefab;
+    }
+
+
+    private static void EnsureNetworkComponents(string path)
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            if (root.GetComponent<NetworkObject>() == null) root.AddComponent<NetworkObject>();
+            if (root.GetComponent<NetworkTransform>() == null) root.AddComponent<NetworkTransform>();
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    private static void RegisterNetworkPrefabs(GameObject[] additions)
+    {
+        NetworkManager manager = Object.FindFirstObjectByType<NetworkManager>();
+        if (manager == null) return;
+        NetworkPrefabRegistry registry = manager.GetComponent<NetworkPrefabRegistry>();
+        if (registry == null) registry = manager.gameObject.AddComponent<NetworkPrefabRegistry>();
+        SerializedObject so = new SerializedObject(registry);
+        SerializedProperty array = so.FindProperty("prefabs");
+        List<GameObject> combined = new List<GameObject>();
+        for (int i = 0; i < array.arraySize; i++)
+        {
+            GameObject current = array.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
+            if (current != null && !combined.Contains(current)) combined.Add(current);
+        }
+        foreach (GameObject prefab in additions)
+            if (prefab != null && prefab.GetComponent<NetworkObject>() != null && !combined.Contains(prefab))
+                combined.Add(prefab);
+        array.arraySize = combined.Count;
+        for (int i = 0; i < combined.Count; i++)
+            array.GetArrayElementAtIndex(i).objectReferenceValue = combined[i];
+        so.ApplyModifiedPropertiesWithoutUndo();
+        registry.RegisterPrefabs();
+        EditorUtility.SetDirty(registry);
+        EditorUtility.SetDirty(manager);
     }
 
     private static void CreateLeviathanPart(Transform parent, string partName,
