@@ -8,7 +8,8 @@ public class ResourceNode : MonoBehaviour
         Stone,
         Fiber,
         Metal,
-        HighQualityMetal
+        HighQualityMetal,
+        Scrap
     }
 
     [SerializeField] private ResourceType resourceType = ResourceType.Wood;
@@ -21,13 +22,9 @@ public class ResourceNode : MonoBehaviour
     public int Harvest()
     {
         if (amountRemaining <= 0) return 0;
-
         int gathered = Mathf.Min(amountPerHit, amountRemaining);
         amountRemaining -= gathered;
-
-        if (amountRemaining <= 0)
-            gameObject.SetActive(false);
-
+        if (amountRemaining <= 0) gameObject.SetActive(false);
         return gathered;
     }
 }
