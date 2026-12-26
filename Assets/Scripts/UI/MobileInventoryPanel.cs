@@ -68,7 +68,7 @@ public class MobileInventoryPanel : MonoBehaviour
         }
 
         MakeButton(panel.transform,"ИСПОЛЬЗОВАТЬ",UseSelected,new Vector2(230,60)).GetComponent<RectTransform>().anchoredPosition=new Vector2(-250,-275);
-        MakeButton(panel.transform,"РАЗДЕЛИТЬ",SplitSelected,new Vector2(200,60)).GetComponent<RectTransform>().anchoredPosition=new Vector2(0,-275);
+        MakeButton(panel.transform,"РАЗДЕЛИТЬ",SplitSelected,new Vector2(200,60)).GetComponent<RectTransform>().anchoredPosition=new Vector2(0,-275);\n        MakeButton(panel.transform,"АКВАЛАНГ",ToggleScuba,new Vector2(200,60)).GetComponent<RectTransform>().anchoredPosition=new Vector2(0,-345);
         MakeButton(panel.transform,"ЗАКРЫТЬ",TogglePanel,new Vector2(200,60)).GetComponent<RectTransform>().anchoredPosition=new Vector2(250,-275);
         panel.SetActive(false);
     }
@@ -95,14 +95,14 @@ public class MobileInventoryPanel : MonoBehaviour
         return b;
     }
 
-    private void Select(int index) { selected=index; Refresh(); }
+    private void Select(int index)\n    {\n        if(selected>=0 && selected!=index && inventory!=null) inventory.MoveOrMerge(selected,index);\n        selected=index; Refresh();\n    }
     private void UseSelected()
     {
         if(inventory==null || selected<0) return;
         SurvivalNeeds needs=inventory.GetComponent<SurvivalNeeds>();
         inventory.UseItem(selected,needs); Refresh();
     }
-    private void SplitSelected() { if(inventory!=null && selected>=0) inventory.SplitStack(selected); Refresh(); }
+    private void SplitSelected() { if(inventory!=null && selected>=0) inventory.SplitStack(selected); Refresh(); }\n\n    private void ToggleScuba()\n    {\n        if(inventory==null) return;\n        ScubaTankEquipment equipment=inventory.GetComponent<ScubaTankEquipment>();\n        if(equipment!=null && equipment.IsEquipped) inventory.UnequipScubaTank(equipment.EquippedItem);\n        else if(selected>=0) inventory.EquipScubaTank(selected);\n        Refresh();\n    }
 
     private void Refresh()
     {
