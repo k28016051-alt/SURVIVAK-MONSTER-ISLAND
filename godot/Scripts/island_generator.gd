@@ -1,9 +1,9 @@
 extends Node3D
 ## Лёгкий процедурный блок-аут острова: холмы, деревья, камни и вода.
 @export var island_radius := 92.0
-@export var hill_count := 22
-@export var tree_count := 110
-@export var rock_count := 55
+@export var hill_count := 18
+@export var tree_count := 72
+@export var rock_count := 42
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -47,23 +47,28 @@ func _create_trees() -> void:
         var distance := sqrt(_rng.randf()) * island_radius * 0.83
         var x := cos(angle) * distance
         var z := sin(angle) * distance
+        var height := _rng.randf_range(2.4, 3.8)
         var trunk := MeshInstance3D.new()
         var trunk_mesh := CylinderMesh.new()
-        trunk_mesh.top_radius = 0.16
-        trunk_mesh.bottom_radius = 0.25
-        trunk_mesh.height = _rng.randf_range(2.2, 3.5)
+        trunk_mesh.top_radius = 0.13
+        trunk_mesh.bottom_radius = 0.28
+        trunk_mesh.height = height
+        trunk_mesh.radial_segments = 7
         trunk.mesh = trunk_mesh
-        trunk.position = Vector3(x, trunk_mesh.height * 0.5, z)
+        trunk.position = Vector3(x, height * 0.5, z)
         trunk.material_override = _material(Color(0.25, 0.13, 0.07))
         add_child(trunk)
-        var crown := MeshInstance3D.new()
-        var crown_mesh := SphereMesh.new()
-        crown_mesh.radius = _rng.randf_range(1.0, 1.8)
-        crown_mesh.height = crown_mesh.radius * 1.8
-        crown.mesh = crown_mesh
-        crown.position = Vector3(x, trunk_mesh.height + crown_mesh.radius * 0.45, z)
-        crown.material_override = _material(Color(0.10, _rng.randf_range(0.25, 0.38), 0.12))
-        add_child(crown)
+        var foliage_color := Color(0.10, _rng.randf_range(0.27, 0.39), 0.13)
+        for tier in 3:
+            var crown := MeshInstance3D.new()
+            var crown_mesh := ConeMesh.new()
+            crown_mesh.radial_segments = 7
+            crown_mesh.height = _rng.randf_range(2.0, 2.7)
+            crown_mesh.bottom_radius = _rng.randf_range(1.05, 1.55) * (1.0 - float(tier) * 0.13)
+            crown.mesh = crown_mesh
+            crown.position = Vector3(x, height * 0.62 + float(tier) * 0.72, z)
+            crown.material_override = _material(foliage_color.lightened(float(tier) * 0.035))
+            add_child(crown)
 
 func _create_rocks() -> void:
     for i in rock_count:
