@@ -195,7 +195,7 @@ public class CreatureAI : MonoBehaviour
             dead=true;
             CreatureAnimationDriver animationDriver=GetComponent<CreatureAnimationDriver>();
             if(animationDriver!=null)animationDriver.TriggerDeath();
-            gameObject.SetActive(false);
+            else gameObject.SetActive(false);
         }
     }
 
