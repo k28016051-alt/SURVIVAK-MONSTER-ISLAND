@@ -320,11 +320,15 @@ func _on_survival_snapshot(stats: Dictionary) -> void:
 func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     var key := "structure_" + structure_id
     var existing: Node3D = _remote_avatars.get(key)
+    var kind := str(state.get("kind", ""))
+    var pos = state.get("position", [0.0, 0.0, 0.0])
+    if is_instance_valid(existing) and pos is Array and pos.size() >= 3:
+        existing.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+        return
     if is_instance_valid(existing):
         existing.queue_free()
-    var kind := str(state.get("kind", ""))
     var visual: Node3D
-    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "godzilla_egg"]:
+    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "godzilla_egg"]:
         var creature_script = load("res://Scripts/creature_visuals.gd")
         visual = creature_script.create(kind)
     elif kind in ["foundation", "wall", "door", "chest", "campfire"]:
