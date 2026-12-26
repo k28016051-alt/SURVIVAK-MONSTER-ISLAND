@@ -15,6 +15,7 @@ var auth_url := "http://127.0.0.1:8080/auth/verify"
 var server_mode := false
 var _pending_token := ""
 var _wipe_check_elapsed := 0.0
+var _profile_save_elapsed := 0.0
 var _local_player_spawned := false
 
 func _process(delta: float) -> void:
@@ -23,6 +24,11 @@ func _process(delta: float) -> void:
         if _wipe_check_elapsed >= 60.0:
             _wipe_check_elapsed = 0.0
             _apply_monthly_wipe()
+        _profile_save_elapsed += delta
+        if _profile_save_elapsed >= 30.0:
+            _profile_save_elapsed = 0.0
+            for account_id in authenticated.values():
+                _save_profile_for_account(str(account_id))
 
 func _ready() -> void:
     auth_url = OS.get_environment("SURVIVAK_AUTH_URL")
