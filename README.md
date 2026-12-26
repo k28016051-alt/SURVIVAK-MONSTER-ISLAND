@@ -39,8 +39,8 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 ## Prototype limitations
 
 - Generated scenes and configured prefab registries are not included as finished assets.
-- Local PlayerPrefs saving is prototype-only, not authoritative multiplayer persistence.
-- Multiplayer networking, server hosting, anti-cheat enforcement, and a 30-player load test are not implemented.
+- Offline PlayerPrefs saving is prototype-only; server profile/world JSON persistence is implemented but needs live-server restart and multi-client validation.
+- Multiplayer gameplay systems and signed-account-auth scaffolding are in the source, but public server hosting, secure production database, anti-cheat hardening, and a 30-player load test are not completed.
 - Google Play Billing and real purchase fulfillment are not connected.
 - Android signing and a tested APK/AAB build are not available yet.
 
@@ -53,7 +53,7 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 
 
 - Territory cupboard upkeep now uses UTC timestamps to catch up missed cycles on the next launch (capped at seven in-game days per launch); this remains local-only and is not server-authoritative.
-- `ClanSystem` provides local clan creation, invitations, roles, leadership transfer, member removal, and PlayerPrefs persistence. It is not shared between devices until server storage is implemented.
+- `NetworkClanCommands` routes clan operations to a server-side `ClanSystem`; the old UI still needs scene wiring and two-client testing.
 
 ## Recent prototype systems
 
@@ -61,6 +61,10 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 
 ## Automated checks
 
-GitHub Actions runs `python tools/validate_csharp_sources.py`. This checks source structure (strings, comments, and bracket balance). A passing result does not prove that Unity compiles the project.
+GitHub Actions runs `python tools/validate_csharp_sources.py` and a .NET 8 build for ServerBackend. A manual Unity 6 Android AAB workflow is available but requires Unity license secrets. Source integrity and .NET backend build do not prove that Unity compiles the project.
 
 - Server browser prototype: PvP-only catalog and mobile server selection panel. It does not yet connect players or show live server status; network backend and server transport remain future work.
+
+
+- Account API starter: `ServerBackend/README_RU.md`. The JSON user store is not production-ready; public release still requires PostgreSQL, HTTPS deployment, rate limiting, a dedicated game server, and secure secret configuration.
+- Server interaction RPCs: see `Docs/NETWORK_ITEMS_COMBAT_CREATURES_RU.md`. Chest/cupboard/door and taming paths have been added but still need in-Unity multi-client validation.
