@@ -5,20 +5,22 @@ using UnityEngine.UI;
 [RequireComponent(typeof(WorkbenchResearch))]
 public class WorkbenchResearchWindow : MonoBehaviour
 {
-    [Header("Необязательно: назначь Canvas. Если пусто, окно создаст свой Canvas.")]
     [SerializeField] private Canvas targetCanvas;
     [SerializeField] private bool createOpenButton = true;
 
     private WorkbenchResearch research;
+    private WorkbenchCrafting crafting;
     private GameObject window;
     private Text resourcesText;
     private Transform listRoot;
     private WorkbenchResearch.ResearchBranch selectedBranch;
+    private bool craftingMode;
     private readonly List<GameObject> generatedRows = new List<GameObject>();
 
     private void Awake()
     {
         research = GetComponent<WorkbenchResearch>();
+        crafting = GetComponent<WorkbenchCrafting>();
         if (targetCanvas == null)
         {
             GameObject canvasObject = new GameObject("WorkbenchResearchCanvas");
@@ -39,131 +41,114 @@ public class WorkbenchResearchWindow : MonoBehaviour
         window.SetActive(!window.activeSelf);
         if (window.activeSelf) Refresh();
     }
-
-    public void OpenWindow()
-    {
-        if (window == null) return;
-        window.SetActive(true);
-        Refresh();
-    }
-
-    public void CloseWindow()
-    {
-        if (window != null) window.SetActive(false);
-    }
+    public void OpenWindow() { if (window != null) { window.SetActive(true); Refresh(); } }
+    public void CloseWindow() { if (window != null) window.SetActive(false); }
 
     private void BuildWindow()
     {
-        window = CreatePanel("ResearchWindow", targetCanvas.transform, new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f), new Vector2(1050, 780), new Color(0.075f, 0.09f, 0.1f, 0.97f));
-
-        CreateText("ЗАВОДСКОЙ ВЕРСТАК — ИЗУЧЕНИЕ", window.transform, 30, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(900, 65), new Vector2(0, -42));
-
+        window = CreatePanel("WorkbenchWindow", targetCanvas.transform, new Vector2(.5f,.5f),
+            new Vector2(.5f,.5f), new Vector2(1050,780), new Color(.075f,.09f,.1f,.97f));
+        CreateText("ВЕРСТАК — ИЗУЧЕНИЕ И ИЗГОТОВЛЕНИЕ", window.transform, 28, TextAnchor.MiddleCenter,
+            new Vector2(.5f,1), new Vector2(.5f,1), new Vector2(900,65), new Vector2(0,-42));
         resourcesText = CreateText("", window.transform, 22, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(900, 45), new Vector2(0, -100));
+            new Vector2(.5f,1), new Vector2(.5f,1), new Vector2(900,45), new Vector2(0,-100));
 
-        CreateButton("ОРУЖИЕ", window.transform, new Vector2(0.25f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(300, 55), new Vector2(0, -155), () => { selectedBranch = WorkbenchResearch.ResearchBranch.Weapons; Refresh(); });
-        CreateButton("ИНСТРУМЕНТЫ", window.transform, new Vector2(0.5f, 1f), new Vector2(1f, 1f),
-            new Vector2(300, 55), new Vector2(0, -155), () => { selectedBranch = WorkbenchResearch.ResearchBranch.Tools; Refresh(); });
-        CreateButton("ЗАКРЫТЬ", window.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(130, 48), new Vector2(-85, -35), CloseWindow);
+        CreateButton("ИЗУЧЕНИЕ", window.transform, new Vector2(.22f,1), new Vector2(.42f,1),
+            new Vector2(230,55), new Vector2(0,-155), () => { craftingMode=false; Refresh(); });
+        CreateButton("ИЗГОТОВЛЕНИЕ", window.transform, new Vector2(.58f,1), new Vector2(.78f,1),
+            new Vector2(260,55), new Vector2(0,-155), () => { craftingMode=true; Refresh(); });
+        CreateButton("ОРУЖИЕ", window.transform, new Vector2(0,1), new Vector2(0,1),
+            new Vector2(150,48), new Vector2(100,-225), () => { selectedBranch=WorkbenchResearch.ResearchBranch.Weapons; craftingMode=false; Refresh(); });
+        CreateButton("ИНСТРУМЕНТЫ", window.transform, new Vector2(1,1), new Vector2(1,1),
+            new Vector2(180,48), new Vector2(-110,-225), () => { selectedBranch=WorkbenchResearch.ResearchBranch.Tools; craftingMode=false; Refresh(); });
+        CreateButton("ЗАКРЫТЬ", window.transform, new Vector2(1,1), new Vector2(1,1),
+            new Vector2(130,48), new Vector2(-85,-35), CloseWindow);
 
-        GameObject list = CreatePanel("ResearchList", window.transform, new Vector2(0.5f, 0f),
-            new Vector2(0.5f, 0f), new Vector2(930, 500), new Color(0.12f, 0.14f, 0.15f, 1f));
-        list.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 25);
-        listRoot = list.transform;
-        VerticalLayoutGroup layout = list.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(18, 18, 18, 18);
-        layout.spacing = 12;
-        layout.childControlHeight = true;
-        layout.childForceExpandHeight = false;
-        list.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        GameObject list=CreatePanel("ResearchList",window.transform,new Vector2(.5f,0),new Vector2(.5f,0),
+            new Vector2(930,480),new Color(.12f,.14f,.15f,1));
+        list.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,25);
+        listRoot=list.transform;
+        VerticalLayoutGroup layout=list.AddComponent<VerticalLayoutGroup>();
+        layout.padding=new RectOffset(18,18,18,18); layout.spacing=12;
+        layout.childControlHeight=true; layout.childForceExpandHeight=false;
+        ScrollRect scroll=list.AddComponent<ScrollRect>();
+        scroll.viewport=list.GetComponent<RectTransform>();
+        scroll.content=list.GetComponent<RectTransform>();
+        scroll.horizontal=false; scroll.vertical=true;
     }
 
     private void Refresh()
     {
-        if (research == null || listRoot == null) return;
-        resourcesText.text = "СКРАП: " + (research.PlayerInventory != null ? research.PlayerInventory.Scrap : 0) +
-            "     ДЕРЕВО: " + (research.PlayerInventory != null ? research.PlayerInventory.Wood : 0);
-
-        foreach (GameObject row in generatedRows) Destroy(row);
+        if (research==null || listRoot==null) return;
+        Inventory inv=research.PlayerInventory;
+        resourcesText.text="СКРАП: "+(inv!=null?inv.Scrap:0)+"     ДЕРЕВО: "+(inv!=null?inv.Wood:0);
+        foreach(GameObject row in generatedRows) Destroy(row);
         generatedRows.Clear();
 
-        int tier = 0;
-        foreach (WorkbenchResearch.ResearchRecipe recipe in research.Recipes)
+        if (!craftingMode)
         {
-            if (recipe == null || recipe.branch != selectedBranch) continue;
-            tier++;
-            bool unlocked = research.IsUnlocked(recipe.itemId);
-            bool available = research.IsAvailable(recipe);
-            string state = research.GetStatus(recipe);
-            string label = tier + ". " + recipe.displayName +
-                "\nЦена: " + recipe.scrapCost + " скрапа + " + recipe.woodCost + " дерева" +
-                "\n" + state;
-
-            GameObject row = CreateButton(label, listRoot, Vector2.zero, Vector2.one,
-                new Vector2(850, 105), Vector2.zero,
-                () =>
-                {
-                    if (research.Research(recipe.itemId)) Refresh();
-                    else Debug.Log(research.GetStatus(recipe));
-                });
-            row.GetComponent<Button>().interactable = !unlocked && available && research.HasResources(recipe);
-            generatedRows.Add(row);
+            foreach(WorkbenchResearch.ResearchRecipe recipe in research.Recipes)
+            {
+                if(recipe==null || recipe.branch!=selectedBranch) continue;
+                bool can=research.IsAvailable(recipe) && research.HasResources(recipe);
+                string label=recipe.displayName+"\nЦена: "+recipe.scrapCost+" скрапа + "+recipe.woodCost+" дерева"+
+                    "\n"+research.GetStatus(recipe);
+                GameObject row=CreateButton(label,listRoot,Vector2.zero,Vector2.one,new Vector2(850,100),Vector2.zero,
+                    ()=>{ if(research.Research(recipe.itemId)) Refresh(); });
+                row.GetComponent<Button>().interactable=can;
+                generatedRows.Add(row);
+            }
+        }
+        else
+        {
+            if(crafting==null)
+            {
+                generatedRows.Add(CreateText("Добавь компонент WorkbenchCrafting на объект верстака.",listRoot,22,
+                    TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(850,100),Vector2.zero).gameObject);
+                return;
+            }
+            for(int i=0;i<crafting.Recipes.Count;i++)
+            {
+                int index=i;
+                WorkbenchCrafting.CraftRecipe recipe=crafting.Recipes[i];
+                if(recipe==null) continue;
+                string itemName=recipe.displayName;
+                string label=itemName+"\nЦена: "+recipe.scrapCost+" скрапа + "+recipe.woodCost+" дерева"+
+                    "\n"+crafting.GetStatus(recipe);
+                GameObject row=CreateButton(label,listRoot,Vector2.zero,Vector2.one,new Vector2(850,100),Vector2.zero,
+                    ()=>{ if(crafting.Craft(index)) Refresh(); });
+                row.GetComponent<Button>().interactable=crafting.CanCraft(recipe);
+                generatedRows.Add(row);
+            }
         }
     }
 
-    private void CreateOpenButton()
-    {
-        CreateButton("ИЗУЧЕНИЕ", targetCanvas.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-            new Vector2(220, 70), new Vector2(-130, 65), ToggleWindow);
-    }
+    private void CreateOpenButton() =>
+        CreateButton("ВЕРСТАК",targetCanvas.transform,new Vector2(1,0),new Vector2(1,0),
+            new Vector2(220,70),new Vector2(-130,65),ToggleWindow);
 
-    private GameObject CreatePanel(string objectName, Transform parent, Vector2 anchorMin, Vector2 anchorMax,
-        Vector2 size, Color color)
+    private GameObject CreatePanel(string name,Transform parent,Vector2 min,Vector2 max,Vector2 size,Color color)
     {
-        GameObject panel = new GameObject(objectName, typeof(RectTransform), typeof(Image));
-        panel.transform.SetParent(parent, false);
-        RectTransform rect = panel.GetComponent<RectTransform>();
-        rect.anchorMin = anchorMin; rect.anchorMax = anchorMax;
-        rect.sizeDelta = size; rect.anchoredPosition = Vector2.zero;
-        panel.GetComponent<Image>().color = color;
-        return panel;
+        GameObject go=new GameObject(name,typeof(RectTransform),typeof(Image));
+        go.transform.SetParent(parent,false);
+        RectTransform r=go.GetComponent<RectTransform>(); r.anchorMin=min;r.anchorMax=max;r.sizeDelta=size;r.anchoredPosition=Vector2.zero;
+        go.GetComponent<Image>().color=color; return go;
     }
-
-    private GameObject CreateButton(string label, Transform parent, Vector2 anchorMin, Vector2 anchorMax,
-        Vector2 size, Vector2 position, UnityEngine.Events.UnityAction action)
+    private GameObject CreateButton(string label,Transform parent,Vector2 min,Vector2 max,Vector2 size,Vector2 pos,UnityEngine.Events.UnityAction action)
     {
-        GameObject buttonObject = new GameObject("Button_" + label, typeof(RectTransform), typeof(Image), typeof(Button));
-        buttonObject.transform.SetParent(parent, false);
-        RectTransform rect = buttonObject.GetComponent<RectTransform>();
-        rect.anchorMin = anchorMin; rect.anchorMax = anchorMax;
-        rect.sizeDelta = size; rect.anchoredPosition = position;
-        buttonObject.GetComponent<Image>().color = new Color(0.22f, 0.31f, 0.34f, 1f);
-        buttonObject.GetComponent<Button>().onClick.AddListener(action);
-        Text text = CreateText(label, buttonObject.transform, 20, TextAnchor.MiddleCenter,
-            Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        text.horizontalOverflow = HorizontalWrapMode.Wrap;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
-        return buttonObject;
+        GameObject go=new GameObject("Button_"+label,typeof(RectTransform),typeof(Image),typeof(Button));
+        go.transform.SetParent(parent,false);
+        RectTransform r=go.GetComponent<RectTransform>();r.anchorMin=min;r.anchorMax=max;r.sizeDelta=size;r.anchoredPosition=pos;
+        go.GetComponent<Image>().color=new Color(.22f,.31f,.34f,1);
+        go.GetComponent<Button>().onClick.AddListener(action);
+        Text t=CreateText(label,go.transform,19,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+        t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Overflow;return go;
     }
-
-    private Text CreateText(string value, Transform parent, int fontSize, TextAnchor alignment,
-        Vector2 anchorMin, Vector2 anchorMax, Vector2 size, Vector2 position)
+    private Text CreateText(string value,Transform parent,int size,TextAnchor align,Vector2 min,Vector2 max,Vector2 dimensions,Vector2 pos)
     {
-        GameObject textObject = new GameObject("Text", typeof(RectTransform), typeof(Text));
-        textObject.transform.SetParent(parent, false);
-        RectTransform rect = textObject.GetComponent<RectTransform>();
-        rect.anchorMin = anchorMin; rect.anchorMax = anchorMax;
-        rect.sizeDelta = size; rect.anchoredPosition = position;
-        Text text = textObject.GetComponent<Text>();
-        text.text = value;
-        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        text.fontSize = fontSize;
-        text.alignment = alignment;
-        text.color = Color.white;
-        return text;
+        GameObject go=new GameObject("Text",typeof(RectTransform),typeof(Text));go.transform.SetParent(parent,false);
+        RectTransform r=go.GetComponent<RectTransform>();r.anchorMin=min;r.anchorMax=max;r.sizeDelta=dimensions;r.anchoredPosition=pos;
+        Text t=go.GetComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        t.fontSize=size;t.alignment=align;t.color=Color.white;return t;
     }
 }
