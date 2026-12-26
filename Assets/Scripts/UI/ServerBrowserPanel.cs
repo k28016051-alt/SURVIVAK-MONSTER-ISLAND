@@ -9,7 +9,6 @@ public class ServerBrowserPanel : MonoBehaviour
     private GameObject panelRoot;
     private Transform listRoot;
     private Text statusText;
-    private SurvivakServerMode? filter;
     private string selectedId = "";
 
     private void Start()
@@ -52,14 +51,8 @@ public class ServerBrowserPanel : MonoBehaviour
         panelRoot = MakePanel(canvasObject.transform, "ServerPanel",
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 760),
             new Color(0.025f, 0.06f, 0.08f, 0.96f));
-        AddText(panelRoot.transform, "ВЫБОР СЕРВЕРА",
+        AddText(panelRoot.transform, "ВЫБОР PVP-СЕРВЕРА",
             new Vector2(0.5f, 1f), new Vector2(0, -55), new Vector2(1000, 70), 34);
-        AddButton(panelRoot.transform, "ВСЕ", new Vector2(0.5f, 1f),
-            new Vector2(-330, -135), new Vector2(190, 70), () => { filter = null; Refresh(); });
-        AddButton(panelRoot.transform, "PvE", new Vector2(0.5f, 1f),
-            new Vector2(-105, -135), new Vector2(190, 70), () => { filter = SurvivakServerMode.PvE; Refresh(); });
-        AddButton(panelRoot.transform, "PvP", new Vector2(0.5f, 1f),
-            new Vector2(120, -135), new Vector2(190, 70), () => { filter = SurvivakServerMode.PvP; Refresh(); });
         AddButton(panelRoot.transform, "ЗАКРЫТЬ", new Vector2(0.5f, 1f),
             new Vector2(370, -135), new Vector2(190, 70), () => panelRoot.SetActive(false));
 
@@ -88,11 +81,11 @@ public class ServerBrowserPanel : MonoBehaviour
         for (int i = listRoot.childCount - 1; i >= 0; i--)
             Destroy(listRoot.GetChild(i).gameObject);
 
-        List<SurvivakServerEntry> entries = manager.GetServers(filter);
+        List<SurvivakServerEntry> entries = manager.GetServers(SurvivakServerMode.PvP);
         foreach (SurvivakServerEntry entry in entries)
         {
             SurvivakServerEntry captured = entry;
-            string mode = entry.mode == SurvivakServerMode.PvE ? "PvE" : "PvP";
+            string mode = "PvP";
             string caption = entry.serverName + "  |  " + mode + "  |  " +
                 entry.region + "  |  до " + entry.maxPlayers + " игроков\n" +
                 entry.description + "\n" +
@@ -102,7 +95,7 @@ public class ServerBrowserPanel : MonoBehaviour
         }
 
         statusText.text = "Выбран: " + (string.IsNullOrEmpty(selectedId) ? "нет" : selectedId) +
-            "\nСписок демонстрационный. Онлайн, пинг и игроки не подделываются.";
+            "\nСейчас доступны только PvP-серверы. Онлайн, пинг и число игроков не подделываются.";
     }
 
     private void Select(SurvivakServerEntry server)
