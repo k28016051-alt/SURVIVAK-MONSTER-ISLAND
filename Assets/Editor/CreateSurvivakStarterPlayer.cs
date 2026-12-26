@@ -235,6 +235,11 @@ public static class CreateSurvivakStarterPlayer
         string folder = "Assets/Prefabs";
         if (!AssetDatabase.IsValidFolder(folder))
             AssetDatabase.CreateFolder("Assets", "Prefabs");
+
+        GameObject droppedPrefab = EnsureNetworkDropPrefab(folder);
+        GameObject rocketPrefab = EnsureNetworkRocketPrefab(folder);
+        GameObject c4Prefab = EnsureNetworkC4Prefab(folder);
+
         string path = folder + "/SURVIVAK_Player.prefab";
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(scenePlayer, path);
         if (prefab == null)
@@ -254,6 +259,7 @@ public static class CreateSurvivakStarterPlayer
         if (itemSync != null)
         {
             SerializedObject serialized = new SerializedObject(itemSync);
+            serialized.FindProperty("droppedItemPrefab").objectReferenceValue = droppedPrefab;
             serialized.FindProperty("itemCatalog").arraySize = items.Length;
             for (int i = 0; i < items.Length; i++)
                 serialized.FindProperty("itemCatalog").GetArrayElementAtIndex(i).objectReferenceValue = items[i];
@@ -264,9 +270,19 @@ public static class CreateSurvivakStarterPlayer
         if (weaponSync != null)
         {
             SerializedObject serialized = new SerializedObject(weaponSync);
+            serialized.FindProperty("networkRocketPrefab").objectReferenceValue = rocketPrefab;
+            serialized.FindProperty("networkC4Prefab").objectReferenceValue = c4Prefab;
             serialized.FindProperty("weaponCatalog").arraySize = weapons.Length;
             for (int i = 0; i < weapons.Length; i++)
                 serialized.FindProperty("weaponCatalog").GetArrayElementAtIndex(i).objectReferenceValue = weapons[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        Health prefabHealth = prefab.GetComponent<Health>();
+        if (prefabHealth != null)
+        {
+            SerializedObject serialized = new SerializedObject(prefabHealth);
+            serialized.FindProperty("droppedItemPrefab").objectReferenceValue = droppedPrefab;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -274,10 +290,63 @@ public static class CreateSurvivakStarterPlayer
         if (manager != null)
         {
             manager.NetworkConfig.PlayerPrefab = prefab;
+            if (rocketPrefab != null) manager.AddNetworkPrefab(rocketPrefab);
+            if (c4Prefab != null) manager.AddNetworkPrefab(c4Prefab);
+            if (droppedPrefab != null) manager.AddNetworkPrefab(droppedPrefab);
             EditorUtility.SetDirty(manager);
         }
         EditorUtility.SetDirty(prefab);
         Debug.Log("SURVIVAK: создан Assets/Prefabs/SURVIVAK_Player.prefab с сетевыми компонентами и каталогами предметов. Player Prefab назначен в NetworkManager.");
+    }
+
+    private static GameObject EnsureNetworkDropPrefab(string folder)
+    {
+        const string path = "Assets/Prefabs/SURVIVAK_DroppedItem.prefab";
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (existing != null) return existing;
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = "SURVIVAK_DroppedItem";
+        go.transform.localScale = Vector3.one * 0.35f;
+        go.AddComponent<Rigidbody>().isKinematic = true;
+        go.AddComponent<NetworkObject>();
+        go.AddComponent<NetworkTransform>();
+        go.AddComponent<DroppedItemPickup>();
+        GameObject saved = PrefabUtility.SaveAsPrefabAsset(go, path);
+        Object.DestroyImmediate(go);
+        return saved;
+    }
+
+    private static GameObject EnsureNetworkRocketPrefab(string folder)
+    {
+        const string path = "Assets/Prefabs/SURVIVAK_NetworkRocket.prefab";
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (existing != null) return existing;
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = "SURVIVAK_NetworkRocket";
+        go.transform.localScale = Vector3.one * 0.28f;
+        go.AddComponent<Rigidbody>();
+        go.AddComponent<NetworkObject>();
+        go.AddComponent<NetworkTransform>();
+        go.AddComponent<RocketProjectile>();
+        GameObject saved = PrefabUtility.SaveAsPrefabAsset(go, path);
+        Object.DestroyImmediate(go);
+        return saved;
+    }
+
+    private static GameObject EnsureNetworkC4Prefab(string folder)
+    {
+        const string path = "Assets/Prefabs/SURVIVAK_NetworkC4.prefab";
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (existing != null) return existing;
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = "SURVIVAK_NetworkC4";
+        go.transform.localScale = new Vector3(0.35f, 0.18f, 0.35f);
+        go.AddComponent<NetworkObject>();
+        go.AddComponent<NetworkTransform>();
+        go.AddComponent<TimedCombatExplosive>();
+        GameObject saved = PrefabUtility.SaveAsPrefabAsset(go, path);
+        Object.DestroyImmediate(go);
+        return saved;
     }
 
     private static void EnsureNetworkManager()
