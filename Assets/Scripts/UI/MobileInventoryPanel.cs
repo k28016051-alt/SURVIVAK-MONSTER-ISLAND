@@ -13,7 +13,12 @@ public class MobileInventoryPanel : MonoBehaviour
     private void Awake()
     {
         if (inventory == null) inventory = GetComponent<ItemInventory>();
+    }
+
+    private void Start()
+    {
         if (createCanvasAutomatically) BuildPanel();
+        Refresh();
     }
 
     private void OnEnable() { if (inventory != null) inventory.OnInventoryChanged += Refresh; Refresh(); }
