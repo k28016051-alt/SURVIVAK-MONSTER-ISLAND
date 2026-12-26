@@ -1,0 +1,43 @@
+using UnityEngine;
+
+public class PlayerSaveSystem : MonoBehaviour
+{
+    [SerializeField] private ItemInventory inventory;
+    [SerializeField] private SurvivalNeeds needs;
+    [SerializeField] private InventoryItemData[] itemCatalog;
+    [SerializeField] private bool saveOnPause = true;
+
+    private const string InventoryKey="SURVIVAK_PLAYER_INVENTORY_V1";
+    private const string HungerKey="SURVIVAK_HUNGER_V1";
+    private const string ThirstKey="SURVIVAK_THIRST_V1";
+
+    private void Awake()
+    {
+        if(inventory==null) inventory=GetComponent<ItemInventory>();
+        if(needs==null) needs=GetComponent<SurvivalNeeds>();
+    }
+
+    private void Start() { Load(); }
+
+    public void Save()
+    {
+        if(inventory!=null) PlayerPrefs.SetString(InventoryKey,inventory.SaveToJson());
+        if(needs!=null)
+        {
+            PlayerPrefs.SetFloat(HungerKey,needs.Hunger);
+            PlayerPrefs.SetFloat(ThirstKey,needs.Thirst);
+        }
+        PlayerPrefs.Save();
+    }
+
+    public void Load()
+    {
+        if(inventory!=null && PlayerPrefs.HasKey(InventoryKey))
+            inventory.LoadFromJson(PlayerPrefs.GetString(InventoryKey),itemCatalog);
+        if(needs!=null && PlayerPrefs.HasKey(HungerKey))
+            needs.SetNeeds(PlayerPrefs.GetFloat(HungerKey),PlayerPrefs.GetFloat(ThirstKey));
+    }
+
+    private void OnApplicationPause(bool paused) { if(saveOnPause && paused) Save(); }
+    private void OnApplicationQuit() { Save(); }
+}
