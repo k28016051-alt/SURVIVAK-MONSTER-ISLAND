@@ -345,6 +345,8 @@ public static class CreateSurvivakStarterPlayer
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkTransform>());
         Object.DestroyImmediate(scenePlayer.GetComponent<NetworkObject>());
 
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
         Debug.Log("SURVIVAK: создан Assets/Prefabs/SURVIVAK_Player.prefab с сетевыми компонентами и каталогами предметов. Player Prefab назначен в NetworkManager.");
     }
 
