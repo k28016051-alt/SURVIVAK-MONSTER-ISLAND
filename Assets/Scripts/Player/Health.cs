@@ -93,6 +93,8 @@ public class Health : MonoBehaviour
 
         transform.SetPositionAndRotation(position, rotation);
         CurrentHealth = maxHealth;
+        if (survivalNeeds != null)
+            survivalNeeds.SetNeeds(hungerAfterRespawn, thirstAfterRespawn);
         IsDead = false;
 
         if (hidePlayerWhileDead)
