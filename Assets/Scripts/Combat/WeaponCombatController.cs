@@ -102,6 +102,15 @@ public class WeaponCombatController : MonoBehaviour
         if (equippedItem == null || reloading || Time.time < nextUseTime ||
             currentDurability <= 0f || aimCamera == null) return;
 
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned &&
+            (equippedItem.ItemType == CombatItemType.RPG || equippedItem.ItemType == CombatItemType.C4))
+        {
+            NetworkWeaponAuthority networkWeapon = GetComponent<NetworkWeaponAuthority>();
+            if (networkWeapon != null) networkWeapon.RequestExplosive();
+            return;
+        }
+
         if (equippedItem.UsesAmmo && currentAmmo <= 0)
         {
             Debug.Log("Нет патронов. Нажми ПЕРЕЗАРЯДКА.");
