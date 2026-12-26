@@ -51,6 +51,10 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 - Territory cupboard upkeep now uses UTC timestamps to catch up missed cycles on the next launch (capped at seven in-game days per launch); this remains local-only and is not server-authoritative.
 - `ClanSystem` provides local clan creation, invitations, roles, leadership transfer, member removal, and PlayerPrefs persistence. It is not shared between devices until server storage is implemented.
 
+## Recent prototype systems
+
+- `PlayerChatManager` and `PlayerChatPanel` add local prototype channels for global, clan, and private messages with a mobile chat button; messages are stored only on the current device and are not delivered across the network.
+
 ## Automated checks
 
 GitHub Actions runs `python tools/validate_csharp_sources.py`. This checks source structure (strings, comments, and bracket balance). A passing result does not prove that Unity compiles the project.
