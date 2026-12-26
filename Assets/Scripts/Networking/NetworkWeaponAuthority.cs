@@ -115,7 +115,7 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     {
         NetworkPlayerAuthority playerAuthority = GetComponent<NetworkPlayerAuthority>();
         if (!IsServer || playerAuthority == null || playerAuthority.Health.Value <= 0f ||
-            weapon == null || weapon.EquippedItem == null || Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
+            weapon == null || weapon.EquippedItem == null || weapon.IsReloading || Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
         CombatItemData item = weapon.EquippedItem;
         if (item.ItemType != CombatItemType.RPG && item.ItemType != CombatItemType.C4) return;
 
@@ -194,7 +194,7 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     {
         NetworkPlayerAuthority playerAuthority = GetComponent<NetworkPlayerAuthority>();
         if (!IsServer || playerAuthority == null || playerAuthority.Health.Value <= 0f ||
-            weapon == null || weapon.EquippedItem == null || Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
+            weapon == null || weapon.EquippedItem == null || weapon.IsReloading || Time.time < nextAttack || weapon.CurrentDurability <= 0f) return;
         if (!targetReference.TryGet(out NetworkObject target) || target == null || !target.IsSpawned) return;
         CombatItemData item = weapon.EquippedItem;
         if (item.ItemType == CombatItemType.RPG || item.ItemType == CombatItemType.C4) return;
