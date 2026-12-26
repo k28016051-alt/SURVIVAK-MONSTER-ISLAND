@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Шкаф территории: хранит ресурсы на содержание базы и запрещает чужое строительство в радиусе.
+/// ownerId задаётся идентификатором игрока; друзья добавляются в authorizedPlayerIds.
+/// </summary>
+[DisallowMultipleComponent]
+public class TerritoryCupboard : MonoBehaviour
+{
+    [Header("Владелец и территория")]
+    [SerializeField] private string ownerId = "local_player";
+    [SerializeField, Min(5f)] private float protectionRadius = 30f;
+    [SerializeField] private List<string> authorizedPlayerIds = new List<string>();
+
+    [Header("Ресурсы на содержание")]
+    [SerializeField] private int storedWood;
+    [SerializeField] private int storedStone;
+    [SerializeField] private int storedMetal;
+    [SerializeField, Min(60f)] private float upkeepIntervalSeconds = 3600f;
+    [SerializeField, Min(0)] private int woodPerCycle = 100;
+    [SerializeField, Min(0)] private int stonePerCycle = 50;
+    [SerializeField, Min(0)] private int metalPerCycle = 10;
+
+    private float upkeepTimer;
+    private bool upkeepActive = true;
+
+    public string OwnerId => ownerId;
+    public float ProtectionRadius => protectionRadius;
+    public int StoredWood => storedWood;
+    public int StoredStone => storedStone;
+    public int StoredMetal => storedMetal;
+    public bool UpkeepActive => upkeepActive;
+
+    public void ConfigureOwner(string id)
+    {
+        if (!string.IsNullOrWhiteSpace(id)) ownerId = id.Trim();
+    }
+
+    public bool AuthorizePlayer(string playerId)
+    {
+        if (string.IsNullOrWhiteSpace(playerId)) return false;
+        playerId = playerId.Trim();
+        if (playerId == ownerId) return true;
+        if (authorizedPlayerIds.Contains(playerId)) return true;
+        authorizedPlayerIds.Add(playerId);
+        return true;
+    }
+
+    public bool RevokePlayer(string playerId)
+    {
+        if (string.IsNullOrWhiteSpace(playerId) || playerId == ownerId) return false;
+        return authorizedPlayerIds.Remove(playerId.Trim());
+    }
+
+    public bool CanAccess(string playerId)
+    {
+        return !string.IsNullOrWhiteSpace(playerId) &&
+            (playerId == ownerId || authorizedPlayerIds.Contains(playerId));
+    }
+
+    public bool IsBuildAllowed(Vector3 position, string builderId)
+    {
+        if (Vector3.Distance(transform.position, position) > protectionRadius) return true;
+        return CanAccess(builderId);
+    }
+
+    public int DepositWood(Inventory inventory, int amount)
+    {
+        int accepted = Mathf.Min(Mathf.Max(0, amount), Mathf.Max(0, 100000 - storedWood));
+        if (inventory == null || accepted <= 0 || !inventory.Spend(ResourceNode.ResourceType.Wood, accepted)) return 0;
+        storedWood += accepted;
+        return accepted;
+    }
+
+    public int DepositStone(Inventory inventory, int amount)
+    {
+        int accepted = Mathf.Min(Mathf.Max(0, amount), Mathf.Max(0, 100000 - storedStone));
+        if (inventory == null || accepted <= 0 || !inventory.Spend(ResourceNode.ResourceType.Stone, accepted)) return 0;
+        storedStone += accepted;
+        return accepted;
+    }
+
+    public int DepositMetal(Inventory inventory, int amount)
+    {
+        int accepted = Mathf.Min(Mathf.Max(0, amount), Mathf.Max(0, 100000 - storedMetal));
+        if (inventory == null || accepted <= 0 || !inventory.Spend(ResourceNode.ResourceType.Metal, accepted)) return 0;
+        storedMetal += accepted;
+        return accepted;
+    }
+
+    public int WithdrawWood(Inventory inventory, int amount)
+    {
+        int moved = Mathf.Min(Mathf.Max(0, amount), storedWood);
+        if (inventory == null || moved <= 0 || !inventory.Add(ResourceNode.ResourceType.Wood, moved)) return 0;
+        storedWood -= moved;
+        return moved;
+    }
+
+    public int WithdrawStone(Inventory inventory, int amount)
+    {
+        int moved = Mathf.Min(Mathf.Max(0, amount), storedStone);
+        if (inventory == null || moved <= 0 || !inventory.Add(ResourceNode.ResourceType.Stone, moved)) return 0;
+        storedStone -= moved;
+        return moved;
+    }
+
+    public int WithdrawMetal(Inventory inventory, int amount)
+    {
+        int moved = Mathf.Min(Mathf.Max(0, amount), storedMetal);
+        if (inventory == null || moved <= 0 || !inventory.Add(ResourceNode.ResourceType.Metal, moved)) return 0;
+        storedMetal -= moved;
+        return moved;
+    }
+
+    private void Update()
+    {
+        upkeepTimer += Time.deltaTime;
+        if (upkeepTimer < upkeepIntervalSeconds) return;
+        upkeepTimer = 0f;
+
+        bool paid = storedWood >= woodPerCycle && storedStone >= stonePerCycle && storedMetal >= metalPerCycle;
+        if (paid)
+        {
+            storedWood -= woodPerCycle;
+            storedStone -= stonePerCycle;
+            storedMetal -= metalPerCycle;
+            upkeepActive = true;
+        }
+        else
+        {
+            upkeepActive = false;
+            Debug.LogWarning("SURVIVAK: шкаф территории — не хватает ресурсов на содержание базы.");
+        }
+    }
+
+    [Serializable] private class SaveData
+    {
+        public string ownerId;
+        public float protectionRadius;
+        public List<string> authorizedPlayerIds;
+        public int storedWood;
+        public int storedStone;
+        public int storedMetal;
+        public float upkeepTimer;
+        public bool upkeepActive;
+    }
+
+    public string SaveToJson()
+    {
+        return JsonUtility.ToJson(new SaveData
+        {
+            ownerId = ownerId,
+            protectionRadius = protectionRadius,
+            authorizedPlayerIds = authorizedPlayerIds,
+            storedWood = storedWood,
+            storedStone = storedStone,
+            storedMetal = storedMetal,
+            upkeepTimer = upkeepTimer,
+            upkeepActive = upkeepActive
+        });
+    }
+
+    public void LoadFromJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return;
+        try
+        {
+            SaveData data = JsonUtility.FromJson<SaveData>(json);
+            if (data == null) return;
+            ownerId = string.IsNullOrWhiteSpace(data.ownerId) ? ownerId : data.ownerId;
+            protectionRadius = Mathf.Max(5f, data.protectionRadius);
+            authorizedPlayerIds = data.authorizedPlayerIds ?? new List<string>();
+            storedWood = Mathf.Max(0, data.storedWood);
+            storedStone = Mathf.Max(0, data.storedStone);
+            storedMetal = Mathf.Max(0, data.storedMetal);
+            upkeepTimer = Mathf.Max(0f, data.upkeepTimer);
+            upkeepActive = data.upkeepActive;
+        }
+        catch (Exception e) { Debug.LogWarning("SURVIVAK: ошибка загрузки шкафа территории: " + e.Message); }
+    }
+}
