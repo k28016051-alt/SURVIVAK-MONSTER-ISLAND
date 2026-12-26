@@ -59,6 +59,8 @@ public static class CreateSurvivakStarterPlayer
         player.AddComponent<PlayerStatusHUD>();
         player.AddComponent<RaidWindowHUD>();
         player.AddComponent<MobileInventoryPanel>();
+        player.AddComponent<PlayerChatManager>();
+        player.AddComponent<PlayerChatPanel>();
 
         FollowCamera follow = camera.GetComponent<FollowCamera>();
         if (follow == null) follow = camera.gameObject.AddComponent<FollowCamera>();
@@ -68,7 +70,8 @@ public static class CreateSurvivakStarterPlayer
             player.transform.position + Vector3.up * 1.4f - camera.transform.position);
 
         CreateMobileControls(player.transform, camera, player.GetComponent<ThirdPersonPlayer>(),
-            player.GetComponent<PlayerInteractor>(), player.GetComponent<MobileInventoryPanel>());
+            player.GetComponent<PlayerInteractor>(), player.GetComponent<MobileInventoryPanel>(),
+            player.GetComponent<PlayerChatPanel>());
 
         Selection.activeGameObject = player;
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
@@ -77,7 +80,8 @@ public static class CreateSurvivakStarterPlayer
 
 
     private static void CreateMobileControls(Transform player, Camera camera,
-        ThirdPersonPlayer movement, PlayerInteractor interactor, MobileInventoryPanel inventory)
+        ThirdPersonPlayer movement, PlayerInteractor interactor, MobileInventoryPanel inventory,
+        PlayerChatPanel chat)
     {
         GameObject canvasObject = new GameObject("SURVIVAK_MobileControls",
             typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -115,6 +119,9 @@ public static class CreateSurvivakStarterPlayer
         if (inventory != null)
             CreateActionButton(root.transform, "ИНВЕНТАРЬ", new Vector2(1f, 0f),
                 new Vector2(-135f, 330f), new Vector2(165f, 82f), inventory.TogglePanel);
+        if (chat != null)
+            CreateActionButton(root.transform, "ЧАТ", new Vector2(1f, 0f),
+                new Vector2(-135f, 430f), new Vector2(165f, 82f), chat.TogglePanel);
 
         CreateHoldButton(root.transform, "ВСПЛЫТЬ", new Vector2(1f, 0f),
             new Vector2(-315f, 330f), new Vector2(165f, 82f), movement, true);
