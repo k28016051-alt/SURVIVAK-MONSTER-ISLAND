@@ -348,7 +348,6 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     var world := get_tree().current_scene.get_node_or_null("World")
     if world != null:
         world.add_child(visual)
-        var pos = state.get("position", [0.0, 0.0, 0.0])
         if pos is Array and pos.size() >= 3:
             visual.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
         _remote_avatars[key] = visual
