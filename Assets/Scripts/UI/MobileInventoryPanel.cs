@@ -6,6 +6,7 @@ public class MobileInventoryPanel : MonoBehaviour
 {
     [SerializeField] private ItemInventory inventory;
     [SerializeField] private bool createCanvasAutomatically = true;
+    private NetworkItemInventorySync networkInventory;
 
     private GameObject panel;
     private Text details;
@@ -15,6 +16,7 @@ public class MobileInventoryPanel : MonoBehaviour
     private void Awake()
     {
         if (inventory == null) inventory = GetComponent<ItemInventory>();
+        networkInventory = GetComponent<NetworkItemInventorySync>();
     }
 
     private void Start()
@@ -139,7 +141,10 @@ public class MobileInventoryPanel : MonoBehaviour
     private void Select(int index)
     {
         if (selected >= 0 && selected != index && inventory != null)
-            inventory.MoveOrMerge(selected, index);
+        {
+            if (IsNetworkedInventory()) networkInventory.RequestMove(selected, index);
+            else inventory.MoveOrMerge(selected, index);
+        }
         selected = index;
         Refresh();
     }
@@ -148,13 +153,18 @@ public class MobileInventoryPanel : MonoBehaviour
     {
         if (inventory == null || selected < 0) return;
         SurvivalNeeds needs = inventory.GetComponent<SurvivalNeeds>();
-        inventory.UseItem(selected, needs);
+        if (IsNetworkedInventory()) networkInventory.RequestUse(selected);
+        else inventory.UseItem(selected, needs);
         Refresh();
     }
 
     private void SplitSelected()
     {
-        if (inventory != null && selected >= 0) inventory.SplitStack(selected);
+        if (inventory != null && selected >= 0)
+        {
+            if (IsNetworkedInventory()) networkInventory.RequestSplit(selected);
+            else inventory.SplitStack(selected);
+        }
         Refresh();
     }
 
@@ -163,10 +173,22 @@ public class MobileInventoryPanel : MonoBehaviour
         if (inventory == null) return;
         ScubaTankEquipment equipment = inventory.GetComponent<ScubaTankEquipment>();
         if (equipment != null && equipment.IsEquipped)
-            inventory.UnequipScubaTank(equipment.EquippedItem);
+        {
+            if (IsNetworkedInventory()) networkInventory.RequestUnequipScuba();
+            else inventory.UnequipScubaTank(equipment.EquippedItem);
+        }
         else if (selected >= 0)
-            inventory.EquipScubaTank(selected);
+        {
+            if (IsNetworkedInventory()) networkInventory.RequestEquipScuba(selected);
+            else inventory.EquipScubaTank(selected);
+        }
         Refresh();
+    }
+
+    private bool IsNetworkedInventory()
+    {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        return networkObject != null && networkObject.IsSpawned && networkInventory != null;
     }
 
     private void Refresh()
