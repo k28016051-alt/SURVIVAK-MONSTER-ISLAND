@@ -10,6 +10,12 @@ static func _mat(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
     m.metallic = metallic
     return m
 
+static func _cone_mesh(parent: Node3D, pos: Vector3, material: Material, scale: Vector3, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+    var cone := CylinderMesh.new()
+    cone.top_radius = 0.0
+    cone.radial_segments = 10
+    return _mesh(parent, cone, pos, material, scale, rot)
+
 static func _mesh(parent: Node3D, shape: Mesh, pos: Vector3, color: Color, scale_value: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var n := MeshInstance3D.new()
     n.mesh = shape
@@ -132,7 +138,8 @@ static func create_building(kind: String) -> Node3D:
                 var a := TAU * float(i) / 8.0
                 _cylinder(root, Vector3(cos(a) * 0.62, 0.12, sin(a) * 0.62), 0.28, 0.15, 0.15, stone, Vector3(0, 0, PI * 0.5))
             _cylinder(root, Vector3(0, 0.24, 0), 0.48, 0.13, 0.20, Color(0.30, 0.13, 0.06), Vector3(0, 0, PI * 0.5))
-            var flame := ConeMesh.new()
+            var flame := CylinderMesh.new()
+            flame.top_radius = 0.0
             flame.radial_segments = 8
             var flame_node := _mesh(root, flame, Vector3(0, 0.65, 0), Color(1.0, 0.32, 0.04), Vector3(0.48, 0.95, 0.48))
             var flame_material := flame_node.material_override as StandardMaterial3D
@@ -161,7 +168,7 @@ static func create_weapon(kind: String) -> Node3D:
             _sphere(root, Vector3(0.46, 0, 0), Vector3(0.20, 0.16, 0.18), wood)
         "spear":
             _cylinder(root, Vector3(0, 0, 0), 1.5, 0.045, 0.06, wood, Vector3(0, 0, PI * 0.5))
-            _mesh(root, ConeMesh.new(), Vector3(0.82, 0, 0), steel, Vector3(0.28, 0.16, 0.16), Vector3(0, 0, -PI * 0.5))
+            _cone_mesh(root, Vector3(0.82, 0, 0), steel, Vector3(0.28, 0.16, 0.16), Vector3(0, 0, -PI * 0.5))
         "bow":
             _cylinder(root, Vector3(0, 0, 0), 1.0, 0.035, 0.035, wood, Vector3(0, 0, PI * 0.5))
             _cylinder(root, Vector3(0, 0, 0), 0.92, 0.012, 0.012, Color(0.83, 0.75, 0.58), Vector3(0, 0, PI * 0.5))
