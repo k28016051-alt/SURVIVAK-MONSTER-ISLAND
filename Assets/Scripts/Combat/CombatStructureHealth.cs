@@ -22,6 +22,16 @@ public class CombatStructureHealth : MonoBehaviour
     {
         if (IsDestroyed || amount <= 0f) return;
 
+        TerritoryCupboard[] cupboards = FindObjectsByType<TerritoryCupboard>(FindObjectsSortMode.None);
+        foreach (TerritoryCupboard cupboard in cupboards)
+        {
+            if (cupboard != null && !cupboard.IsRaidAllowedAt(transform.position))
+            {
+                Debug.Log("SURVIVAK: рейд сейчас закрыт — территория защищена шкафом.");
+                return;
+            }
+        }
+
         BuildableStructure piece = GetComponent<BuildableStructure>();
         float multiplier = source != null ? source.StructureDamageMultiplier : 1f;
 
