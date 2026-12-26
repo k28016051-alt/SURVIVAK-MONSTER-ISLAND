@@ -3,32 +3,54 @@ using UnityEngine;
 [RequireComponent(typeof(BuildableStructure))]
 public class CombatStructureHealth : MonoBehaviour
 {
-    [SerializeField,Min(1f)] private float maxHealth=1000f;
-    [SerializeField] private float currentHealth=1000f;
-    public float CurrentHealth=>currentHealth;
-    public float MaxHealth=>maxHealth;
-    public bool IsDestroyed=>currentHealth<=0f;
+    [SerializeField, Min(1f)] private float maxHealth = 1000f;
+    [SerializeField] private float currentHealth = 1000f;
 
-    private void Awake(){if(currentHealth<=0f)currentHealth=maxHealth;}
+    public float CurrentHealth => currentHealth;
+    public float MaxHealth => maxHealth;
+    public bool IsDestroyed => currentHealth <= 0f;
 
-    public void TakeDamage(float amount,CombatItemData source)
+    private void Awake()
     {
-        if(IsDestroyed || amount<=0f)return;
-        BuildableStructure piece=GetComponent<BuildableStructure>();
-        float multiplier=source!=null?source.StructureDamageMultiplier:1f;
-        if(piece!=null)
-        {
-            switch(piece.Tier)
-            {
-                case BuildableStructure.MaterialTier.Wood: multiplier*=1f; break;
-                case BuildableStructure.MaterialTier.Stone: multiplier*=0.55f; break;
-                case BuildableStructure.MaterialTier.Metal: multiplier*=0.25f; break;
-                case BuildableStructure.MaterialTier.HighQualityMetal: multiplier*=0.1f; break;
-            }
-        }
-        currentHealth=Mathf.Max(0f,currentHealth-amount*multiplier);
-        if(currentHealth<=0f)Destroy(gameObject);
+        maxHealth = Mathf.Max(1f, maxHealth);
+        if (currentHealth <= 0f)
+            currentHealth = maxHealth;
+        currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
     }
 
-    public void Repair(float amount){if(amount>0f && !IsDestroyed)currentHealth=Mathf.Min(maxHealth,currentHealth+amount);}
+    public void TakeDamage(float amount, CombatItemData source)
+    {
+        if (IsDestroyed || amount <= 0f) return;
+
+        BuildableStructure piece = GetComponent<BuildableStructure>();
+        float multiplier = source != null ? source.StructureDamageMultiplier : 1f;
+
+        if (piece != null)
+        {
+            switch (piece.Tier)
+            {
+                case BuildableStructure.MaterialTier.Wood: multiplier *= 1f; break;
+                case BuildableStructure.MaterialTier.Stone: multiplier *= 0.55f; break;
+                case BuildableStructure.MaterialTier.Metal: multiplier *= 0.25f; break;
+                case BuildableStructure.MaterialTier.HighQualityMetal: multiplier *= 0.1f; break;
+            }
+        }
+
+        currentHealth = Mathf.Max(0f, currentHealth - amount * multiplier);
+        if (currentHealth <= 0f)
+            Destroy(gameObject);
+    }
+
+    public void Repair(float amount)
+    {
+        if (amount > 0f && !IsDestroyed)
+            currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+    }
+
+    /// <summary>Восстанавливает прочность из локального сохранения.</summary>
+    public void SetHealthForLoad(float savedHealth)
+    {
+        maxHealth = Mathf.Max(1f, maxHealth);
+        currentHealth = Mathf.Clamp(savedHealth, 1f, maxHealth);
+    }
 }
