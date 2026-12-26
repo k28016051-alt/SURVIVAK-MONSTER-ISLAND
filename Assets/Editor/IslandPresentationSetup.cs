@@ -50,6 +50,7 @@ public static class IslandPresentationSetup
         Terrain terrain = Object.FindFirstObjectByType<Terrain>();
         if (terrain != null)
         {
+            terrain.materialTemplate = ground;
             terrain.drawInstanced = true;
             terrain.heightmapPixelError = 6f;
             terrain.basemapDistance = 700f;
