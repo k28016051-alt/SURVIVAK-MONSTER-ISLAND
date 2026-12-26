@@ -1,14 +1,10 @@
 extends RefCounted
+
+const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 ## Набор процедурных низкополигональных моделей ресурсов, оружия и построек.
 
 static func _mat(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
-    var m := StandardMaterial3D.new()
-    m.albedo_color = color
-    m.roughness = 0.72
-    m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-    m.metallic = metallic
-    m.metallic = metallic
-    return m
+    return SurfaceMaterials.make(color, 0.72, metallic, Vector3(3.0, 3.0, 3.0))
 
 static func _cone_mesh(parent: Node3D, pos: Vector3, material: Material, scale: Vector3, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var cone := CylinderMesh.new()
