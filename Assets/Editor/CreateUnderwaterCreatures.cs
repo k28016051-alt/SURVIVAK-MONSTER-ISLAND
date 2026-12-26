@@ -42,6 +42,8 @@ public static class CreateUnderwaterCreatures
             new Color(0.24f, 0.32f, 0.42f), bait, 8, 2, 3.8f);
 
         CreateOrUpdateSpawnZone(fish, eel, shark);
+        GameObject leviathan = CreateLeviathanPrefab(bait);
+        CreateLeviathanSpawnZone(leviathan);
         CreateBaitGathering(bait);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -108,6 +110,73 @@ public static class CreateUnderwaterCreatures
         AddEntry(entries, fish, 5f);
         AddEntry(entries, eel, 3f);
         AddEntry(entries, shark, 1f);
+        zoneData.ApplyModifiedPropertiesWithoutUndo();
+        EditorSceneManager.MarkSceneDirty(zone.gameObject.scene);
+    }
+
+    private static GameObject CreateLeviathanPrefab(InventoryItemData bait)
+    {
+        string path = Root + "/AbyssLeviathan.prefab";
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (existing != null) return existing;
+
+        GameObject leviathan = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        leviathan.name = "AbyssLeviathan";
+        leviathan.transform.localScale = new Vector3(9f, 3.5f, 3.2f);
+
+        string materialPath = Root + "/AbyssLeviathan_Material.mat";
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if (material == null)
+        {
+            material = new Material(shader);
+            material.name = "AbyssLeviathan_Material";
+            AssetDatabase.CreateAsset(material, materialPath);
+        }
+        material.color = new Color(0.055f, 0.12f, 0.2f);
+        EditorUtility.SetDirty(material);
+        leviathan.GetComponent<Renderer>().sharedMaterial = material;
+
+        UnderwaterCreatureController controller = leviathan.AddComponent<UnderwaterCreatureController>();
+        SerializedObject bossData = new SerializedObject(controller);
+        bossData.FindProperty("temperament").enumValueIndex = 2;
+        bossData.FindProperty("swimSpeed").floatValue = 2.4f;
+        bossData.FindProperty("detectionRange").floatValue = 28f;
+        bossData.FindProperty("attackRange").floatValue = 5f;
+        bossData.FindProperty("attackDamage").floatValue = 38f;
+        bossData.FindProperty("attackCooldown").floatValue = 3.2f;
+        bossData.FindProperty("maxHealth").floatValue = 2500f;
+        bossData.FindProperty("isLeviathanBoss").boolValue = true;
+        bossData.FindProperty("bossShockwaveRadius").floatValue = 14f;
+        bossData.FindProperty("bossShockwaveDamage").floatValue = 32f;
+        bossData.FindProperty("bossAbilityCooldown").floatValue = 12f;
+        bossData.ApplyModifiedPropertiesWithoutUndo();
+
+        UnderwaterCreatureTaming taming = leviathan.AddComponent<UnderwaterCreatureTaming>();
+        SerializedObject tameData = new SerializedObject(taming);
+        tameData.FindProperty("preferredFood").objectReferenceValue = bait;
+        tameData.FindProperty("foodRequired").intValue = 20;
+        tameData.ApplyModifiedPropertiesWithoutUndo();
+
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(leviathan, path);
+        Object.DestroyImmediate(leviathan);
+        return prefab;
+    }
+
+    private static void CreateLeviathanSpawnZone(GameObject leviathan)
+    {
+        GameObject zoneObject = GameObject.Find("Underwater_Leviathan_Spawn_Zone");
+        if (zoneObject == null) zoneObject = new GameObject("Underwater_Leviathan_Spawn_Zone");
+
+        UnderwaterCreatureSpawnZone zone = zoneObject.GetComponent<UnderwaterCreatureSpawnZone>();
+        if (zone == null) zone = zoneObject.AddComponent<UnderwaterCreatureSpawnZone>();
+        zone.Configure(SeaLevel, 75f, 1, 16f, 23f, 240f);
+
+        SerializedObject zoneData = new SerializedObject(zone);
+        SerializedProperty entries = zoneData.FindProperty("creatures");
+        entries.ClearArray();
+        AddEntry(entries, leviathan, 1f);
         zoneData.ApplyModifiedPropertiesWithoutUndo();
         EditorSceneManager.MarkSceneDirty(zone.gameObject.scene);
     }
