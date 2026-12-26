@@ -1,0 +1,117 @@
+extends RefCounted
+## Собранные низкополигональные 3D-модели существ для мобильной версии.
+
+static func create(kind: String) -> Node3D:
+    var root := Node3D.new()
+    root.name = kind.capitalize() + "Model"
+    match kind:
+        "bear":
+            _build_bear(root)
+        "dinosaur":
+            _build_dinosaur(root, false)
+        "godzilla":
+            _build_godzilla(root, false)
+        "baby_godzilla":
+            _build_godzilla(root, true)
+        "godzilla_egg":
+            _build_egg(root)
+    return root
+
+static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+    var part := MeshInstance3D.new()
+    part.mesh = mesh
+    part.position = pos
+    part.scale = size
+    part.rotation = rot
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = 0.88
+    part.material_override = mat
+    parent.add_child(part)
+    return part
+
+static func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+    var mesh := SphereMesh.new()
+    mesh.radial_segments = 10
+    mesh.rings = 6
+    _add(parent, mesh, pos, size, color)
+
+static func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
+    var mesh := CapsuleMesh.new()
+    mesh.radial_segments = 8
+    mesh.rings = 4
+    _add(parent, mesh, pos, size, color, rot)
+
+static func _cone(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
+    var mesh := ConeMesh.new()
+    mesh.radial_segments = 6
+    _add(parent, mesh, pos, size, color, rot)
+
+static func _build_bear(root: Node3D) -> void:
+    var fur := Color(0.30, 0.16, 0.085)
+    var dark := Color(0.16, 0.085, 0.045)
+    var muzzle := Color(0.48, 0.31, 0.19)
+    _sphere(root, Vector3(0, 1.05, 0), Vector3(0.78, 0.92, 1.18), fur)
+    _sphere(root, Vector3(0, 1.48, -0.48), Vector3(0.78, 0.78, 0.72), fur)
+    _sphere(root, Vector3(0, 1.60, -0.94), Vector3(0.40, 0.30, 0.40), muzzle)
+    _sphere(root, Vector3(0, 1.64, -1.18), Vector3(0.16, 0.12, 0.12), dark)
+    for side in [-1.0, 1.0]:
+        _sphere(root, Vector3(side * 0.49, 1.98, -0.55), Vector3(0.22, 0.24, 0.18), fur)
+        _sphere(root, Vector3(side * 0.49, 2.0, -0.66), Vector3(0.10, 0.12, 0.08), dark)
+        _capsule(root, Vector3(side * 0.48, 0.53, -0.52), Vector3(0.34, 0.58, 0.34), fur)
+        _capsule(root, Vector3(side * 0.48, 0.53, 0.55), Vector3(0.34, 0.58, 0.34), fur)
+        _sphere(root, Vector3(side * 0.48, 0.20, -0.57), Vector3(0.28, 0.16, 0.34), dark)
+        _sphere(root, Vector3(side * 0.48, 0.20, 0.50), Vector3(0.28, 0.16, 0.34), dark)
+    _sphere(root, Vector3(0, 0.93, 0.95), Vector3(0.20, 0.20, 0.22), fur)
+
+static func _build_dinosaur(root: Node3D, small: bool) -> void:
+    var green := Color(0.20, 0.43, 0.19)
+    var light := Color(0.48, 0.58, 0.25)
+    var dark := Color(0.10, 0.25, 0.12)
+    _sphere(root, Vector3(0, 1.25, 0.05), Vector3(0.70, 0.78, 1.18), green)
+    _sphere(root, Vector3(0, 1.75, -0.68), Vector3(0.40, 0.78, 0.42), green)
+    _sphere(root, Vector3(0, 2.18, -0.94), Vector3(0.48, 0.35, 0.68), green)
+    _sphere(root, Vector3(0, 1.10, -0.04), Vector3(0.53, 0.34, 0.92), light)
+    _sphere(root, Vector3(0, 1.98, -1.35), Vector3(0.36, 0.18, 0.38), dark)
+    for side in [-1.0, 1.0]:
+        _sphere(root, Vector3(side * 0.34, 2.27, -1.12), Vector3(0.09, 0.09, 0.08), Color(1.0, 0.78, 0.12))
+        _capsule(root, Vector3(side * 0.48, 0.52, 0.12), Vector3(0.32, 0.62, 0.34), green)
+        _capsule(root, Vector3(side * 0.40, 1.35, -0.52), Vector3(0.18, 0.40, 0.18), green, Vector3(0, 0, side * -0.35))
+    for i in 5:
+        _cone(root, Vector3(0, 1.95 - float(i) * 0.12, -0.25 + float(i) * 0.38), Vector3(0.18, 0.34, 0.18), dark, Vector3(PI, 0, 0))
+    _capsule(root, Vector3(0, 1.18, 1.05), Vector3(0.30, 1.25, 0.30), green, Vector3(PI * 0.5, 0, 0))
+    if small:
+        root.scale = Vector3.ONE * 0.62
+
+static func _build_godzilla(root: Node3D, baby: bool) -> void:
+    var scales := Color(0.10, 0.23, 0.20)
+    var belly := Color(0.42, 0.43, 0.29)
+    var plates := Color(0.20, 0.48, 0.55)
+    _sphere(root, Vector3(0, 2.25, 0.12), Vector3(1.20, 1.48, 1.55), scales)
+    _sphere(root, Vector3(0, 1.85, -0.38), Vector3(0.91, 1.02, 1.22), belly)
+    _capsule(root, Vector3(0, 3.38, -0.83), Vector3(0.56, 1.18, 0.58), scales, Vector3(0.35, 0, 0))
+    _sphere(root, Vector3(0, 4.12, -1.18), Vector3(0.72, 0.55, 0.92), scales)
+    _sphere(root, Vector3(0, 3.91, -1.82), Vector3(0.53, 0.24, 0.62), scales)
+    for side in [-1.0, 1.0]:
+        _sphere(root, Vector3(side * 0.48, 4.24, -1.50), Vector3(0.12, 0.10, 0.10), Color(1.0, 0.72, 0.08))
+        _capsule(root, Vector3(side * 0.91, 1.12, -0.02), Vector3(0.48, 1.25, 0.52), scales)
+        _capsule(root, Vector3(side * 1.02, 2.55, -0.55), Vector3(0.30, 0.85, 0.30), scales, Vector3(0, 0, side * 0.45))
+        _sphere(root, Vector3(side * 0.91, 0.20, -0.02), Vector3(0.55, 0.24, 0.72), scales)
+    for i in 6:
+        var z := -0.82 + float(i) * 0.47
+        var y := 3.48 - abs(float(i) - 2.0) * 0.12
+        _cone(root, Vector3(0, y, z), Vector3(0.38, 0.72, 0.34), plates)
+    _capsule(root, Vector3(0, 2.05, 1.55), Vector3(0.56, 2.0, 0.52), scales, Vector3(PI * 0.5, 0, 0))
+    _sphere(root, Vector3(0, 1.86, 2.65), Vector3(0.48, 0.42, 0.65), scales)
+    if baby:
+        root.scale = Vector3.ONE * 0.48
+
+static func _build_egg(root: Node3D) -> void:
+    var shell := Color(0.19, 0.36, 0.29)
+    var egg := SphereMesh.new()
+    egg.radial_segments = 12
+    egg.rings = 8
+    _add(root, egg, Vector3(0, 1.0, 0), Vector3(0.72, 1.05, 0.72), shell)
+    for i in 7:
+        var angle := TAU * float(i) / 7.0
+        _sphere(root, Vector3(cos(angle) * 0.55, 0.85 + float(i % 3) * 0.38, sin(angle) * 0.55), Vector3(0.09, 0.12, 0.09), Color(0.42, 0.56, 0.34))
