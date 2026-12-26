@@ -13,6 +13,10 @@ public class WorkbenchCrafting : MonoBehaviour
         [Min(1)] public int outputAmount = 1;
         [Min(0)] public int scrapCost;
         [Min(0)] public int woodCost;
+        [Min(0)] public int stoneCost;
+        [Min(0)] public int fiberCost;
+        [Min(0)] public int metalCost;
+        [Min(0)] public int highQualityMetalCost;
     }
 
     [SerializeField] private WorkbenchResearch research;
@@ -37,7 +41,11 @@ public class WorkbenchCrafting : MonoBehaviour
         return recipe != null && research != null && resources != null && itemInventory != null &&
             recipe.outputItem != null && research.IsUnlocked(recipe.researchId) &&
             resources.Has(ResourceNode.ResourceType.Scrap, recipe.scrapCost) &&
-            resources.Has(ResourceNode.ResourceType.Wood, recipe.woodCost);
+            resources.Has(ResourceNode.ResourceType.Wood, recipe.woodCost) &&
+            resources.Has(ResourceNode.ResourceType.Stone, recipe.stoneCost) &&
+            resources.Has(ResourceNode.ResourceType.Fiber, recipe.fiberCost) &&
+            resources.Has(ResourceNode.ResourceType.Metal, recipe.metalCost) &&
+            resources.Has(ResourceNode.ResourceType.HighQualityMetal, recipe.highQualityMetalCost);
     }
 
     public string GetStatus(CraftRecipe recipe)
@@ -47,7 +55,11 @@ public class WorkbenchCrafting : MonoBehaviour
         if (resources == null) return "Не назначен инвентарь ресурсов";
         if (itemInventory == null) return "Не назначен инвентарь предметов";
         if (!resources.Has(ResourceNode.ResourceType.Scrap, recipe.scrapCost) ||
-            !resources.Has(ResourceNode.ResourceType.Wood, recipe.woodCost)) return "Не хватает ресурсов";
+            !resources.Has(ResourceNode.ResourceType.Wood, recipe.woodCost) ||
+            !resources.Has(ResourceNode.ResourceType.Stone, recipe.stoneCost) ||
+            !resources.Has(ResourceNode.ResourceType.Fiber, recipe.fiberCost) ||
+            !resources.Has(ResourceNode.ResourceType.Metal, recipe.metalCost) ||
+            !resources.Has(ResourceNode.ResourceType.HighQualityMetal, recipe.highQualityMetalCost)) return "Не хватает ресурсов";
         return "Можно изготовить";
     }
 
@@ -68,12 +80,23 @@ public class WorkbenchCrafting : MonoBehaviour
             return false;
         }
 
-        bool scrapSpent = recipe.scrapCost == 0 || resources.Spend(ResourceNode.ResourceType.Scrap, recipe.scrapCost);
-        bool woodSpent = recipe.woodCost == 0 || resources.Spend(ResourceNode.ResourceType.Wood, recipe.woodCost);
-        if (!scrapSpent || !woodSpent)
+        ResourceNode.ResourceType[] types = {
+            ResourceNode.ResourceType.Scrap, ResourceNode.ResourceType.Wood,
+            ResourceNode.ResourceType.Stone, ResourceNode.ResourceType.Fiber,
+            ResourceNode.ResourceType.Metal, ResourceNode.ResourceType.HighQualityMetal
+        };
+        int[] costs = { recipe.scrapCost, recipe.woodCost, recipe.stoneCost, recipe.fiberCost, recipe.metalCost, recipe.highQualityMetalCost };
+        int spent = 0;
+        for (int i = 0; i < types.Length; i++)
         {
-            if (scrapSpent && recipe.scrapCost > 0) resources.Add(ResourceNode.ResourceType.Scrap, recipe.scrapCost);
-            if (woodSpent && recipe.woodCost > 0) resources.Add(ResourceNode.ResourceType.Wood, recipe.woodCost);
+            if (costs[i] == 0) { spent++; continue; }
+            if (!resources.Spend(types[i], costs[i])) break;
+            spent++;
+        }
+        if (spent != types.Length)
+        {
+            for (int i = 0; i < spent; i++)
+                if (costs[i] > 0) resources.Add(types[i], costs[i]);
             RemoveAddedItem(recipe.outputItem, recipe.outputAmount);
             return false;
         }
