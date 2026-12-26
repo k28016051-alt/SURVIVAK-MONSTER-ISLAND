@@ -84,15 +84,15 @@ app.MapPost("/auth/login", async (AuthRequest request) =>
 app.MapPost("/auth/verify", (VerifyRequest request) =>
 {
     if (string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 4096)
-        return Results.Unauthorized();
+        return (IResult)Results.Unauthorized();
     var parts = request.Token.Split('.');
-    if (parts.Length != 2) return Results.Unauthorized();
+    if (parts.Length != 2) return (IResult)Results.Unauthorized();
     try
     {
         byte[] supplied = FromBase64Url(parts[1]);
         byte[] expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret!), Encoding.UTF8.GetBytes(parts[0]));
         if (supplied.Length != expected.Length || !CryptographicOperations.FixedTimeEquals(supplied, expected))
-            return Results.Unauthorized();
+            return (IResult)Results.Unauthorized();
         using var document = JsonDocument.Parse(FromBase64Url(parts[0]));
         var root = document.RootElement;
         var accountId = root.TryGetProperty("sub", out var sub) ? sub.GetString() : null;
@@ -100,10 +100,10 @@ app.MapPost("/auth/verify", (VerifyRequest request) =>
         var expiry = root.TryGetProperty("exp", out var exp) && exp.TryGetInt64(out var value) ? value : 0L;
         if (string.IsNullOrWhiteSpace(accountId) || string.IsNullOrWhiteSpace(displayName) ||
             expiry <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
-            return Results.Unauthorized();
-        return Results.Ok(new { accountId, displayName });
+            return (IResult)Results.Unauthorized();
+        return (IResult)Results.Ok(new { accountId, displayName });
     }
-    catch (Exception) { return Results.Unauthorized(); }
+    catch (Exception) { return (IResult)Results.Unauthorized(); }
 }).RequireRateLimiting("auth");
 
 byte[] FromBase64Url(string value)
