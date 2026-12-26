@@ -154,6 +154,11 @@ func _apply_monthly_wipe() -> void:
     _remove_tree(PROFILE_DIR)
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(WORLD_DIR))
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PROFILE_DIR))
+    var world_authority := get_node_or_null("WorldAuthority")
+    if world_authority != null:
+        world_authority.reset_for_monthly_wipe()
+        for peer_id in authenticated.keys():
+            world_authority.register_player_server(str(authenticated[peer_id]))
     var meta := FileAccess.open(WIPE_META, FileAccess.WRITE)
     if meta:
         meta.store_string(JSON.stringify({"period": period, "wiped_at_utc": Time.get_datetime_string_from_system(true)}))
