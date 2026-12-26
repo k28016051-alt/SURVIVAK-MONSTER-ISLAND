@@ -32,6 +32,9 @@ public class PlayerSaveSystem : MonoBehaviour
 
     public void Load()
     {
+        if (itemCatalog == null || itemCatalog.Length == 0)
+            itemCatalog = Resources.LoadAll<InventoryItemData>(string.Empty);
+
         if(inventory!=null && PlayerPrefs.HasKey(InventoryKey))
             inventory.LoadFromJson(PlayerPrefs.GetString(InventoryKey),itemCatalog);
         if(needs!=null && PlayerPrefs.HasKey(HungerKey))
