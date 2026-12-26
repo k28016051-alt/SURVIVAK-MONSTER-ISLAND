@@ -159,6 +159,10 @@ static func create_weapon(kind: String) -> Node3D:
     var wood := Color(0.38, 0.22, 0.11)
     var steel := Color(0.55, 0.62, 0.66)
     match kind:
+        "grenade", "bomb", "c4":
+            _cylinder(root, Vector3.ZERO, 0.34, 0.17, 0.17, Color(0.20, 0.27, 0.16))
+            _sphere(root, Vector3(0, 0.22, 0), Vector3(0.09, 0.12, 0.09), Color(0.72, 0.62, 0.28))
+            _box(root, Vector3(0, -0.22, 0), Vector3(0.12, 0.08, 0.12), Color(0.16, 0.18, 0.16))
         "club":
             _cylinder(root, Vector3(0, 0, 0), 0.95, 0.09, 0.14, wood, Vector3(0, 0, PI * 0.5))
             _sphere(root, Vector3(0.46, 0, 0), Vector3(0.20, 0.16, 0.18), wood)
@@ -186,4 +190,61 @@ static func create_weapon(kind: String) -> Node3D:
             if kind == "rpg":
                 _cylinder(root, Vector3(0.12, 0.02, 0), 1.7, 0.18, 0.18, Color(0.30, 0.37, 0.20), Vector3(0, 0, PI * 0.5))
                 _cylinder(root, Vector3(0.84, 0.02, 0), 0.12, 0.22, 0.22, Color(0.18, 0.22, 0.16), Vector3(0, 0, PI * 0.5))
+    return root
+
+static func create_tool(kind: String) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Tool_" + kind
+    var wood := Color(0.38, 0.22, 0.11)
+    var steel := Color(0.55, 0.61, 0.64)
+    _cylinder(root, Vector3(0, 0, 0), 1.15, 0.055, 0.07, wood, Vector3(0, 0, PI * 0.5))
+    match kind:
+        "pickaxe":
+            _box(root, Vector3(0.48, 0.12, 0), Vector3(0.58, 0.12, 0.14), steel)
+            _cone_mesh(root, Vector3(0.78, 0.12, 0), steel, Vector3(0.22, 0.10, 0.10), Vector3(0, 0, -PI * 0.5))
+        "hatchet":
+            _box(root, Vector3(0.48, 0.12, 0), Vector3(0.34, 0.42, 0.14), steel)
+            _box(root, Vector3(0.62, 0.12, 0), Vector3(0.14, 0.48, 0.18), steel)
+        "sickle":
+            _cone_mesh(root, Vector3(0.55, 0.22, 0), steel, Vector3(0.45, 0.12, 0.10), Vector3(0, 0, -0.7))
+        _:
+            _box(root, Vector3(0.52, 0.12, 0), Vector3(0.28, 0.30, 0.12), steel)
+    return root
+
+static func create_armor(kind: String) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Armor_" + kind
+    var base := Color(0.24, 0.28, 0.30) if kind in ["metal", "heavy"] else Color(0.34, 0.29, 0.20)
+    _box(root, Vector3(0, 0.55, 0), Vector3(0.92, 0.95, 0.38), base)
+    _box(root, Vector3(-0.54, 0.88, 0), Vector3(0.34, 0.28, 0.40), base.lightened(0.12))
+    _box(root, Vector3(0.54, 0.88, 0), Vector3(0.34, 0.28, 0.40), base.lightened(0.12))
+    _box(root, Vector3(0, 1.16, 0), Vector3(0.72, 0.12, 0.34), base.darkened(0.12))
+    return root
+
+static func create_vehicle(kind: String) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Vehicle_" + kind
+    var body_color := Color(0.24, 0.31, 0.20)
+    if kind == "buggy":
+        _box(root, Vector3(0, 0.72, 0), Vector3(2.2, 0.42, 1.25), body_color)
+        _box(root, Vector3(0, 1.12, 0.12), Vector3(1.35, 0.12, 0.95), Color(0.16, 0.19, 0.17))
+        for x in [-0.82, 0.82]:
+            for z in [-0.62, 0.62]:
+                _cylinder(root, Vector3(x, 0.38, z), 0.34, 0.34, 0.34, Color(0.07, 0.075, 0.07), Vector3(PI * 0.5, 0, 0))
+        for x in [-0.55, 0.55]:
+            _cylinder(root, Vector3(x, 1.35, 0.1), 0.72, 0.045, 0.045, Color(0.40, 0.44, 0.43))
+    elif kind == "helicopter":
+        _box(root, Vector3(0, 0.85, 0), Vector3(1.5, 0.72, 2.2), Color(0.22, 0.34, 0.23))
+        _sphere(root, Vector3(0, 1.0, -0.88), Vector3(0.58, 0.42, 0.52), Color(0.30, 0.43, 0.48))
+        _cylinder(root, Vector3(0, 1.42, 0), 0.10, 0.08, 0.08, Color(0.16, 0.18, 0.17))
+        _box(root, Vector3(0, 1.48, 0), Vector3(5.2, 0.055, 0.16), Color(0.18, 0.20, 0.18))
+        _box(root, Vector3(0, 1.48, 0), Vector3(0.16, 0.055, 5.2), Color(0.18, 0.20, 0.18))
+        _cylinder(root, Vector3(0, 0.25, 0), 0.08, 0.08, 0.08, Color(0.16, 0.18, 0.17))
+        _box(root, Vector3(0, 0.20, 0), Vector3(2.0, 0.08, 0.08), Color(0.16, 0.18, 0.17))
+    elif kind == "crusher":
+        _box(root, Vector3(0, 0.8, 0), Vector3(2.0, 1.5, 1.5), Color(0.34, 0.36, 0.34))
+        _box(root, Vector3(0, 1.65, 0), Vector3(1.25, 0.22, 1.25), Color(0.20, 0.23, 0.22))
+        _cylinder(root, Vector3(0, 0.8, 0), 1.1, 0.55, 0.55, Color(0.18, 0.20, 0.20))
+        for x in [-0.7, 0.7]:
+            _cylinder(root, Vector3(x, 0.3, 0.62), 0.45, 0.24, 0.24, Color(0.11, 0.12, 0.12), Vector3(PI * 0.5, 0, 0))
     return root
