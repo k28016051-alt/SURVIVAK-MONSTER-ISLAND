@@ -12,6 +12,8 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     private WeaponCombatController weapon;
     private ItemInventory inventory;
     private float nextAttack;
+    private float nextEquipTime;
+    private float nextReloadTime;
     [SerializeField] private CombatItemData[] weaponCatalog;
     [SerializeField] private GameObject networkRocketPrefab;
     [SerializeField] private GameObject networkC4Prefab;
@@ -193,7 +195,10 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     [ServerRpc]
     private void EquipServerRpc(int slot)
     {
-        if (inventory == null || weapon == null || slot < 0 || slot >= inventory.SlotCount) return;
+        NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || authority == null || authority.Health.Value <= 0f || Time.time < nextEquipTime ||
+            inventory == null || weapon == null || weapon.IsReloading || slot < 0 || slot >= inventory.SlotCount) return;
+        nextEquipTime = Time.time + 0.15f;
         ItemInventory.Slot entry = inventory.GetSlot(slot);
         NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
         if (!IsServer || authority == null || authority.Health.Value <= 0f || entry == null ||
@@ -217,8 +222,11 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     [ServerRpc]
     private void ReloadServerRpc()
     {
-        if (weapon == null || inventory == null || weapon.EquippedItem == null ||
+        NetworkPlayerAuthority authority = GetComponent<NetworkPlayerAuthority>();
+        if (!IsServer || authority == null || authority.Health.Value <= 0f || Time.time < nextReloadTime ||
+            weapon == null || inventory == null || weapon.EquippedItem == null ||
             !weapon.EquippedItem.UsesAmmo || weapon.CurrentAmmo >= weapon.MagazineSize) return;
+        nextReloadTime = Time.time + 0.35f;
         if (!weapon.StartServerReload()) return;
         StartCoroutine(PublishReloadAfterDelay(weapon.EquippedItem.ReloadTime));
     }
