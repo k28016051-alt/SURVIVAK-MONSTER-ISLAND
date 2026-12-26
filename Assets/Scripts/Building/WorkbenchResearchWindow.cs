@@ -61,27 +61,43 @@ public class WorkbenchResearchWindow : MonoBehaviour
             new Vector2(150,48), new Vector2(100,-225), () => { selectedBranch=WorkbenchResearch.ResearchBranch.Weapons; craftingMode=false; Refresh(); });
         CreateButton("ИНСТРУМЕНТЫ", window.transform, new Vector2(1,1), new Vector2(1,1),
             new Vector2(180,48), new Vector2(-110,-225), () => { selectedBranch=WorkbenchResearch.ResearchBranch.Tools; craftingMode=false; Refresh(); });
+        CreateButton("ДИНОЗАВРЫ", window.transform, new Vector2(.5f,1), new Vector2(.5f,1),
+            new Vector2(180,48), new Vector2(0,-225), () => { selectedBranch=WorkbenchResearch.ResearchBranch.DinosaurGear; craftingMode=false; Refresh(); });
         CreateButton("ЗАКРЫТЬ", window.transform, new Vector2(1,1), new Vector2(1,1),
             new Vector2(130,48), new Vector2(-85,-35), CloseWindow);
 
         GameObject list=CreatePanel("ResearchList",window.transform,new Vector2(.5f,0),new Vector2(.5f,0),
             new Vector2(930,480),new Color(.12f,.14f,.15f,1));
         list.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,25);
-        listRoot=list.transform;
-        VerticalLayoutGroup layout=list.AddComponent<VerticalLayoutGroup>();
-        layout.padding=new RectOffset(18,18,18,18); layout.spacing=12;
-        layout.childControlHeight=true; layout.childForceExpandHeight=false;
+        GameObject viewport=new GameObject("Viewport",typeof(RectTransform),typeof(Image),typeof(Mask));
+        viewport.transform.SetParent(list.transform,false);
+        RectTransform viewportRect=viewport.GetComponent<RectTransform>();
+        viewportRect.anchorMin=Vector2.zero;viewportRect.anchorMax=Vector2.one;
+        viewportRect.offsetMin=Vector2.zero;viewportRect.offsetMax=Vector2.zero;
+        viewport.GetComponent<Image>().color=new Color(1,1,1,.01f);
+        viewport.GetComponent<Mask>().showMaskGraphic=false;
+        GameObject content=new GameObject("Content",typeof(RectTransform));
+        content.transform.SetParent(viewport.transform,false);
+        RectTransform contentRect=content.GetComponent<RectTransform>();
+        contentRect.anchorMin=new Vector2(0,1);contentRect.anchorMax=new Vector2(1,1);
+        contentRect.pivot=new Vector2(.5f,1);contentRect.anchoredPosition=Vector2.zero;
+        contentRect.sizeDelta=Vector2.zero;
+        listRoot=content.transform;
+        VerticalLayoutGroup layout=content.AddComponent<VerticalLayoutGroup>();
+        layout.padding=new RectOffset(18,18,18,18);layout.spacing=12;
+        layout.childControlHeight=true;layout.childForceExpandHeight=false;
+        ContentSizeFitter fitter=content.AddComponent<ContentSizeFitter>();
+        fitter.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
         ScrollRect scroll=list.AddComponent<ScrollRect>();
-        scroll.viewport=list.GetComponent<RectTransform>();
-        scroll.content=list.GetComponent<RectTransform>();
-        scroll.horizontal=false; scroll.vertical=true;
+        scroll.viewport=viewportRect;scroll.content=contentRect;
+        scroll.horizontal=false;scroll.vertical=true;scroll.movementType=ScrollRect.MovementType.Clamped;
     }
 
     private void Refresh()
     {
         if (research==null || listRoot==null) return;
         Inventory inv=research.PlayerInventory;
-        resourcesText.text="СКРАП: "+(inv!=null?inv.Scrap:0)+"     ДЕРЕВО: "+(inv!=null?inv.Wood:0);
+        resourcesText.text="СКРАП: "+(inv!=null?inv.Scrap:0)+"  ДЕРЕВО: "+(inv!=null?inv.Wood:0)+"  КАМЕНЬ: "+(inv!=null?inv.Stone:0)+"  ВОЛОКНО: "+(inv!=null?inv.Fiber:0)+"  МЕТАЛЛ: "+(inv!=null?inv.Metal:0)+"  ВКМ: "+(inv!=null?inv.HighQualityMetal:0);
         foreach(GameObject row in generatedRows) Destroy(row);
         generatedRows.Clear();
 
@@ -91,8 +107,9 @@ public class WorkbenchResearchWindow : MonoBehaviour
             {
                 if(recipe==null || recipe.branch!=selectedBranch) continue;
                 bool can=research.IsAvailable(recipe) && research.HasResources(recipe);
-                string label=recipe.displayName+"\nЦена: "+recipe.scrapCost+" скрапа + "+recipe.woodCost+" дерева"+
-                    "\n"+research.GetStatus(recipe);
+                string label=recipe.displayName+"\nЦена: "+recipe.scrapCost+" скрапа, "+recipe.woodCost+" дерева, "+
+                    recipe.stoneCost+" камня, "+recipe.fiberCost+" волокна, "+recipe.metalCost+" металла, "+
+                    recipe.highQualityMetalCost+" ВКМ\n"+research.GetStatus(recipe);
                 GameObject row=CreateButton(label,listRoot,Vector2.zero,Vector2.one,new Vector2(850,100),Vector2.zero,
                     ()=>{ if(research.Research(recipe.itemId)) Refresh(); });
                 row.GetComponent<Button>().interactable=can;
@@ -113,8 +130,9 @@ public class WorkbenchResearchWindow : MonoBehaviour
                 WorkbenchCrafting.CraftRecipe recipe=crafting.Recipes[i];
                 if(recipe==null) continue;
                 string itemName=recipe.displayName;
-                string label=itemName+"\nЦена: "+recipe.scrapCost+" скрапа + "+recipe.woodCost+" дерева"+
-                    "\n"+crafting.GetStatus(recipe);
+                string label=itemName+"\nЦена: "+recipe.scrapCost+" скрапа, "+recipe.woodCost+" дерева, "+
+                    recipe.stoneCost+" камня, "+recipe.fiberCost+" волокна, "+recipe.metalCost+" металла, "+
+                    recipe.highQualityMetalCost+" ВКМ\n"+crafting.GetStatus(recipe);
                 GameObject row=CreateButton(label,listRoot,Vector2.zero,Vector2.one,new Vector2(850,100),Vector2.zero,
                     ()=>{ if(crafting.Craft(index)) Refresh(); });
                 row.GetComponent<Button>().interactable=crafting.CanCraft(recipe);
