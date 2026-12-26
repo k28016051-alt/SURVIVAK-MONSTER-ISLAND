@@ -28,6 +28,8 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Update()
     {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned && !networkObject.IsOwner) return;
         if (Input.GetKeyDown(testAttackKey)) Attack();
         if (Input.GetKeyDown(testInteractKey)) Interact();
     }
