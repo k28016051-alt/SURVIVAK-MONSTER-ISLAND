@@ -29,6 +29,8 @@ public class PlayerInteractor : MonoBehaviour
     // Подключи к мобильной кнопке «Удар».
     public void Attack()
     {
+        Health ownHealth = GetComponent<Health>();
+        if (ownHealth != null && ownHealth.IsDead) return;
         if (Time.time < nextAttackTime) return;
         nextAttackTime = Time.time + attackCooldown;
         if (animator != null && !string.IsNullOrEmpty(attackAnimationTrigger))
