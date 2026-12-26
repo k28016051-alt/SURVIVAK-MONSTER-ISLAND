@@ -94,8 +94,6 @@ public class UnderwaterCreatureTaming : NetworkBehaviour
     {
         NetworkManager network = NetworkManager.Singleton;
         if (network != null && network.IsListening && !network.IsServer) return false;
-        NetworkManager network = NetworkManager.Singleton;
-        if (network != null && network.IsListening && !network.IsServer) return false;
         if (isTamed || inventory == null || player == null || preferredFood == null)
             return false;
 
