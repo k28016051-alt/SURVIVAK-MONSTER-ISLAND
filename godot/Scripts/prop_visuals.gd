@@ -4,7 +4,9 @@ extends RefCounted
 static func _mat(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
     m.albedo_color = color
-    m.roughness = 0.82
+    m.roughness = 0.72
+    m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+    m.metallic = metallic
     m.metallic = metallic
     return m
 
@@ -25,8 +27,8 @@ static func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot:
 
 static func _sphere(parent: Node3D, pos: Vector3, scale_value: Vector3, color: Color) -> void:
     var m := SphereMesh.new()
-    m.radial_segments = 8
-    m.rings = 5
+    m.radial_segments = 12
+    m.rings = 8
     _mesh(parent, m, pos, color, scale_value)
 
 static func _cylinder(parent: Node3D, pos: Vector3, height: float, top: float, bottom: float, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
@@ -81,9 +83,13 @@ static func create_building(kind: String) -> Node3D:
                 for z in 3:
                     _box(root, Vector3((float(x) - 1.0) * 0.95, 0.18, (float(z) - 1.0) * 0.95), Vector3(0.88, 0.32, 0.88), plank)
             _box(root, Vector3(0, 0.36, 0), Vector3(3.0, 0.12, 3.0), wood)
+            for x in [-1.0, 0.0, 1.0]:
+                _box(root, Vector3(x, 0.46, 0), Vector3(0.055, 0.08, 2.85), Color(0.25, 0.15, 0.08))
         "wall":
             for i in 5:
                 _box(root, Vector3(0, 0.25 + float(i) * 0.48, 0), Vector3(3.0, 0.44, 0.22), plank)
+            for x in [-0.95, 0.0, 0.95]:
+                _box(root, Vector3(x, 1.2, -0.13), Vector3(0.055, 2.35, 0.035), wood)
             for x in [-1.35, 1.35]:
                 _box(root, Vector3(x, 1.2, 0), Vector3(0.18, 2.5, 0.32), wood)
         "door":
@@ -101,7 +107,13 @@ static func create_building(kind: String) -> Node3D:
                 var a := TAU * float(i) / 8.0
                 _cylinder(root, Vector3(cos(a) * 0.62, 0.12, sin(a) * 0.62), 0.28, 0.15, 0.15, stone, Vector3(0, 0, PI * 0.5))
             _cylinder(root, Vector3(0, 0.24, 0), 0.48, 0.13, 0.20, Color(0.30, 0.13, 0.06), Vector3(0, 0, PI * 0.5))
-            _cone(root, Vector3(0, 0.65, 0), Vector3(0.48, 0.95, 0.48), Color(1.0, 0.32, 0.04))
+            var flame := ConeMesh.new()
+            flame.radial_segments = 8
+            var flame_node := _mesh(root, flame, Vector3(0, 0.65, 0), Color(1.0, 0.32, 0.04), Vector3(0.48, 0.95, 0.48))
+            var flame_material := flame_node.material_override as StandardMaterial3D
+            flame_material.emission_enabled = true
+            flame_material.emission = Color(1.0, 0.18, 0.025)
+            flame_material.emission_energy_multiplier = 1.4
         _:
             _box(root, Vector3(0, 0.5, 0), Vector3(2.0, 1.0, 0.3), wood)
     return root
