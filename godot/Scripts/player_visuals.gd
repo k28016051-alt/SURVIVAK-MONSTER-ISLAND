@@ -36,8 +36,8 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, scale_value: Vector3, color
 
 func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var mesh := CapsuleMesh.new()
-    mesh.radial_segments = 12
-    mesh.rings = 6
+    mesh.radial_segments = 20
+    mesh.rings = 14
     return _part(parent, mesh, pos, size, color)
 
 func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -45,6 +45,11 @@ func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshI
     mesh.radial_segments = 16
     mesh.rings = 10
     return _part(parent, mesh, pos, size, color)
+
+func _box_detail(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    _part(parent, mesh, pos, Vector3.ONE, color)
 
 func _make_survivor() -> void:
     var shirt := Color(0.20, 0.34, 0.28)
@@ -61,6 +66,12 @@ func _make_survivor() -> void:
         _sphere(self, Vector3(side * 0.105, 1.76, -0.296), Vector3(0.021, 0.035, 0.014), Color(0.12, 0.075, 0.045))
         _sphere(self, Vector3(side * 0.19, 1.34, -0.17), Vector3(0.10, 0.14, 0.12), Color(0.15, 0.25, 0.20))
     _sphere(self, Vector3(0, 1.66, -0.31), Vector3(0.055, 0.045, 0.07), skin)
+    # Уши и аккуратные детали экипировки.
+    for side in [-1.0, 1.0]:
+        _sphere(self, Vector3(side * 0.29, 1.70, 0.0), Vector3(0.07, 0.10, 0.075), skin)
+        _sphere(self, Vector3(side * 0.31, 1.70, -0.015), Vector3(0.025, 0.045, 0.025), Color(0.48, 0.27, 0.20))
+        _box_detail(self, Vector3(side * 0.25, 1.12, -0.255), Vector3(0.12, 0.16, 0.035), Color(0.30, 0.38, 0.30))
+
     # Рюкзак
     var pack := BoxMesh.new()
     pack.size = Vector3(0.42, 0.56, 0.22)
