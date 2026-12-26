@@ -15,7 +15,8 @@ public class GodzillaEgg : MonoBehaviour
     public bool BeginIncubation()
     {
         NetworkObject eggNetworkObject = GetComponent<NetworkObject>();
-        if (eggNetworkObject != null && eggNetworkObject.IsSpawned && !eggNetworkObject.IsServer) return false;
+        if (eggNetworkObject != null && eggNetworkObject.IsSpawned &&
+            (eggNetworkObject.NetworkManager == null || !eggNetworkObject.NetworkManager.IsServer)) return false;
         if (incubating || godzillaHatchlingPrefab == null) return false;
         incubating = true;
         StartCoroutine(HatchRoutine());
