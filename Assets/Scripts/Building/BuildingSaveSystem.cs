@@ -23,6 +23,7 @@ public class BuildingSaveSystem : MonoBehaviour
         public bool hasDoor;
         public float structureHealth;
         public bool hasStructureHealth;
+        public string cupboardJson;
     }
 
     [Serializable] private class SaveData { public List<BuildingRecord> buildings = new List<BuildingRecord>(); }
@@ -65,6 +66,7 @@ public class BuildingSaveSystem : MonoBehaviour
             StorageChest chest = identity.GetComponentInChildren<StorageChest>(true);
             DoorLock door = identity.GetComponentInChildren<DoorLock>(true);
             CombatStructureHealth structureHealth = identity.GetComponentInChildren<CombatStructureHealth>(true);
+            TerritoryCupboard cupboard = identity.GetComponentInChildren<TerritoryCupboard>(true);
 
             data.buildings.Add(new BuildingRecord
             {
@@ -77,7 +79,8 @@ public class BuildingSaveSystem : MonoBehaviour
                 hasDoor = door != null,
                 doorOpen = door != null && door.IsOpen,
                 hasStructureHealth = structureHealth != null,
-                structureHealth = structureHealth != null ? structureHealth.CurrentHealth : 0f
+                structureHealth = structureHealth != null ? structureHealth.CurrentHealth : 0f,
+                cupboardJson = cupboard != null ? cupboard.SaveToJson() : string.Empty
             });
 
             if (data.buildings.Count >= Mathf.Max(1, maxSavedObjects)) break;
@@ -138,6 +141,10 @@ public class BuildingSaveSystem : MonoBehaviour
             CombatStructureHealth structureHealth = identity.GetComponentInChildren<CombatStructureHealth>(true);
             if (structureHealth != null && record.hasStructureHealth)
                 structureHealth.SetHealthForLoad(record.structureHealth);
+
+            TerritoryCupboard cupboard = identity.GetComponentInChildren<TerritoryCupboard>(true);
+            if (cupboard != null && !string.IsNullOrEmpty(record.cupboardJson))
+                cupboard.LoadFromJson(record.cupboardJson);
         }
     }
 
