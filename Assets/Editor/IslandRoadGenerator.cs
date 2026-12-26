@@ -264,17 +264,19 @@ public static class IslandRoadGenerator
 
     private static void CreateBiomeMarkers(Transform parent, Terrain terrain)
     {
-        CreateBiomeMarker(parent, "Biome_Jungle_Reference", new Vector3(-55f, 0f, -60f), terrain);
-        CreateBiomeMarker(parent, "Biome_Highlands_Reference", new Vector3(15f, 0f, 18f), terrain);
-        CreateBiomeMarker(parent, "Biome_Coast_Reference", new Vector3(102f, 0f, 12f), terrain);
-        CreateBiomeMarker(parent, "Biome_Cave_Reference", new Vector3(78f, 0f, -48f), terrain);
+        CreateBiomeMarker(parent, "Biome_Jungle_Reference", new Vector3(-55f, 0f, -60f), terrain, CreatureSpawnZone.Biome.Jungle, 34f, 7, 30f);
+        CreateBiomeMarker(parent, "Biome_Highlands_Reference", new Vector3(15f, 0f, 18f), terrain, CreatureSpawnZone.Biome.Highlands, 30f, 5, 42f);
+        CreateBiomeMarker(parent, "Biome_Coast_Reference", new Vector3(102f, 0f, 12f), terrain, CreatureSpawnZone.Biome.Coast, 25f, 4, 50f);
+        CreateBiomeMarker(parent, "Biome_Cave_Reference", new Vector3(78f, 0f, -48f), terrain, CreatureSpawnZone.Biome.Cave, 22f, 3, 65f);
     }
 
-    private static void CreateBiomeMarker(Transform parent, string markerName, Vector3 position, Terrain terrain)
+    private static void CreateBiomeMarker(Transform parent, string markerName, Vector3 position, Terrain terrain, CreatureSpawnZone.Biome biome, float radius, int population, float respawn)
     {
         GameObject marker = new GameObject(markerName);
         marker.transform.SetParent(parent);
         marker.transform.position = SampleTerrain(terrain, position);
+        CreatureSpawnZone spawnZone = marker.AddComponent<CreatureSpawnZone>();
+        spawnZone.Configure(biome, radius, population, respawn);
     }
 
     private static Vector3 SampleTerrain(Terrain terrain, Vector3 worldPosition)
