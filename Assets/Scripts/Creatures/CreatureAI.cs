@@ -44,16 +44,21 @@ public class CreatureAI : MonoBehaviour
         health=maxHealth;
         specialAbilities=GetComponent<CreatureCombatAbilities>();
         equipment=GetComponent<DinosaurEquipment>();
+        ChooseWanderTarget();
+    }
+
+    // Start выполняется после Awake у всех компонентов. Это позволяет яйцу
+    // записать наследованные гены сразу после Instantiate и применить их один раз.
+    private void Start()
+    {
         CreatureGenetics genes=GetComponent<CreatureGenetics>();
         if(genes!=null)ApplyGeneticModifiers(genes);
-        ChooseWanderTarget();
     }
 
     private void Update()
     {
         if(dead)return;
         if(isCompanion){UpdateCompanion();return;}
-        if(role==CreatureRole.Passive)return;
         FindTarget();
         if(target!=null)
         {
@@ -72,6 +77,7 @@ public class CreatureAI : MonoBehaviour
     {
         if(target!=null && Vector3.Distance(transform.position,target.position)<=detectionRange*1.5f)return;
         target=null;
+        if(role==CreatureRole.Passive)return;
         Collider[] hits=Physics.OverlapSphere(transform.position,detectionRange);
         float best=float.MaxValue;
         foreach(Collider hit in hits)
@@ -97,6 +103,8 @@ public class CreatureAI : MonoBehaviour
     {
         nextAttack=Time.time+attackCooldown;
         if(target==null)return;
+        CreatureAnimationDriver animationDriver=GetComponent<CreatureAnimationDriver>();
+        if(animationDriver!=null)animationDriver.TriggerAttack();
         if(specialAbilities!=null && specialAbilities.TryUse(target)) return;
         Health h=target.GetComponent<Health>();
         if(h!=null)h.TakeDamage(role==CreatureRole.Boss?damage*bossDamageMultiplier:damage);
@@ -182,7 +190,13 @@ public class CreatureAI : MonoBehaviour
         if(dead || amount<=0)return;
         float finalDamage=equipment!=null?equipment.AbsorbDamage(amount):amount;
         health=Mathf.Max(0,health-finalDamage);
-        if(health<=0){dead=true;gameObject.SetActive(false);}
+        if(health<=0)
+        {
+            dead=true;
+            CreatureAnimationDriver animationDriver=GetComponent<CreatureAnimationDriver>();
+            if(animationDriver!=null)animationDriver.TriggerDeath();
+            gameObject.SetActive(false);
+        }
     }
 
     private void OnDrawGizmosSelected(){Gizmos.color=Color.red;Gizmos.DrawWireSphere(transform.position,detectionRange);}
