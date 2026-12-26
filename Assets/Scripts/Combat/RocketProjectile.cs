@@ -1,0 +1,46 @@
+using UnityEngine;
+[RequireComponent(typeof(Rigidbody),typeof(Collider))]
+public class RocketProjectile : MonoBehaviour
+{
+[SerializeField,Min(1f)] private float speed=32f;
+[SerializeField,Min(.1f)] private float lifeTime=8f;
+private CombatItemData weapon;
+private GameObject owner;
+private bool detonated;
+public void Launch(CombatItemData data,GameObject shooter,Vector3 direction)
+{
+weapon=data;owner=shooter;
+Rigidbody body=GetComponent<Rigidbody>();
+body.useGravity=false;body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+body.velocity=direction.normalized*speed;transform.forward=direction.normalized;
+Destroy(gameObject,lifeTime);
+}
+private void OnCollisionEnter(Collision collision)
+{
+if(detonated || (owner!=null && collision.transform.root==owner.transform.root))return;
+Vector3 point=collision.contactCount>0?collision.GetContact(0).point:transform.position;
+Detonate(point);
+}
+private void Detonate(Vector3 point)
+{
+if(detonated)return;detonated=true;
+if(weapon!=null)
+{
+float radius=Mathf.Max(1f,weapon.ExplosionRadius);
+foreach(Collider hit in Physics.OverlapSphere(point,radius))
+{
+if(owner!=null && hit.transform.root==owner.transform.root)continue;
+float distance=Vector3.Distance(point,hit.ClosestPoint(point));
+float damage=weapon.Damage*Mathf.Clamp01(1f-distance/radius);
+if(damage<=0f)continue;
+CreatureAI creature=hit.GetComponentInParent<CreatureAI>();
+if(creature!=null){creature.TakeDamage(damage);continue;}
+Health health=hit.GetComponentInParent<Health>();
+if(health!=null){health.TakeDamage(damage);continue;}
+CombatStructureHealth structure=hit.GetComponentInParent<CombatStructureHealth>();
+if(structure!=null)structure.TakeDamage(damage,weapon);
+}
+}
+Destroy(gameObject);
+}
+}
