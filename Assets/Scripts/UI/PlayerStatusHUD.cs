@@ -10,6 +10,7 @@ public class PlayerStatusHUD : MonoBehaviour
     [Header("Источники показателей")]
     [SerializeField] private Health health;
     [SerializeField] private SurvivalNeeds needs;
+    [SerializeField] private OxygenSystem oxygen;
 
     [Header("Внешний вид")]
     [SerializeField] private bool createCanvasIfMissing = true;
@@ -22,8 +23,8 @@ public class PlayerStatusHUD : MonoBehaviour
     [SerializeField] private Color hungerColor = new Color(0.92f, 0.58f, 0.16f);
     [SerializeField] private Color thirstColor = new Color(0.16f, 0.55f, 0.9f);
 
-    private Image healthFill, hungerFill, thirstFill;
-    private Text healthText, hungerText, thirstText;
+    private Image healthFill, hungerFill, thirstFill, oxygenFill;
+    private Text healthText, hungerText, thirstText, oxygenText;
     private Canvas canvas;
     private float refreshTimer;
 
@@ -31,6 +32,7 @@ public class PlayerStatusHUD : MonoBehaviour
     {
         if (health == null) health = GetComponent<Health>();
         if (needs == null) needs = GetComponent<SurvivalNeeds>();
+        if (oxygen == null) oxygen = GetComponent<OxygenSystem>();
         CreateInterface();
         Refresh();
     }
@@ -65,12 +67,13 @@ public class PlayerStatusHUD : MonoBehaviour
         panelRect.anchorMax = new Vector2(0, 1);
         panelRect.pivot = new Vector2(0, 1);
         panelRect.anchoredPosition = panelOffset;
-        panelRect.sizeDelta = new Vector2(barSize.x, barSize.y * 3f + 18f);
+        panelRect.sizeDelta = new Vector2(barSize.x, barSize.y * 4f + 27f);
         panelRect.localScale = Vector3.one * uiScale;
 
         healthFill = CreateBar(panel.transform, "Здоровье", 0, healthColor, out healthText);
         hungerFill = CreateBar(panel.transform, "Голод", 1, hungerColor, out hungerText);
         thirstFill = CreateBar(panel.transform, "Жажда", 2, thirstColor, out thirstText);
+        oxygenFill = CreateBar(panel.transform, "Кислород", 3, new Color(0.25f, 0.8f, 0.95f), out oxygenText);
     }
 
     private Image CreateBar(Transform parent, string label, int index, Color color, out Text valueText)
@@ -134,6 +137,13 @@ public class PlayerStatusHUD : MonoBehaviour
             if (thirstFill != null) thirstFill.fillAmount = Mathf.Clamp01(needs.Thirst / 100f);
             if (hungerText != null) hungerText.text = $"ГОЛОД  {Mathf.CeilToInt(needs.Hunger)}";
             if (thirstText != null) thirstText.text = $"ЖАЖДА  {Mathf.CeilToInt(needs.Thirst)}";
+        }
+
+        if (oxygenFill != null)
+        {
+            float value = oxygen != null ? Mathf.Clamp01(oxygen.CurrentOxygen / Mathf.Max(1f, oxygen.MaxOxygen)) : 1f;
+            oxygenFill.fillAmount = value;
+            if (oxygenText != null) oxygenText.text = oxygen != null ? $"КИСЛОРОД  {Mathf.CeilToInt(oxygen.CurrentOxygen)}" : "КИСЛОРОД";
         }
     }
 }
