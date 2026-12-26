@@ -57,27 +57,32 @@ position = Vector3(3, 0.6, 2)
 script = ExtResource("4_pickup")
 resource_id = "wood"
 amount = 15
+pickup_id = "wood_a"
 
 [node name="PickupStoneA" type="Area3D" parent="World"]
 position = Vector3(-4, 0.6, 3)
 script = ExtResource("4_pickup")
 resource_id = "stone"
 amount = 10
+pickup_id = "stone_a"
 
 [node name="PickupWoodB" type="Area3D" parent="World"]
 position = Vector3(7, 0.6, -5)
 script = ExtResource("4_pickup")
 resource_id = "wood"
 amount = 20
+pickup_id = "wood_b"
 
 [node name="PickupMeatA" type="Area3D" parent="World"]
 position = Vector3(-7, 0.6, -4)
 script = ExtResource("4_pickup")
 resource_id = "meat"
 amount = 3
+pickup_id = "meat_a"
 
 [node name="PickupWaterA" type="Area3D" parent="World"]
 position = Vector3(5, 0.6, 8)
 script = ExtResource("4_pickup")
 resource_id = "water"
 amount = 3
+pickup_id = "water_a"
