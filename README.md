@@ -42,7 +42,7 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 
 ## Recent prototype systems
 
-- Territory cupboard raid windows: by default, structure damage inside protected territory is allowed only from 17:00 to 21:00 UTC; the window is configurable in the Inspector. This is a local prototype using device UTC time, not server-authoritative.
+- Territory cupboard raid windows: by default, structure damage inside protected territory is allowed only from 08:00 to 23:00 Moscow time (05:00–20:00 UTC); the window is configurable in the Inspector. This is a local prototype using device UTC time, not server-authoritative.
 
 
 - `PlayerTradeManager` adds local two-player resource trades with proximity checks, editable offers, double confirmation, and cancellation if players separate or resources change. It is not networked; authoritative server transactions are still required.
