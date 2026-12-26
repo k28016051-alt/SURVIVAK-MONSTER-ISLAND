@@ -221,7 +221,6 @@ public static class CreateUnderwaterCreatures
         for (int i = 0; i < combined.Count; i++)
             array.GetArrayElementAtIndex(i).objectReferenceValue = combined[i];
         so.ApplyModifiedPropertiesWithoutUndo();
-        registry.RegisterPrefabs();
         EditorUtility.SetDirty(registry);
         EditorUtility.SetDirty(manager);
     }
