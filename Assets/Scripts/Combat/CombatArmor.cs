@@ -15,6 +15,12 @@ public class CombatArmor : MonoBehaviour
         return true;
     }
 
+    public void ApplyServerArmorState(CombatItemData armor, float durability)
+    {
+        equippedArmor = armor != null && armor.IsArmor ? armor : null;
+        currentDurability = equippedArmor != null ? Mathf.Clamp(durability, 0f, equippedArmor.Durability) : 0f;
+    }
+
     public float Absorb(float incomingDamage)
     {
         if(equippedArmor==null || currentDurability<=0f || incomingDamage<=0f)return incomingDamage;
