@@ -31,7 +31,7 @@ public class DroppedItemPickup : MonoBehaviour
     {
         if (collected || item == null) return;
         NetworkObject pickupNetworkObject = GetComponent<NetworkObject>();
-        if (pickupNetworkObject != null && pickupNetworkObject.IsSpawned && !pickupNetworkObject.NetworkManager != null && pickupNetworkObject.NetworkManager.IsServer) return;
+        if (pickupNetworkObject != null && pickupNetworkObject.IsSpawned && (pickupNetworkObject.NetworkManager == null || !pickupNetworkObject.NetworkManager.IsServer)) return;
 
         NetworkObject playerNetworkObject = other.GetComponentInParent<NetworkObject>();
         if (playerNetworkObject != null && playerNetworkObject.IsSpawned && !playerNetworkObject.NetworkManager != null && playerNetworkObject.NetworkManager.IsServer) return;
