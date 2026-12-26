@@ -8,6 +8,7 @@ public class BearTaming : MonoBehaviour
     [SerializeField, Min(1f)] private float knockoutDuration = 150f;
     [Header("Кормление")]
     [SerializeField] private InventoryItemData meatItem;
+    [SerializeField] private InventoryItemData fishItem;
     [SerializeField, Min(1)] private int meatRequired = 8;
     [SerializeField] private CreatureAI creatureAI;
     [SerializeField] private PetCompanionController companion;
@@ -41,10 +42,13 @@ public class BearTaming : MonoBehaviour
         }
         return true;
     }
-    public bool FeedMeat(ItemInventory inventory, Transform player)
+    // Сервер вызывает этот метод после проверки дистанции и состояния игрока.
+    public bool FeedFood(ItemInventory inventory, Transform player)
     {
-        if (tamed || !IsKnockedOut || inventory == null || player == null || meatItem == null) return false;
-        if (!inventory.RemoveItem(meatItem, 1)) return false;
+        if (tamed || !IsKnockedOut || inventory == null || player == null) return false;
+        InventoryItemData food = meatItem != null && inventory.HasItem(meatItem, 1) ? meatItem :
+            fishItem != null && inventory.HasItem(fishItem, 1) ? fishItem : null;
+        if (food == null || !inventory.RemoveItem(food, 1)) return false;
         owner = player;
         meatFed++;
         if (meatFed >= meatRequired)
@@ -60,6 +64,8 @@ public class BearTaming : MonoBehaviour
         }
         return true;
     }
+
+    public bool FeedMeat(ItemInventory inventory, Transform player) => FeedFood(inventory, player);
     public void RestoreTamed(Transform player)
     {
         if (!tamed || player == null) return;
