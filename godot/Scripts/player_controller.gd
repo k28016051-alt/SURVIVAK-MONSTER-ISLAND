@@ -28,6 +28,8 @@ func _unhandled_input(event: InputEvent) -> void:
         camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65), deg_to_rad(35))
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
+        _jump()
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -35,7 +37,7 @@ func _physics_process(delta: float) -> void:
     var input_vector := Vector2.ZERO
     if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
         input_vector = mobile_controls.movement
-        var look := mobile_controls.look_delta
+        var look: Vector2 = mobile_controls.consume_look_delta()
         rotate_y(-look.x * touch_sensitivity)
         camera_pivot.rotate_x(-look.y * touch_sensitivity)
         camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65), deg_to_rad(35))
