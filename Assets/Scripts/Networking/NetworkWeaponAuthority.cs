@@ -162,7 +162,7 @@ public class NetworkWeaponAuthority : NetworkBehaviour
     {
         if (weapon == null || inventory == null || weapon.EquippedItem == null ||
             !weapon.EquippedItem.UsesAmmo || weapon.CurrentAmmo >= weapon.MagazineSize) return;
-        weapon.StartServerReload();
+        if (!weapon.StartServerReload()) return;
         StartCoroutine(PublishReloadAfterDelay(weapon.EquippedItem.ReloadTime));
     }
 
@@ -206,6 +206,13 @@ public class NetworkWeaponAuthority : NetworkBehaviour
 
         nextAttack = Time.time + item.Cooldown;
         float damage = item.Damage;
+        BearTaming bear = target.GetComponent<BearTaming>();
+        if (bear != null && item.ItemType == CombatItemType.WoodenClub)
+        {
+            bear.ApplyClubHit(damage);
+        }
+        else
+        {
         CreatureAI creature = target.GetComponent<CreatureAI>();
         if (creature != null) creature.TakeDamage(damage);
         else
@@ -223,6 +230,7 @@ public class NetworkWeaponAuthority : NetworkBehaviour
                 CombatStructureHealth structure = target.GetComponent<CombatStructureHealth>();
                 if (structure != null) structure.TakeDamage(damage, item);
             }
+        }
         }
         serverDurability.Value = Mathf.Max(0f, serverDurability.Value - 1f);
         weapon.ApplyServerWeaponState(item, serverAmmo.Value, serverDurability.Value);
