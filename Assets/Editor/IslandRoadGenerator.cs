@@ -28,6 +28,10 @@ public static class IslandRoadGenerator
         CreateForest(root.transform, terrain);
         CreateResourceRocks(root.transform, terrain);
         CreateBarrels(root.transform, terrain);
+        CreateCaveEntrance(root.transform, terrain);
+        CreateRuins(root.transform, terrain);
+        CreateSurvivorCamp(root.transform, terrain);
+        CreateBiomeMarkers(root.transform, terrain);
 
         Selection.activeGameObject = root;
         EditorSceneManager.MarkSceneDirty(scene);
@@ -174,6 +178,103 @@ public static class IslandRoadGenerator
             barrel.transform.localScale = new Vector3(0.75f, 0.8f, 0.75f);
             barrel.AddComponent<ScrapBarrel>();
         }
+    }
+
+
+    private static void CreateCaveEntrance(Transform parent, Terrain terrain)
+    {
+        Vector3 center = SampleTerrain(terrain, new Vector3(78f, 0f, -48f));
+        GameObject cave = new GameObject("Cave_Entrance_POI");
+        cave.transform.SetParent(parent);
+        cave.transform.position = center;
+
+        GameObject darkness = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        darkness.name = "Cave_Dark_Opening";
+        darkness.transform.SetParent(cave.transform);
+        darkness.transform.localPosition = new Vector3(0f, 2.4f, 0f);
+        darkness.transform.localScale = new Vector3(7f, 4.8f, 0.6f);
+
+        for (int i = 0; i < 7; i++)
+        {
+            float angle = Mathf.Lerp(-75f, 75f, i / 6f);
+            float radians = angle * Mathf.Deg2Rad;
+            GameObject boulder = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            boulder.name = "Cave_Rock_Frame";
+            boulder.transform.SetParent(cave.transform);
+            boulder.transform.localPosition = new Vector3(Mathf.Sin(radians) * 5f, 1.2f + Mathf.Cos(radians) * 3f, 0.25f);
+            boulder.transform.localScale = new Vector3(2.2f, 2.8f, 2.1f);
+        }
+
+        GameObject marker = new GameObject("POI_Cave_Spawn_Reference");
+        marker.transform.SetParent(cave.transform);
+        marker.transform.localPosition = new Vector3(0f, 0.2f, -12f);
+    }
+
+    private static void CreateRuins(Transform parent, Terrain terrain)
+    {
+        Vector3 center = SampleTerrain(terrain, new Vector3(-72f, 0f, 68f));
+        GameObject ruins = new GameObject("Ancient_Ruins_POI");
+        ruins.transform.SetParent(parent);
+        ruins.transform.position = center;
+
+        for (int i = 0; i < 8; i++)
+        {
+            float angle = i * Mathf.PI * 0.25f;
+            Vector3 local = new Vector3(Mathf.Cos(angle) * 9f, 0f, Mathf.Sin(angle) * 9f);
+            GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pillar.name = "Ruins_Broken_Pillar";
+            pillar.transform.SetParent(ruins.transform);
+            pillar.transform.localPosition = local + Vector3.up * Random.Range(0.7f, 1.5f);
+            pillar.transform.localScale = new Vector3(1.1f, Random.Range(0.7f, 1.5f), 1.1f);
+        }
+
+        GameObject altar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        altar.name = "Ancient_Altar_Blockout";
+        altar.transform.SetParent(ruins.transform);
+        altar.transform.localPosition = new Vector3(0f, 0.7f, 0f);
+        altar.transform.localScale = new Vector3(3.5f, 1.4f, 3.5f);
+    }
+
+    private static void CreateSurvivorCamp(Transform parent, Terrain terrain)
+    {
+        Vector3 center = SampleTerrain(terrain, new Vector3(-18f, 0f, 82f));
+        GameObject camp = new GameObject("Abandoned_Survivor_Camp_POI");
+        camp.transform.SetParent(parent);
+        camp.transform.position = center;
+
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crate.name = "Camp_Supply_Crate";
+            crate.transform.SetParent(camp.transform);
+            crate.transform.localPosition = new Vector3((i % 2) * 2.2f - 1.1f, 0.65f, (i / 2) * 2f - 1f);
+            crate.transform.localScale = new Vector3(1.2f, 1.3f, 1.2f);
+        }
+
+        GameObject fire = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        fire.name = "Camp_Unlit_Fire_Pit";
+        fire.transform.SetParent(camp.transform);
+        fire.transform.localPosition = new Vector3(0f, 0.25f, -3.5f);
+        fire.transform.localScale = new Vector3(1.8f, 0.5f, 1.8f);
+
+        GameObject spawn = new GameObject("POI_Camp_Spawn_Reference");
+        spawn.transform.SetParent(camp.transform);
+        spawn.transform.localPosition = new Vector3(0f, 0.2f, 5f);
+    }
+
+    private static void CreateBiomeMarkers(Transform parent, Terrain terrain)
+    {
+        CreateBiomeMarker(parent, "Biome_Jungle_Reference", new Vector3(-55f, 0f, -60f), terrain);
+        CreateBiomeMarker(parent, "Biome_Highlands_Reference", new Vector3(15f, 0f, 18f), terrain);
+        CreateBiomeMarker(parent, "Biome_Coast_Reference", new Vector3(102f, 0f, 12f), terrain);
+        CreateBiomeMarker(parent, "Biome_Cave_Reference", new Vector3(78f, 0f, -48f), terrain);
+    }
+
+    private static void CreateBiomeMarker(Transform parent, string markerName, Vector3 position, Terrain terrain)
+    {
+        GameObject marker = new GameObject(markerName);
+        marker.transform.SetParent(parent);
+        marker.transform.position = SampleTerrain(terrain, position);
     }
 
     private static Vector3 SampleTerrain(Terrain terrain, Vector3 worldPosition)
