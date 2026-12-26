@@ -9,13 +9,18 @@ const RESOURCE_IDS := ["wood", "stone", "fiber", "metal", "hq_metal"]
 
 signal structure_snapshot_received(structure_id: String, state: Dictionary)
 signal inventory_snapshot_received(inventory: Dictionary)
+signal player_position_snapshot_received(account_id: String, position: Vector3)
 signal monthly_wipe_received
 
 var structures: Dictionary = {}
 var player_positions: Dictionary = {}
 var player_inventories: Dictionary = {}
 var action_times: Dictionary = {}
+var movement_inputs: Dictionary = {}
+var movement_input_times: Dictionary = {}
 var _save_elapsed := 0.0
+const PLAYER_MOVE_SPEED := 5.5
+const PLAYER_INPUT_TIMEOUT := 0.35
 
 func _ready() -> void:
     if multiplayer.is_server():
@@ -28,10 +33,43 @@ func initialize_server() -> void:
 func _process(delta: float) -> void:
     if not multiplayer.is_server():
         return
+    _process_server_movement(delta)
     _save_elapsed += delta
     if _save_elapsed >= 30.0:
         _save_elapsed = 0.0
         _save_world()
+
+func _process_server_movement(delta: float) -> void:
+    var now := Time.get_ticks_msec() / 1000.0
+    for account_id in movement_inputs.keys():
+        var last_input := float(movement_input_times.get(account_id, 0.0))
+        var direction: Vector2 = movement_inputs[account_id]
+        if now - last_input > PLAYER_INPUT_TIMEOUT:
+            direction = Vector2.ZERO
+        if not player_positions.has(account_id):
+            continue
+        var position := _to_vector3(player_positions[account_id])
+        position.x += direction.x * PLAYER_MOVE_SPEED * delta
+        position.z += direction.y * PLAYER_MOVE_SPEED * delta
+        player_positions[account_id] = [position.x, position.y, position.z]
+        player_state_changed.rpc(account_id, position)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func submit_movement_input(direction: Vector2) -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty() or not player_positions.has(account_id):
+        return
+    if direction.length() > 1.05:
+        direction = direction.normalized()
+    movement_inputs[account_id] = direction.limit_length(1.0)
+    movement_input_times[account_id] = Time.get_ticks_msec() / 1000.0
+
+@rpc("authority", "call_remote", "unreliable")
+func player_state_changed(account_id: String, position: Vector3) -> void:
+    player_position_snapshot_received.emit(account_id, position)
 
 func register_player_server(account_id: String) -> void:
     if not multiplayer.is_server() or account_id.is_empty():
@@ -304,6 +342,8 @@ func reset_for_monthly_wipe() -> void:
     player_positions.clear()
     player_inventories.clear()
     action_times.clear()
+    movement_inputs.clear()
+    movement_input_times.clear()
     monthly_wipe_notice.rpc()
     _save_world()
 
