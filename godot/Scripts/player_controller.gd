@@ -11,9 +11,17 @@ extends CharacterBody3D
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _authority: Node
 var _network_send_elapsed := 0.0
+var inventory: Dictionary = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, "meat": 5, "water": 3}
+var _inventory_label: Label
+var _survival_hud: CanvasLayer
 
 func _ready() -> void:
+    add_to_group("player")
     camera.current = true
+    _create_inventory_hud()
+    _survival_hud = CanvasLayer.new()
+    _survival_hud.set_script(load("res://Scripts/survival_hud.gd"))
+    add_child(_survival_hud)
     _authority = get_tree().current_scene.get_node_or_null("WorldAuthority")
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -69,8 +77,65 @@ func _jump() -> void:
     if is_on_floor():
         velocity.y = jump_velocity
 
+func receive_pickup(resource_id: String, amount: int) -> void:
+    if resource_id.is_empty() or amount < 1:
+        return
+    inventory[resource_id] = int(inventory.get(resource_id, 0)) + amount
+    _refresh_inventory()
+
+func _create_inventory_hud() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+    _inventory_label = Label.new()
+    _inventory_label.position = Vector2(18, 54)
+    _inventory_label.add_theme_font_size_override("font_size", 17)
+    _inventory_label.add_theme_color_override("font_color", Color.WHITE)
+    layer.add_child(_inventory_label)
+    _refresh_inventory()
+
+func _refresh_inventory() -> void:
+    if is_instance_valid(_inventory_label):
+        _inventory_label.text = "Ресурсы: дерево %d | камень %d | мясо %d | вода %d" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0))]
+
 func _attack_placeholder() -> void:
-    print("SURVIVAK: attack input received; weapon combat is not connected yet.")
+    print("SURVIVAK: удар. Для сетевого боя цель должна быть зарегистрирована сервером.")
 
 func _interact_placeholder() -> void:
-    print("SURVIVAK: interact input received; world interaction UI is not connected yet.")
+    if int(inventory.get("meat", 0)) > 0:
+        inventory["meat"] = int(inventory["meat"]) - 1
+        if is_instance_valid(_survival_hud):
+            _survival_hud.restore_food(35.0)
+    elif int(inventory.get("water", 0)) > 0:
+        inventory["water"] = int(inventory["water"]) - 1
+        if is_instance_valid(_survival_hud):
+            _survival_hud.restore_water(45.0)
+    _refresh_inventory()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and event.keycode == KEY_B:
+        _place_local_building()
+
+func _place_local_building() -> void:
+    if int(inventory.get("wood", 0)) < 20:
+        return
+    inventory["wood"] = int(inventory["wood"]) - 20
+    var piece := StaticBody3D.new()
+    piece.name = "LocalFoundation_%d" % Time.get_ticks_msec()
+    var mesh := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = Vector3(3.0, 0.35, 3.0)
+    mesh.mesh = box
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.38, 0.25, 0.14)
+    mesh.material_override = material
+    piece.add_child(mesh)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = box.size
+    collision.shape = shape
+    piece.add_child(collision)
+    var world := get_tree().current_scene.get_node_or_null("World")
+    if world != null:
+        world.add_child(piece)
+        piece.global_position = global_position + (-global_transform.basis.z * 3.0)
+    _refresh_inventory()
