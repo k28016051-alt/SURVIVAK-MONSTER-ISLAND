@@ -501,6 +501,8 @@ func _tick_survival() -> void:
         var peer_id := _peer_for_account(account_id)
         if peer_id > 0:
             survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
+        elif multiplayer.multiplayer_peer == null and account_id == "offline_player":
+            survival_snapshot_received.emit(stats.duplicate(true))
 
 func _peer_for_account(account_id: String) -> int:
     var root := get_parent()
@@ -539,7 +541,7 @@ func request_use_consumable(item_id: String) -> void:
     if not multiplayer.is_server():
         return
     var peer_id := multiplayer.get_remote_sender_id()
-    var account_id := _account_for_peer(peer_id)
+    var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
     if account_id.is_empty():
         return
     var inventory: Dictionary = player_inventories.get(account_id, {})
@@ -553,8 +555,12 @@ func request_use_consumable(item_id: String) -> void:
     else:
         stats["thirst"] = minf(100.0, float(stats.get("thirst", 100.0)) + 45.0)
     survival_stats[account_id] = stats
-    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
-    survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
+    if peer_id > 0:
+        inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+        survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
+    else:
+        inventory_snapshot_received.emit(inventory.duplicate(true))
+        survival_snapshot_received.emit(stats.duplicate(true))
 
 func request_place_building(kind: String, position: Vector3) -> void:
     if not multiplayer.is_server():
