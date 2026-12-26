@@ -70,21 +70,41 @@ public class ItemInventory : MonoBehaviour
         return false;
     }
 
-    // Удаляет из инвентаря предметы, для которых включена потеря при смерти.
-    public void RemoveItemsMarkedForDeath()
+    // Создаёт на земле отдельную стопку для каждого теряемого предмета.
+    public void DropItemsMarkedForDeath(Vector3 dropPosition, GameObject dropPrefab)
     {
         bool changed = false;
+        int dropIndex = 0;
         foreach (Slot slot in slots)
         {
-            if (slot.item != null && slot.item.LoseOnDeath)
+            if (slot.item == null || !slot.item.LoseOnDeath || slot.amount <= 0) continue;
+
+            Vector3 offset = new Vector3(
+                Mathf.Cos(dropIndex * 1.7f) * 0.8f,
+                0.25f,
+                Mathf.Sin(dropIndex * 1.7f) * 0.8f);
+            GameObject drop = dropPrefab != null
+                ? Instantiate(dropPrefab, dropPosition + offset, Quaternion.identity)
+                : GameObject.CreatePrimitive(PrimitiveType.Sphere);
+
+            if (dropPrefab == null)
             {
-                slot.item = null;
-                slot.amount = 0;
-                changed = true;
+                drop.transform.position = dropPosition + offset;
+                drop.transform.localScale = Vector3.one * 0.35f;
             }
+
+            DroppedItemPickup pickup = drop.GetComponent<DroppedItemPickup>();
+            if (pickup == null) pickup = drop.AddComponent<DroppedItemPickup>();
+            pickup.SetItem(slot.item, slot.amount);
+
+            slot.item = null;
+            slot.amount = 0;
+            changed = true;
+            dropIndex++;
         }
+
         if (changed) OnInventoryChanged?.Invoke();
-        Debug.Log("SURVIVAK: предметы с отметкой «терять при смерти» удалены из инвентаря.");
+        Debug.Log("SURVIVAK: потерянные предметы выпали рядом с игроком.");
     }
 
     // Сохраняет имя Unity-ассета предмета и количество в каждом слоте.
