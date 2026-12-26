@@ -27,3 +27,9 @@ docker run -d --name survivak-auth --restart unless-stopped \
 Ответ содержит короткоживущий HMAC-SHA256 token. Пароли хешируются PBKDF2-SHA256 с индивидуальной случайной солью. Хранилище users.json — стартовая реализация для небольшого теста, не production database; для публичного релиза замени его на PostgreSQL, добавь rate limiting, email/anti-abuse, ротацию ключей, аудит и резервное копирование.
 
 Игровой сервер должен проверять подпись токена тем же секретом через Netcode ConnectionApproval. Не запускай публичный сервер до включения обязательной проверки токенов и HTTPS.
+
+## Игровой dedicated server
+
+В Unity-сцене включи autoStartDedicatedServer у PvPNetworkSession либо запускай Linux Server build с аргументом `-survivak-server`. На машине игрового сервера задай `SURVIVAK_TOKEN_SECRET` тем же значением, что и у Auth API, и `SURVIVAK_REQUIRE_AUTH=1`. Так обязательная проверка токена включается на сервере и локальный Host отключается. Не включай публичный доступ, пока не настроишь TLS для API, UDP firewall/порт для Unity Transport и persistent storage для серверных профилей/мира.
+
+GitHub Actions workflow `.github/workflows/unity-linux-server-build.yml` вручную собирает Linux Dedicated Server (Unity 6.0.35f1); ему нужны те же Unity license secrets, что и Android workflow. Успешная source check или .NET build не заменяет Unity Dedicated Server build.
