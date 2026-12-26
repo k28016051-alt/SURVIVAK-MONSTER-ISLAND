@@ -33,8 +33,6 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     [SerializeField, Min(0.1f)] private float moveSpeed = 5f;
     [SerializeField, Min(1f)] private float maxHealth = 100f;
     [SerializeField, Min(1f)] private float maxInputMagnitude = 1f;
-    [SerializeField, Min(1f)] private float attackRange = 4f;
-    [SerializeField, Min(1f)] private float maxAttackDamage = 60f;
 
     private CharacterController controller;
     private Vector2 pendingMove;
@@ -48,7 +46,6 @@ public class NetworkPlayerAuthority : NetworkBehaviour
     [SerializeField, Min(0.5f)] private float crouchHeight = 1.1f;
     [SerializeField, Min(0.1f)] private float crouchSpeedMultiplier = 0.55f;
     [SerializeField, Min(0.5f)] private float jumpHeight = 2.2f;
-    private float nextServerAttackTime;
     private float nextNeedsSync;
 
     private void Awake()
@@ -195,46 +192,12 @@ public class NetworkPlayerAuthority : NetworkBehaviour
         controller.Move(move * Time.fixedDeltaTime);
     }
 
+    // Compatibility shim: requestedDamage is deliberately ignored; only the equipped server weapon defines damage.
     public void RequestAttack(NetworkObject target, float requestedDamage)
     {
-        if (!IsOwner || target == null || !target.IsSpawned) return;
-        AttackServerRpc(new NetworkObjectReference(target), Mathf.Clamp(requestedDamage, 1f, maxAttackDamage));
-    }
-
-    [ServerRpc]
-    private void AttackServerRpc(NetworkObjectReference targetReference, float requestedDamage)
-    {
-        if (Health.Value <= 0f || Time.time < nextServerAttackTime ||
-            !targetReference.TryGet(out NetworkObject target) || target == null) return;
-        nextServerAttackTime = Time.time + 0.6f;
-        Vector3 origin = transform.position + Vector3.up;
-        Vector3 destination = target.transform.position + Vector3.up;
-        float distance = Vector3.Distance(origin, destination);
-        if (distance > attackRange) return;
-        RaycastHit[] obstructions = Physics.RaycastAll(origin, (destination - origin).normalized,
-            Mathf.Max(0f, distance - 0.25f));
-        foreach (RaycastHit obstruction in obstructions)
-            if (obstruction.transform.root != transform.root &&
-                obstruction.transform.root != target.transform.root) return;
-
-        PvPPlayerIdentity attackerIdentity = GetComponent<PvPPlayerIdentity>();
-        PvPPlayerIdentity targetIdentity = target.GetComponent<PvPPlayerIdentity>();
-        if (targetIdentity != null && (attackerIdentity == null || !attackerIdentity.CanDamage(targetIdentity))) return;
-
-        float validatedDamage = Mathf.Clamp(requestedDamage, 1f, maxAttackDamage);
-        CreatureAI creature = target.GetComponent<CreatureAI>();
-        if (creature != null) { creature.TakeDamage(validatedDamage); return; }
-        CombatStructureHealth structure = target.GetComponent<CombatStructureHealth>();
-        if (structure != null)
-        {
-            structure.TakeDamage(validatedDamage, null);
-            return;
-        }
-        Health targetHealth = target.GetComponent<Health>();
-        if (targetHealth != null) targetHealth.TakeDamage(validatedDamage, gameObject);
-        NetworkPlayerAuthority targetAuthority = target.GetComponent<NetworkPlayerAuthority>();
-        if (targetAuthority != null && targetHealth != null)
-            targetAuthority.Health.Value = Mathf.Clamp(targetHealth.CurrentHealth, 0f, targetAuthority.maxHealth);
+        if (!IsOwner || !IsSpawned || target == null || !target.IsSpawned) return;
+        NetworkWeaponAuthority weaponAuthority = GetComponent<NetworkWeaponAuthority>();
+        if (weaponAuthority != null) weaponAuthority.RequestAttack(target);
     }
 
     public bool ServerSetInventorySlot(int slot, string itemId, int amount)
