@@ -8,17 +8,18 @@ public class Inventory : MonoBehaviour
     [SerializeField] private int fiber;
     [SerializeField] private int metal;
     [SerializeField] private int highQualityMetal;
+    [SerializeField] private int scrap;
 
     public int Wood => wood;
     public int Stone => stone;
     public int Fiber => fiber;
     public int Metal => metal;
     public int HighQualityMetal => highQualityMetal;
+    public int Scrap => scrap;
 
     public bool Add(ResourceNode.ResourceType type, int amount)
     {
         if (amount <= 0) return false;
-
         switch (type)
         {
             case ResourceNode.ResourceType.Wood: wood += amount; break;
@@ -26,23 +27,18 @@ public class Inventory : MonoBehaviour
             case ResourceNode.ResourceType.Fiber: fiber += amount; break;
             case ResourceNode.ResourceType.Metal: metal += amount; break;
             case ResourceNode.ResourceType.HighQualityMetal: highQualityMetal += amount; break;
+            case ResourceNode.ResourceType.Scrap: scrap += amount; break;
             default: return false;
         }
-
-        Debug.Log($"Ресурсы: дерево={wood}, камень={stone}, волокно={fiber}, металл={metal}, металл высокого качества={highQualityMetal}");
+        Debug.Log($"Ресурсы: дерево={wood}, камень={stone}, волокно={fiber}, металл={metal}, металл высокого качества={highQualityMetal}, скрап={scrap}");
         return true;
     }
 
-    public bool Has(ResourceNode.ResourceType type, int amount)
-    {
-        if (amount < 0) return false;
-        return GetAmount(type) >= amount;
-    }
+    public bool Has(ResourceNode.ResourceType type, int amount) => amount >= 0 && GetAmount(type) >= amount;
 
     public bool Spend(ResourceNode.ResourceType type, int amount)
     {
         if (amount <= 0 || !Has(type, amount)) return false;
-
         switch (type)
         {
             case ResourceNode.ResourceType.Wood: wood -= amount; break;
@@ -50,9 +46,9 @@ public class Inventory : MonoBehaviour
             case ResourceNode.ResourceType.Fiber: fiber -= amount; break;
             case ResourceNode.ResourceType.Metal: metal -= amount; break;
             case ResourceNode.ResourceType.HighQualityMetal: highQualityMetal -= amount; break;
+            case ResourceNode.ResourceType.Scrap: scrap -= amount; break;
             default: return false;
         }
-
         return true;
     }
 
@@ -65,6 +61,7 @@ public class Inventory : MonoBehaviour
             case ResourceNode.ResourceType.Fiber: return fiber;
             case ResourceNode.ResourceType.Metal: return metal;
             case ResourceNode.ResourceType.HighQualityMetal: return highQualityMetal;
+            case ResourceNode.ResourceType.Scrap: return scrap;
             default: return 0;
         }
     }
