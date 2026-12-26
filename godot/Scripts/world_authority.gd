@@ -297,6 +297,19 @@ func inventory_snapshot(inventory: Dictionary) -> void:
     inventory_snapshot_received.emit(inventory)
 
 
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_initial_snapshot() -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty():
+        return
+    send_world_snapshot(peer_id)
+    inventory_snapshot.rpc_id(peer_id, player_inventories.get(account_id, {}).duplicate(true))
+    survival_snapshot.rpc_id(peer_id, survival_stats.get(account_id, {}).duplicate(true))
+
 func send_world_snapshot(peer_id: int) -> void:
     if not multiplayer.is_server() or peer_id <= 0:
         return
