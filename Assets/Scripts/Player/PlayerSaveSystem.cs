@@ -34,7 +34,16 @@ public class PlayerSaveSystem : MonoBehaviour
         }
         if (health != null) PlayerPrefs.SetFloat(HealthKey, health.CurrentHealth);
         if (savePosition)
-            PlayerPrefs.SetString(PositionKey, JsonUtility.ToJson(new SavedPosition(transform.position, transform.rotation)));
+        {
+            SavedPosition saved = new SavedPosition(transform.position, transform.rotation);
+            if (health != null && health.HasCustomRespawnPoint)
+            {
+                saved.hasRespawnPoint = true;
+                saved.respawnPosition = health.RespawnPosition;
+                saved.respawnRotation = health.RespawnRotation;
+            }
+            PlayerPrefs.SetString(PositionKey, JsonUtility.ToJson(saved));
+        }
         PlayerPrefs.Save();
     }
 
@@ -61,6 +70,8 @@ public class PlayerSaveSystem : MonoBehaviour
                 if (controller != null) controller.enabled = false;
                 transform.SetPositionAndRotation(saved.position, saved.rotation);
                 if (controller != null) controller.enabled = true;
+                if (health != null && saved.hasRespawnPoint)
+                    health.SetRespawnPoint(saved.respawnPosition, saved.respawnRotation);
             }
             catch (System.Exception exception)
             {
@@ -74,11 +85,17 @@ public class PlayerSaveSystem : MonoBehaviour
     {
         public Vector3 position;
         public Quaternion rotation;
+        public bool hasRespawnPoint;
+        public Vector3 respawnPosition;
+        public Quaternion respawnRotation;
 
         public SavedPosition(Vector3 savedPosition, Quaternion savedRotation)
         {
             position = savedPosition;
             rotation = savedRotation;
+            hasRespawnPoint = false;
+            respawnPosition = Vector3.zero;
+            respawnRotation = Quaternion.identity;
         }
     }
 
