@@ -286,6 +286,37 @@ func request_dinosaur_feed(structure_id: String) -> void:
     _publish_structure(structure_id)
 
 @rpc("any_peer", "call_remote", "reliable")
+func request_hatch_godzilla_egg() -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty() or not structures.has("godzilla_egg") or not player_positions.has(account_id):
+        return
+    var egg: Dictionary = structures["godzilla_egg"]
+    if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(egg.get("position", []))) > 4.0:
+        return
+    var inventory: Dictionary = player_inventories.get(account_id, {})
+    if int(inventory.get("meat", 0)) < 1:
+        return
+    inventory["meat"] = int(inventory["meat"]) - 1
+    player_inventories[account_id] = inventory
+    egg["hatch_progress"] = int(egg.get("hatch_progress", 0)) + 1
+    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    if int(egg["hatch_progress"]) >= 10:
+        structures.erase("godzilla_egg")
+        structure_removed.rpc("godzilla_egg")
+        register_structure_server("baby_godzilla_%s" % account_id.validate_filename(), "baby_godzilla", _to_vector3(egg.get("position", [])) + Vector3(2.0, 0.0, 0.0), account_id)
+        var baby_id := "baby_godzilla_%s" % account_id.validate_filename()
+        structures[baby_id]["health"] = 1200.0
+        structures[baby_id]["tamed"] = true
+        structures[baby_id]["food_id"] = "meat"
+        _publish_structure(baby_id)
+    else:
+        structures["godzilla_egg"] = egg
+        _publish_structure("godzilla_egg")
+
+@rpc("any_peer", "call_remote", "reliable")
 func request_pet_command(structure_id: String, command: String) -> void:
     if not multiplayer.is_server():
         return
