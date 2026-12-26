@@ -26,8 +26,8 @@ public class TerritoryCupboard : MonoBehaviour
 
     [Header("Окно рейдов (UTC)")]
     [SerializeField] private bool raidProtectionEnabled = true;
-    [SerializeField, Range(0, 23)] private int raidStartUtcHour = 17;
-    [SerializeField, Range(1, 24)] private int raidDurationHours = 4;
+    [SerializeField, Range(0, 23)] private int raidStartUtcHour = 5;
+    [SerializeField, Range(1, 24)] private int raidDurationHours = 15;
 
     private float upkeepTimer;
     private bool upkeepActive = true;
