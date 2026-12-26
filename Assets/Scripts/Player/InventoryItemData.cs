@@ -1,6 +1,7 @@
 using UnityEngine;
 
 public enum SurvivalItemType { None, Food, Water }
+public enum DinosaurEquipmentItemType { None, Saddle, Armor }
 
 [CreateAssetMenu(fileName = "NewItem", menuName = "SURVIVAK/Предмет")]
 public class InventoryItemData : ScriptableObject
@@ -15,6 +16,11 @@ public class InventoryItemData : ScriptableObject
     [SerializeField] private SurvivalItemType survivalType = SurvivalItemType.None;
     [SerializeField, Min(0)] private float restoreAmount = 0f;
 
+    [Header("Экипировка динозавра")]
+    [SerializeField] private DinosaurEquipmentItemType dinosaurEquipmentType;
+    [SerializeField, Range(0f, .8f)] private float armorDamageReduction = .15f;
+    [SerializeField, Min(1f)] private float armorDurability = 100f;
+
     public string ItemName => itemName;
     public string Description => description;
     public Sprite Icon => icon;
@@ -23,4 +29,7 @@ public class InventoryItemData : ScriptableObject
     public SurvivalItemType SurvivalType => survivalType;
     public float RestoreAmount => Mathf.Max(0, restoreAmount);
     public bool IsConsumable => survivalType != SurvivalItemType.None && restoreAmount > 0;
+    public DinosaurEquipmentItemType DinosaurEquipmentType => dinosaurEquipmentType;
+    public float ArmorDamageReduction => Mathf.Clamp(armorDamageReduction, 0f, .8f);
+    public float ArmorDurability => Mathf.Max(1f, armorDurability);
 }
