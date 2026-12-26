@@ -23,6 +23,7 @@ public class WorkbenchResearch : MonoBehaviour
     [SerializeField] private List<ResearchRecipe> recipes = new List<ResearchRecipe>();
 
     private readonly HashSet<string> unlockedItems = new HashSet<string>();
+    private const string SavePrefix = "SURVIVAK_RESEARCH_";
 
     public Inventory PlayerInventory => inventory;
     public IReadOnlyList<ResearchRecipe> Recipes => recipes;
@@ -31,11 +32,11 @@ public class WorkbenchResearch : MonoBehaviour
     {
         if (inventory == null) inventory = GetComponent<Inventory>();
         if (recipes.Count == 0) CreateDefaultTree();
+        LoadResearch();
     }
 
     private void CreateDefaultTree()
     {
-        // Две отдельные ветви: оружие и инструменты. Каждый следующий уровень требует предыдущий.
         Add("weapon_stone_spear", "Каменное копьё", ResearchBranch.Weapons, 10, 15, "");
         Add("weapon_bow", "Лук", ResearchBranch.Weapons, 20, 25, "weapon_stone_spear");
         Add("weapon_crossbow", "Арбалет", ResearchBranch.Weapons, 45, 35, "weapon_bow");
@@ -43,7 +44,6 @@ public class WorkbenchResearch : MonoBehaviour
         Add("weapon_shotgun", "Дробовик", ResearchBranch.Weapons, 150, 70, "weapon_revolver");
         Add("weapon_rifle", "Штурмовая винтовка", ResearchBranch.Weapons, 250, 100, "weapon_shotgun");
         Add("weapon_advanced_rifle", "Современная винтовка", ResearchBranch.Weapons, 400, 150, "weapon_rifle");
-
         Add("tool_stone_axe", "Каменный топор", ResearchBranch.Tools, 8, 15, "");
         Add("tool_stone_pickaxe", "Каменная кирка", ResearchBranch.Tools, 15, 20, "tool_stone_axe");
         Add("tool_metal_axe", "Металлический топор", ResearchBranch.Tools, 35, 30, "tool_stone_pickaxe");
@@ -55,10 +55,8 @@ public class WorkbenchResearch : MonoBehaviour
 
     private void Add(string id, string title, ResearchBranch branch, int scrap, int wood, string prerequisite)
     {
-        recipes.Add(new ResearchRecipe {
-            itemId = id, displayName = title, branch = branch,
-            scrapCost = scrap, woodCost = wood, prerequisiteId = prerequisite
-        });
+        recipes.Add(new ResearchRecipe { itemId = id, displayName = title, branch = branch,
+            scrapCost = scrap, woodCost = wood, prerequisiteId = prerequisite });
     }
 
     public bool IsUnlocked(string itemId) =>
@@ -70,12 +68,10 @@ public class WorkbenchResearch : MonoBehaviour
         return string.IsNullOrEmpty(recipe.prerequisiteId) || IsUnlocked(recipe.prerequisiteId);
     }
 
-    public bool HasResources(ResearchRecipe recipe)
-    {
-        return recipe != null && inventory != null &&
-            inventory.Has(ResourceNode.ResourceType.Scrap, recipe.scrapCost) &&
-            inventory.Has(ResourceNode.ResourceType.Wood, recipe.woodCost);
-    }
+    public bool HasResources(ResearchRecipe recipe) =>
+        recipe != null && inventory != null &&
+        inventory.Has(ResourceNode.ResourceType.Scrap, recipe.scrapCost) &&
+        inventory.Has(ResourceNode.ResourceType.Wood, recipe.woodCost);
 
     public string GetStatus(ResearchRecipe recipe)
     {
@@ -90,21 +86,27 @@ public class WorkbenchResearch : MonoBehaviour
     {
         ResearchRecipe recipe = recipes.Find(r => r != null && r.itemId == itemId);
         if (recipe == null || !IsAvailable(recipe) || !HasResources(recipe)) return false;
-
-        // Списание выполняется только после проверки обоих ресурсов.
         if (!inventory.Spend(ResourceNode.ResourceType.Scrap, recipe.scrapCost)) return false;
         if (!inventory.Spend(ResourceNode.ResourceType.Wood, recipe.woodCost))
         {
             inventory.Add(ResourceNode.ResourceType.Scrap, recipe.scrapCost);
             return false;
         }
-
         unlockedItems.Add(recipe.itemId);
+        PlayerPrefs.SetInt(SavePrefix + recipe.itemId, 1);
+        PlayerPrefs.Save();
         Debug.Log("Изучен чертёж: " + recipe.displayName);
         return true;
     }
 
-    // Совместимость со старой кнопкой, которая передавала индекс рецепта.
+    private void LoadResearch()
+    {
+        foreach (ResearchRecipe recipe in recipes)
+            if (recipe != null && !string.IsNullOrEmpty(recipe.itemId) &&
+                PlayerPrefs.GetInt(SavePrefix + recipe.itemId, 0) == 1)
+                unlockedItems.Add(recipe.itemId);
+    }
+
     public void ResearchRecipeAt(int recipeIndex)
     {
         if (recipeIndex >= 0 && recipeIndex < recipes.Count)
