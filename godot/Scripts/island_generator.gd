@@ -116,6 +116,8 @@ func _create_ocean() -> void:
     var water := MeshInstance3D.new()
     var mesh := PlaneMesh.new()
     mesh.size = Vector2(280, 280)
+    mesh.subdivide_width = 64
+    mesh.subdivide_depth = 64
     water.mesh = mesh
     water.position.y = -1.7
     var water_shader := Shader.new()
@@ -135,9 +137,13 @@ void vertex() {
 }
 void fragment() {
     float bands = sin(world_position.x * 0.12 + world_position.z * 0.08 + TIME * 0.7) * 0.5 + 0.5;
-    float distance_tint = smoothstep(0.0, 100.0, length(world_position.xz));
+    float radial_distance = length(world_position.xz);
+    float distance_tint = smoothstep(0.0, 100.0, radial_distance);
     vec3 water_color = mix(shallow_color.rgb, deep_color.rgb, distance_tint);
     water_color += vec3(0.025, 0.045, 0.05) * bands * 0.22;
+    float shore_foam = 1.0 - smoothstep(0.35, 2.4, abs(radial_distance - 76.0 + sin(TIME * 0.7 + radial_distance * 0.18) * 0.65));
+    float foam_noise = sin(world_position.x * 0.31 + TIME * 1.4) * cos(world_position.z * 0.27 - TIME) * 0.5 + 0.5;
+    water_color = mix(water_color, vec3(0.62, 0.78, 0.72), shore_foam * smoothstep(0.28, 0.82, foam_noise) * 0.62);
     float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
     ALBEDO = water_color + fresnel * vec3(0.10, 0.16, 0.18);
     ROUGHNESS = 0.20;
