@@ -20,6 +20,7 @@ func _ready() -> void:
     _create_hills()
     _create_trees()
     _create_understory()
+    _create_fern_clusters()
     _create_grass()
     _create_palms()
     _create_rocks()
@@ -381,6 +382,42 @@ func _create_understory() -> void:
             bush.position = center + Vector3((float(part) - 1.0) * 0.48, mesh.radius * 0.48, _rng.randf_range(-0.25, 0.25))
             bush.material_override = _material(green.lightened(float(part) * 0.035))
             add_child(bush)
+
+func _create_fern_clusters() -> void:
+    # Папоротники собраны в MultiMesh: плотный подлесок без сотен отдельных узлов.
+    var ferns := MultiMeshInstance3D.new()
+    ferns.name = "FernUnderstory"
+    var frond_mesh := CylinderMesh.new()
+    frond_mesh.top_radius = 0.0
+    frond_mesh.bottom_radius = 0.075
+    frond_mesh.height = 1.15
+    frond_mesh.radial_segments = 5
+    ferns.multimesh = MultiMesh.new()
+    ferns.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    ferns.multimesh.use_colors = true
+    ferns.multimesh.mesh = frond_mesh
+    ferns.multimesh.instance_count = 216
+    var fern_material := StandardMaterial3D.new()
+    fern_material.vertex_color_use_as_albedo = true
+    fern_material.roughness = 0.94
+    ferns.material_override = fern_material
+    for cluster_index in 72:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(9.0, island_radius * 0.66)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var ground_y := _terrain_height(x, z)
+        for frond_index in 3:
+            var instance_index := cluster_index * 3 + frond_index
+            var spread_angle := TAU * float(frond_index) / 3.0 + _rng.randf_range(-0.35, 0.35)
+            var height := _rng.randf_range(0.72, 1.25)
+            var offset := Vector3(cos(spread_angle) * 0.28, height * 0.48, sin(spread_angle) * 0.28)
+            var tilt := Vector3(cos(spread_angle) * 0.28, 0.0, sin(spread_angle) * 0.28)
+            var basis := Basis.from_euler(Vector3(tilt.x, spread_angle, tilt.z)).scaled(Vector3(1.0, height, 1.0))
+            ferns.multimesh.set_instance_transform(instance_index, Transform3D(basis, Vector3(x, ground_y, z) + offset))
+            var green := _rng.randf_range(0.78, 1.12)
+            ferns.multimesh.set_instance_color(instance_index, Color(0.10 * green, 0.30 * green, 0.075 * green, 1.0))
+    add_child(ferns)
 
 func _create_palms() -> void:
     # Несколько пальм у побережья дают острову узнаваемый тропический силуэт.
