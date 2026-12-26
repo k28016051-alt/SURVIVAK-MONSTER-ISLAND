@@ -2,9 +2,24 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+});
 var app = builder.Build();
+app.UseRateLimiter();
 var secret = Environment.GetEnvironmentVariable("SURVIVAK_TOKEN_SECRET");
 if (string.IsNullOrWhiteSpace(secret) || Encoding.UTF8.GetByteCount(secret) < 32)
     throw new InvalidOperationException("Set SURVIVAK_TOKEN_SECRET to a random secret of at least 32 UTF-8 bytes.");
@@ -40,7 +55,7 @@ app.MapPost("/auth/register", async (AuthRequest request) =>
         return (IResult)Results.Ok(new { token = IssueToken(user), accountId = user.AccountId, displayName = user.DisplayName });
     }
     finally { gate.Release(); }
-});
+}).RequireRateLimiting("auth");
 
 app.MapPost("/auth/login", async (AuthRequest request) =>
 {
@@ -55,7 +70,7 @@ app.MapPost("/auth/login", async (AuthRequest request) =>
         return (IResult)Results.Ok(new { token = IssueToken(user), accountId = user.AccountId, displayName = user.DisplayName });
     }
     finally { gate.Release(); }
-});
+}).RequireRateLimiting("auth");
 
 app.Run();
 
