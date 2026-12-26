@@ -38,7 +38,7 @@ test -n "$ACCOUNT_ID" && test "$ACCOUNT_ID" != "null"
 
 VERIFY="$(curl --silent --show-error --fail \
   -H 'Content-Type: application/json' \
-  -d "{\\"token\\":\\"$TOKEN\\"}" \
+  -d "$(printf '{"token":"%s"}' "$TOKEN")" \
   "$BASE/auth/verify")"
 VERIFY_ID="$(printf '%s' "$VERIFY" | jq -r '.accountId')"
 test "$VERIFY_ID" = "$ACCOUNT_ID"
@@ -46,7 +46,7 @@ test "$VERIFY_ID" = "$ACCOUNT_ID"
 TAMPERED_TOKEN="${TOKEN}x"
 VERIFY_STATUS="$(curl --silent -o /dev/null -w '%{http_code}' \
   -H 'Content-Type: application/json' \
-  -d "{\\"token\\":\\"$TAMPERED_TOKEN\\"}" \
+  -d "$(printf '{"token":"%s"}' "$TAMPERED_TOKEN")" \
   "$BASE/auth/verify")"
 test "$VERIFY_STATUS" = "401"
 
