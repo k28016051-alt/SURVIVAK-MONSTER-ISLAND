@@ -65,7 +65,11 @@ public static class CreateSurvivakCreaturePrefabs
         aiData.FindProperty("maxHealth").floatValue = health;
         aiData.FindProperty("damage").floatValue = damage;
         aiData.ApplyModifiedPropertiesWithoutUndo();
-        if (godzilla) go.AddComponent<GodzillaBossController>();
+        if (godzilla)
+        {
+            ai.enabled = false;
+            go.AddComponent<GodzillaBossController>();
+        }
         GameObject saved = PrefabUtility.SaveAsPrefabAsset(go, path);
         Object.DestroyImmediate(go);
         return saved;
