@@ -41,6 +41,45 @@ public class NetworkItemInventorySync : NetworkBehaviour
         if (localInventory != null) localInventory.OnInventoryChanged -= OnLocalInventoryChanged;
     }
 
+    // Клиентские операции не меняют локальный инвентарь: они запрашивают сервер.
+    public void RequestMove(int from, int to)
+    {
+        if (IsOwner && IsSpawned) MoveSlotServerRpc(from, to);
+    }
+
+    public void RequestSplit(int slot)
+    {
+        if (IsOwner && IsSpawned) SplitSlotServerRpc(slot);
+    }
+
+    public void RequestUse(int slot)
+    {
+        if (IsOwner && IsSpawned) UseSlotServerRpc(slot);
+    }
+
+    [ServerRpc]
+    private void MoveSlotServerRpc(int from, int to)
+    {
+        if (localInventory == null || from < 0 || to < 0 ||
+            from >= localInventory.SlotCount || to >= localInventory.SlotCount || from == to) return;
+        if (localInventory.MoveOrMerge(from, to)) PublishInventory();
+    }
+
+    [ServerRpc]
+    private void SplitSlotServerRpc(int slot)
+    {
+        if (localInventory == null || slot < 0 || slot >= localInventory.SlotCount) return;
+        if (localInventory.SplitStack(slot)) PublishInventory();
+    }
+
+    [ServerRpc]
+    private void UseSlotServerRpc(int slot)
+    {
+        if (localInventory == null || slot < 0 || slot >= localInventory.SlotCount) return;
+        SurvivalNeeds needs = GetComponent<SurvivalNeeds>();
+        if (needs != null && localInventory.UseItem(slot, needs)) PublishInventory();
+    }
+
     private void OnLocalInventoryChanged()
     {
         if (IsServer && !applying) PublishInventory();
