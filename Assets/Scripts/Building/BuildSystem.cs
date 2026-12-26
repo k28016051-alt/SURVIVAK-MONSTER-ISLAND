@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class BuildSystem : MonoBehaviour
@@ -92,6 +93,9 @@ public class BuildSystem : MonoBehaviour
         BuildableStructure marker = placed.GetComponent<BuildableStructure>();
         if (marker == null) marker = placed.AddComponent<BuildableStructure>();
         marker.SetData(selectedPiece, selectedTier);
+        BuildingSaveIdentity saveIdentity = placed.GetComponent<BuildingSaveIdentity>();
+        if (saveIdentity == null) saveIdentity = placed.AddComponent<BuildingSaveIdentity>();
+        saveIdentity.Configure(prefab.name, Guid.NewGuid().ToString("N"));
     }
 
     // Назначь этот метод кнопке «Улучшить».
