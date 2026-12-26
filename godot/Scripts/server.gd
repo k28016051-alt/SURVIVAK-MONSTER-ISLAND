@@ -72,8 +72,13 @@ func _kick_if_unauthenticated(peer_id: int) -> void:
         multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 
 func _on_peer_disconnected(peer_id: int) -> void:
+    var account_id := str(authenticated.get(peer_id, ""))
+    var world_authority := get_node_or_null("WorldAuthority")
+    if world_authority != null:
+        world_authority.save_now()
     authenticated.erase(peer_id)
-    _save_profile(peer_id)
+    if not account_id.is_empty():
+        _save_profile_for_account(account_id)
 
 @rpc("any_peer", "call_remote", "reliable")
 func submit_auth_token(token: String) -> void:
@@ -186,8 +191,7 @@ func _load_profile(account_id: String) -> void:
         if typeof(data) == TYPE_DICTIONARY:
             print("Loaded server profile for account %s" % account_id)
 
-func _save_profile(peer_id: int) -> void:
-    var account_id := str(authenticated.get(peer_id, ""))
+func _save_profile_for_account(account_id: String) -> void:
     if account_id.is_empty():
         return
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PROFILE_DIR))
