@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 
@@ -26,11 +28,66 @@ public static class CreateSurvivakCreaturePrefabs
         GameObject bear = CreateBear("Assets/Prefabs/Creatures/SURVIVAK_Bear.prefab", meat, fish);
 
         RegisterWithSceneNetworkManager(new[] { hatchling, godzilla, egg, bear });
+        CreateSceneSpawns(godzilla, egg, bear);
         AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         AssetDatabase.Refresh();
         EditorUtility.DisplayDialog("SURVIVAK",
-            "Созданы сетевые blockout-префабы: Годзилла с атомным дыханием, ударом хвоста, топотом и рёвом; яйцо с инкубацией; медведь, приручаемый мясом или рыбой. Назначь их в зоны появления существ.",
+            "Созданы сетевые префабы, зона появления Годзиллы, яйцо в гнезде и зона появления медведей. Годзилла использует атомное дыхание, хвост, топот и рёв; медведя можно оглушить и приручить мясом или рыбой.",
             "OK");
+    }
+
+    private static void CreateSceneSpawns(GameObject godzilla, GameObject eggPrefab, GameObject bear)
+    {
+        Vector3 bossPosition = new Vector3(55f, 0f, 55f);
+        Terrain terrain = Object.FindFirstObjectByType<Terrain>();
+        if (terrain != null) bossPosition.y = terrain.SampleHeight(bossPosition) + terrain.transform.position.y;
+
+        GameObject bossZoneObject = GameObject.Find("SURVIVAK_Godzilla_SpawnZone");
+        if (bossZoneObject == null) bossZoneObject = new GameObject("SURVIVAK_Godzilla_SpawnZone");
+        bossZoneObject.transform.position = bossPosition;
+        BossSpawnZone bossZone = bossZoneObject.GetComponent<BossSpawnZone>();
+        if (bossZone == null) bossZone = bossZoneObject.AddComponent<BossSpawnZone>();
+        bossZone.Configure(godzilla, false, 300f, 10f);
+
+        GameObject eggObject = GameObject.Find("SURVIVAK_Godzilla_Egg_Nest");
+        if (eggObject == null)
+        {
+            eggObject = PrefabUtility.InstantiatePrefab(eggPrefab, SceneManager.GetActiveScene()) as GameObject;
+            if (eggObject != null) eggObject.name = "SURVIVAK_Godzilla_Egg_Nest";
+        }
+        if (eggObject != null)
+        {
+            Vector3 eggPosition = bossPosition + new Vector3(7f, 1.2f, 5f);
+            if (terrain != null) eggPosition.y = terrain.SampleHeight(eggPosition) + terrain.transform.position.y + 1.2f;
+            eggObject.transform.SetPositionAndRotation(eggPosition, Quaternion.identity);
+        }
+
+        GameObject bearZoneObject = GameObject.Find("SURVIVAK_Bear_SpawnZone");
+        if (bearZoneObject == null) bearZoneObject = new GameObject("SURVIVAK_Bear_SpawnZone");
+        Vector3 bearPosition = new Vector3(-60f, 0f, -55f);
+        if (terrain != null) bearPosition.y = terrain.SampleHeight(bearPosition) + terrain.transform.position.y;
+        bearZoneObject.transform.position = bearPosition;
+        CreatureSpawnZone bearZone = bearZoneObject.GetComponent<CreatureSpawnZone>();
+        if (bearZone == null) bearZone = bearZoneObject.AddComponent<CreatureSpawnZone>();
+        bearZone.Configure(CreatureSpawnZone.Biome.Jungle, 24f, 2, 60f);
+        SerializedObject zoneData = new SerializedObject(bearZone);
+        SerializedProperty creatures = zoneData.FindProperty("creatures");
+        bool alreadyAdded = false;
+        for (int i = 0; i < creatures.arraySize; i++)
+            if (creatures.GetArrayElementAtIndex(i).FindPropertyRelative("prefab").objectReferenceValue == bear)
+                alreadyAdded = true;
+        if (!alreadyAdded)
+        {
+            int index = creatures.arraySize++;
+            SerializedProperty entry = creatures.GetArrayElementAtIndex(index);
+            entry.FindPropertyRelative("prefab").objectReferenceValue = bear;
+            entry.FindPropertyRelative("weight").floatValue = 1f;
+        }
+        zoneData.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(bossZoneObject);
+        EditorUtility.SetDirty(eggObject);
+        EditorUtility.SetDirty(bearZoneObject);
     }
 
     private static InventoryItemData CreateFoodItem(string path, string displayName, float restore)
