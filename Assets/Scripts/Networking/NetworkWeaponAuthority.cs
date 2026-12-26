@@ -114,7 +114,7 @@ public class NetworkWeaponAuthority : NetworkBehaviour
             spawnedCharge.Spawn(true);
             TimedCombatExplosive explosive = charge.GetComponent<TimedCombatExplosive>();
             if (explosive == null) { spawnedCharge.Despawn(true); return; }
-            explosive.Initialize(item, c4FuseSeconds);
+            explosive.Initialize(item, c4FuseSeconds, gameObject);
         }
 
         nextAttack = Time.time + item.Cooldown;
@@ -191,7 +191,13 @@ public class NetworkWeaponAuthority : NetworkBehaviour
         else
         {
             Health health = target.GetComponent<Health>();
-            if (health != null) health.TakeDamage(damage, gameObject);
+            if (health != null)
+            {
+                health.TakeDamage(damage, gameObject);
+                NetworkPlayerAuthority targetAuthority = target.GetComponent<NetworkPlayerAuthority>();
+                if (targetAuthority != null)
+                    targetAuthority.ServerSetHealth(health.CurrentHealth);
+            }
             else
             {
                 CombatStructureHealth structure = target.GetComponent<CombatStructureHealth>();
