@@ -11,6 +11,7 @@ public class InventoryMobileUI : MonoBehaviour
     [SerializeField] private ItemInventory inventory;
     [SerializeField] private SurvivalNeeds survivalNeeds;
     [SerializeField] private ScubaTankEquipment scubaEquipment;
+    private NetworkItemInventorySync networkInventory;
     [SerializeField] private bool startClosed = true;
 
     private Canvas canvas;
@@ -26,6 +27,7 @@ public class InventoryMobileUI : MonoBehaviour
         if (inventory == null) inventory = GetComponent<ItemInventory>();
         if (survivalNeeds == null) survivalNeeds = GetComponent<SurvivalNeeds>();
         if (scubaEquipment == null) scubaEquipment = GetComponent<ScubaTankEquipment>();
+        networkInventory = GetComponent<NetworkItemInventorySync>();
         uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
         CreateInterface();
     }
@@ -203,7 +205,8 @@ public class InventoryMobileUI : MonoBehaviour
         if (inventory == null) return;
         if (selectedSlot >= 0 && selectedSlot != index)
         {
-            inventory.MoveOrMerge(selectedSlot, index);
+            if (IsNetworkedInventory()) networkInventory.RequestMove(selectedSlot, index);
+            else inventory.MoveOrMerge(selectedSlot, index);
             selectedSlot = -1;
         }
         else selectedSlot = index;
@@ -218,11 +221,13 @@ public class InventoryMobileUI : MonoBehaviour
 
         if (slot.item.IsConsumable)
         {
-            inventory.UseItem(selectedSlot, survivalNeeds);
+            if (IsNetworkedInventory()) networkInventory.RequestUse(selectedSlot);
+            else inventory.UseItem(selectedSlot, survivalNeeds);
         }
         else if (slot.item.IsScubaTank)
         {
-            inventory.EquipScubaTank(selectedSlot);
+            if (IsNetworkedInventory()) networkInventory.RequestEquipScuba(selectedSlot);
+            else inventory.EquipScubaTank(selectedSlot);
             scubaEquipment = GetComponent<ScubaTankEquipment>();
         }
         else
@@ -235,7 +240,10 @@ public class InventoryMobileUI : MonoBehaviour
     private void SplitSelected()
     {
         if (inventory != null && selectedSlot >= 0)
-            inventory.SplitStack(selectedSlot);
+        {
+            if (IsNetworkedInventory()) networkInventory.RequestSplit(selectedSlot);
+            else inventory.SplitStack(selectedSlot);
+        }
         Refresh();
     }
 
@@ -249,9 +257,16 @@ public class InventoryMobileUI : MonoBehaviour
             return;
         }
         InventoryItemData tank = scubaEquipment.EquippedItem;
-        if (tank == null || !inventory.UnequipScubaTank(tank))
+        if (IsNetworkedInventory()) networkInventory.RequestUnequipScuba();
+        else if (tank == null || !inventory.UnequipScubaTank(tank))
             selectionInfo.text = "Нет места в инвентаре для акваланга";
         Refresh();
+    }
+
+    private bool IsNetworkedInventory()
+    {
+        Unity.Netcode.NetworkObject networkObject = GetComponent<Unity.Netcode.NetworkObject>();
+        return networkObject != null && networkObject.IsSpawned && networkInventory != null;
     }
 
     private void Refresh()
