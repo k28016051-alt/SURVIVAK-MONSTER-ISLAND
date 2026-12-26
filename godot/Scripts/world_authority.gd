@@ -261,14 +261,16 @@ func request_door_toggle(structure_id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_dinosaur_feed(structure_id: String) -> void:
-    if not multiplayer.is_server():
+    if not multiplayer.is_server() or not structures.has(structure_id):
         return
     var peer_id := multiplayer.get_remote_sender_id()
-    var account_id := _account_for_peer(peer_id)
-    if not _can_interact(peer_id, account_id, structure_id, INTERACTION_RANGE):
+    var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
+    if account_id.is_empty() or not player_positions.has(account_id):
         return
     var entry: Dictionary = structures[structure_id]
     if not ["dinosaur", "bear"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
+        return
+    if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > INTERACTION_RANGE:
         return
     var food_id := str(entry.get("food_id", "meat"))
     var inventory: Dictionary = player_inventories.get(account_id, {})
@@ -311,7 +313,10 @@ func request_hatch_godzilla_egg() -> void:
         inventory_snapshot_received.emit(inventory.duplicate(true))
     if int(egg["hatch_progress"]) >= 10:
         structures.erase("godzilla_egg")
-        structure_removed.rpc("godzilla_egg")
+        if peer_id > 0:
+            structure_removed.rpc("godzilla_egg")
+        else:
+            structure_removed_received.emit("godzilla_egg")
         register_structure_server("baby_godzilla_%s" % account_id.validate_filename(), "baby_godzilla", _to_vector3(egg.get("position", [])) + Vector3(2.0, 0.0, 0.0), account_id)
         var baby_id := "baby_godzilla_%s" % account_id.validate_filename()
         structures[baby_id]["health"] = 1200.0
@@ -581,7 +586,7 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
     if not multiplayer.is_server():
         return
     var peer_id := multiplayer.get_remote_sender_id()
-    var account_id := _account_for_peer(peer_id)
+    var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
     if account_id.is_empty() or not structures.has(target_id) or not player_positions.has(account_id):
         return
     var weapon_data := {
@@ -613,7 +618,10 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
             return
         inventory[ammo_id] = int(inventory[ammo_id]) - 1
         player_inventories[account_id] = inventory
-        inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+        if peer_id > 0:
+            inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+        else:
+            inventory_snapshot_received.emit(inventory.duplicate(true))
     action_times[peer_id] = now
     var damage := float(spec["damage"])
     if str(entry.get("kind", "")) == "godzilla" and weapon_id not in ["rpg", "rifle"]:
@@ -621,7 +629,10 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
     entry["health"] = float(entry.get("health", 100.0)) - damage
     if float(entry["health"]) <= 0.0:
         structures.erase(target_id)
-        structure_removed.rpc(target_id)
+        if peer_id > 0:
+            structure_removed.rpc(target_id)
+        else:
+            structure_removed_received.emit(target_id)
     else:
         structures[target_id] = entry
         _publish_structure(target_id)
