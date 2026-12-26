@@ -9,7 +9,7 @@ public class DragonFlightHUD : MonoBehaviour
     private void Start(){if(createAutomatically)Build();}
     private void Update()
     {
-        if(mount==null) mount=GetComponentInParent<FlyingDragonMount>();
+        if(mount==null || !mount.IsMounted) mount=GetComponentInParent<FlyingDragonMount>();
         if(controls!=null) controls.SetActive(mount!=null && mount.IsMounted);
     }
     private void Build()
