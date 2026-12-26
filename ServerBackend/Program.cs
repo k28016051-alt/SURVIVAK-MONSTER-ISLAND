@@ -52,7 +52,7 @@ app.MapPost("/auth/login", async (AuthRequest request) =>
         var user = users.FirstOrDefault(x => string.Equals(x.UserName, request.UserName.Trim(), StringComparison.OrdinalIgnoreCase));
         if (user is null || !CryptographicOperations.FixedTimeEquals(HashPassword(request.Password, user.Salt), user.PasswordHash))
             return (IResult)Results.Unauthorized();
-        return Results.Ok(new { token = IssueToken(user), accountId = user.AccountId, displayName = user.DisplayName });
+        return (IResult)Results.Ok(new { token = IssueToken(user), accountId = user.AccountId, displayName = user.DisplayName });
     }
     finally { gate.Release(); }
 });
