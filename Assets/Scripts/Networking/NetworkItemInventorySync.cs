@@ -73,6 +73,47 @@ public class NetworkItemInventorySync : NetworkBehaviour
         if (IsOwner && IsSpawned) DropSlotServerRpc(slot);
     }
 
+    public void RequestTransfer(int slot, NetworkObject targetPlayer, int amount)
+    {
+        if (IsOwner && IsSpawned && targetPlayer != null && targetPlayer.IsSpawned && amount > 0)
+            TransferServerRpc(slot, new NetworkObjectReference(targetPlayer), amount);
+    }
+
+    [ServerRpc]
+    private void TransferServerRpc(int slot, NetworkObjectReference targetReference, int amount)
+    {
+        if (!IsServer || localInventory == null || slot < 0 || slot >= localInventory.SlotCount ||
+            amount < 1 || amount > 999 || !targetReference.TryGet(out NetworkObject target) ||
+            target == null || !target.IsSpawned || target == NetworkObject ||
+            Vector3.Distance(transform.position, target.transform.position) > 3.5f) return;
+
+        NetworkPlayerAuthority sourceAuthority = GetComponent<NetworkPlayerAuthority>();
+        NetworkPlayerAuthority targetAuthority = target.GetComponent<NetworkPlayerAuthority>();
+        if (sourceAuthority == null || targetAuthority == null || sourceAuthority.Health.Value <= 0f ||
+            targetAuthority.Health.Value <= 0f) return;
+        ItemInventory.Slot sourceSlot = localInventory.GetSlot(slot);
+        ItemInventory targetInventory = target.GetComponent<ItemInventory>();
+        NetworkItemInventorySync targetSync = target.GetComponent<NetworkItemInventorySync>();
+        if (sourceSlot == null || sourceSlot.item == null || sourceSlot.amount < amount ||
+            targetInventory == null || targetSync == null) return;
+
+        InventoryItemData item = sourceSlot.item;
+        if (!localInventory.RemoveFromSlot(slot, amount)) return;
+        int left = targetInventory.AddItem(item, amount);
+        int accepted = amount - left;
+        if (left > 0) localInventory.AddItem(item, left);
+        if (accepted > 0)
+        {
+            PublishInventory();
+            targetSync.ServerPublishInventory();
+        }
+    }
+
+    public void ServerPublishInventory()
+    {
+        if (IsServer) PublishInventory();
+    }
+
     [ServerRpc]
     private void MoveSlotServerRpc(int from, int to)
     {
