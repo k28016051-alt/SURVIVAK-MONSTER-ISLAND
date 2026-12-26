@@ -113,9 +113,9 @@ func _tick_creatures() -> void:
             elif owner != target_id and command == "defend" and target_distance < 8.0:
                 should_move = true
                 speed = 2.8
-        elif kind != "leviathan" and target_distance < (12.0 if kind == "godzilla" else 9.0):
+        elif target_distance < (16.0 if kind == "leviathan" else (12.0 if kind == "godzilla" else 9.0)):
             should_move = true
-            speed = 2.4 if kind == "godzilla" else 3.1
+            speed = 3.2 if kind == "leviathan" else (2.4 if kind == "godzilla" else 3.1)
         if should_move:
             var direction := target_position - position
             direction.y = 0.0
@@ -134,6 +134,56 @@ func _tick_creatures() -> void:
                     survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
                 elif multiplayer.multiplayer_peer == null and target_id == "offline_player":
                     survival_snapshot_received.emit(stats.duplicate(true))
+        # Особые способности диких существ с отдельной перезарядкой.
+        if not tamed:
+            var ability_range := 0.0
+            var ability_damage := 0.0
+            var ability_cooldown := 5.0
+            var ability_name := ""
+            match kind:
+                "godzilla":
+                    ability_range = 14.0
+                    ability_damage = 24.0
+                    ability_cooldown = 8.0
+                    ability_name = "atomic_roar"
+                "leviathan":
+                    ability_range = 9.0
+                    ability_damage = 22.0
+                    ability_cooldown = 6.5
+                    ability_name = "tidal_crush"
+                "lion":
+                    ability_range = 6.0
+                    ability_damage = 18.0
+                    ability_cooldown = 5.0
+                    ability_name = "predator_pounce"
+                "bear":
+                    ability_range = 4.5
+                    ability_damage = 20.0
+                    ability_cooldown = 4.5
+                    ability_name = "heavy_swipe"
+                "dinosaur":
+                    ability_range = 4.8
+                    ability_damage = 15.0
+                    ability_cooldown = 3.5
+                    ability_name = "ferocious_bite"
+                "baby_godzilla":
+                    ability_range = 4.0
+                    ability_damage = 10.0
+                    ability_cooldown = 5.0
+                    ability_name = "tail_slam"
+            var now_ability := Time.get_ticks_msec() / 1000.0
+            var ability_ready := float(entry.get("ability_ready_at", 0.0))
+            if ability_range > 0.0 and target_distance <= ability_range and now_ability >= ability_ready:
+                var ability_stats: Dictionary = survival_stats.get(target_id, {})
+                ability_stats["health"] = maxf(0.0, float(ability_stats.get("health", 100.0)) - ability_damage)
+                survival_stats[target_id] = ability_stats
+                entry["ability_ready_at"] = now_ability + ability_cooldown
+                entry["last_ability"] = ability_name
+                var ability_peer := _peer_for_account(target_id)
+                if ability_peer > 0:
+                    survival_snapshot.rpc_id(ability_peer, ability_stats.duplicate(true))
+                elif multiplayer.multiplayer_peer == null and target_id == "offline_player":
+                    survival_snapshot_received.emit(ability_stats.duplicate(true))
         entry["position"] = [position.x, position.y, position.z]
         structures[creature_id] = entry
         if multiplayer.multiplayer_peer != null and multiplayer.is_server():
