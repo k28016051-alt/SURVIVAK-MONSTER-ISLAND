@@ -64,7 +64,7 @@ Editor generators create placeholder geometry and a capsule player, not final pr
 
 ## Automated checks
 
-GitHub Actions runs `python tools/validate_csharp_sources.py` and a .NET 8 build for ServerBackend. Manual Unity 6 Android AAB and Linux Dedicated Server workflows are available but require Unity license secrets. Source integrity and .NET backend build do not prove that Unity compiles the project.
+GitHub Actions runs `python tools/validate_csharp_sources.py` and a .NET 8 build for ServerBackend. Manual Unity 6 Android AAB and Linux Dedicated Server workflows are available but require Unity license secrets. Both use a build bootstrap that generates the starter scene and test assets in batch mode before building. Source integrity and .NET backend build do not prove that Unity compiles the project.
 
 - Server browser prototype: PvP-only catalog and mobile server selection panel. It does not yet connect players or show live server status; network backend and server transport remain future work.
 
