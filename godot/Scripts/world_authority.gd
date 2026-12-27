@@ -336,6 +336,13 @@ func _tick_creatures() -> void:
                 if enemy_distance < pet_target_distance:
                     pet_target_distance = enemy_distance
                     pet_target_id = str(enemy_id)
+            if not pet_target_id.is_empty() and command == "attack" and pet_target_distance > 2.8 and pet_target_distance < 18.0:
+                var chase_position := _to_vector3(structures[pet_target_id].get("position", [0.0, 0.0, 0.0]))
+                var chase_direction := chase_position - position
+                chase_direction.y = 0.0
+                if chase_direction.length() > 0.1:
+                    position += chase_direction.normalized() * 4.2 * 0.4
+                    entry["rotation_y"] = atan2(-chase_direction.x, -chase_direction.z)
             if not pet_target_id.is_empty() and pet_target_distance <= pet_attack_range:
                 var pet_cooldown_key := str(creature_id) + ":pet_attack"
                 if pet_now >= float(entry.get("pet_attack_ready_at", 0.0)):
