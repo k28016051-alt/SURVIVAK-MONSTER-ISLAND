@@ -157,29 +157,70 @@ func _build_atomic_breath() -> void:
 func _build_health_ui() -> void:
     var layer := CanvasLayer.new()
     layer.name = "BossHealthUI"
+    layer.layer = 12
     add_child(layer)
+
+    var safe_area := MarginContainer.new()
+    safe_area.set_anchors_preset(Control.PRESET_TOP_WIDE)
+    safe_area.offset_left = 18.0
+    safe_area.offset_top = 16.0
+    safe_area.offset_right = -18.0
+    safe_area.add_child(_make_boss_panel())
+    layer.add_child(safe_area)
+
+func _make_boss_panel() -> Control:
     var panel := PanelContainer.new()
-    panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-    panel.position = Vector2(-260.0, 18.0)
-    panel.custom_minimum_size = Vector2(520.0, 58.0)
-    layer.add_child(panel)
+    panel.name = "BossHealthPanel"
+    panel.custom_minimum_size = Vector2(0.0, 68.0)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.025, 0.035, 0.045, 0.90)
+    panel_style.border_color = Color(0.22, 0.52, 0.62, 0.95)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(8)
+    panel_style.content_margin_left = 14.0
+    panel_style.content_margin_right = 14.0
+    panel_style.content_margin_top = 7.0
+    panel_style.content_margin_bottom = 7.0
+    panel.add_theme_stylebox_override("panel", panel_style)
+
     var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 4)
     panel.add_child(column)
+
     _health_label = Label.new()
-    _health_label.text = "ГОДЗИЛЛА — БОСС"
+    _health_label.text = "ГОДЗИЛЛА  •  БОСС"
     _health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _health_label.add_theme_font_size_override("font_size", 17)
+    _health_label.add_theme_color_override("font_color", Color(0.78, 0.94, 1.0))
     column.add_child(_health_label)
+
     _health_fill = ProgressBar.new()
+    _health_fill.custom_minimum_size = Vector2(0.0, 19.0)
     _health_fill.min_value = 0.0
     _health_fill.max_value = max_health
     _health_fill.value = health
     _health_fill.show_percentage = true
+    _health_fill.add_theme_stylebox_override("background", _boss_bar_style(Color(0.08, 0.10, 0.12)))
+    _health_fill.add_theme_stylebox_override("fill", _boss_bar_style(Color(0.08, 0.72, 0.86)))
+    _health_fill.add_theme_font_size_override("font_size", 12)
+    _health_fill.add_theme_color_override("font_color", Color.WHITE)
     column.add_child(_health_fill)
+    return panel
+
+func _boss_bar_style(fill_color: Color) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = fill_color
+    style.set_corner_radius_all(5)
+    return style
 
 func _update_health_ui() -> void:
     if _health_fill != null:
+        _health_fill.max_value = max_health
         _health_fill.value = health
-        _health_label.text = "ГОДЗИЛЛА — ФАЗА %d" % phase
+        var phase_name := "ЯРОСТЬ" if phase == 2 else "ФАЗА 1"
+        _health_label.text = "ГОДЗИЛЛА  •  %s" % phase_name
+        var fill_color := Color(1.0, 0.25, 0.10) if phase == 2 else Color(0.08, 0.72, 0.86)
+        _health_fill.add_theme_stylebox_override("fill", _boss_bar_style(fill_color))
 
 func take_damage(amount: float) -> void:
     if amount <= 0.0 or health <= 0.0:
