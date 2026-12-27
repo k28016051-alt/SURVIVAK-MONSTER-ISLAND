@@ -53,6 +53,15 @@ static func create_resource_node(kind: String) -> Node3D:
             var crown_color := Color(0.055, 0.25, 0.075).lightened(float(index % 3) * 0.055)
             _sphere(root, Vector3(cos(angle) * 0.68, 3.65 + float(index % 2) * 0.28, sin(angle) * 0.62), Vector3(0.92, 0.82, 0.88), crown_color)
         _sphere(root, Vector3(0.0, 4.1, 0.0), Vector3(0.82, 0.75, 0.82), Color(0.09, 0.32, 0.09))
+        # Неровные корни и кольца коры делают добываемое дерево объёмнее.
+        for root_index in 4:
+            var root_angle := TAU * float(root_index) / 4.0
+            _cylinder(root, Vector3(cos(root_angle) * 0.34, 0.20, sin(root_angle) * 0.34), 0.78, 0.055, 0.12, Color(0.22, 0.115, 0.055), Vector3(0.0, 0.0, root_angle))
+        for bark_ring in 5:
+            _cylinder(root, Vector3(0.0, 0.55 + float(bark_ring) * 0.43, 0.0), 0.07, 0.185, 0.185, Color(0.18, 0.095, 0.045))
+        for branch_index in 3:
+            var branch_angle := TAU * float(branch_index) / 3.0 + 0.4
+            _cylinder(root, Vector3(cos(branch_angle) * 0.34, 2.85, sin(branch_angle) * 0.34), 0.92, 0.055, 0.11, Color(0.27, 0.14, 0.065), Vector3(sin(branch_angle) * 0.7, 0.0, cos(branch_angle) * -0.7))
     else:
         var ore_base := Color(0.25, 0.28, 0.28)
         var ore_shard := Color(0.48, 0.55, 0.57)
@@ -65,11 +74,11 @@ static func create_resource_node(kind: String) -> Node3D:
         _sphere(root, Vector3(0.0, 0.52, 0.0), Vector3(1.0, 0.72, 0.86), ore_base)
         _sphere(root, Vector3(-0.62, 0.32, 0.24), Vector3(0.48, 0.42, 0.38), ore_base.lightened(0.16))
         _sphere(root, Vector3(0.58, 0.38, -0.18), Vector3(0.52, 0.50, 0.43), ore_base.darkened(0.16))
-        for index in 5:
+        for index in 7:
             var angle := TAU * float(index) / 5.0
             var crystal := PrismMesh.new()
-            crystal.size = Vector3(0.22, 0.72 + float(index % 2) * 0.25, 0.22)
-            _mesh(root, crystal, Vector3(cos(angle) * 0.42, 0.88, sin(angle) * 0.42), ore_shard)
+            crystal.size = Vector3(0.18 + float(index % 3) * 0.035, 0.72 + float(index % 2) * 0.25, 0.22)
+            _mesh(root, crystal, Vector3(cos(angle) * 0.48, 0.84 + float(index % 2) * 0.08, sin(angle) * 0.48), ore_shard)
     return root
 
 static func create_resource(kind: String) -> Node3D:
