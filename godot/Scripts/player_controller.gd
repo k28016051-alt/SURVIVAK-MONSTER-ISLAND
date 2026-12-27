@@ -628,6 +628,12 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     var existing: Node3D = _remote_avatars.get(key)
     var kind := str(state.get("kind", ""))
     var pos = state.get("position", [0.0, 0.0, 0.0])
+    if is_instance_valid(existing) and kind in ["foundation", "wall", "door", "chest"]:
+        var replicated_level := int(state.get("building_level", 1))
+        if int(existing.get_meta("building_level", 1)) != replicated_level:
+            existing.queue_free()
+            _remote_avatars.erase(key)
+            existing = null
     if is_instance_valid(existing) and pos is Array and pos.size() >= 3:
         existing.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
         existing.rotation.y = float(state.get("rotation_y", existing.rotation.y))
@@ -660,6 +666,8 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         material.albedo_color = Color(0.40, 0.27, 0.15)
         mesh.material_override = material
         visual.add_child(mesh)
+    if kind in ["foundation", "wall", "door", "chest"]:
+        visual.set_meta("building_level", int(state.get("building_level", 1)))
     var world := get_tree().current_scene.get_node_or_null("World")
     if world != null:
         world.add_child(visual)
