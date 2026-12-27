@@ -27,7 +27,6 @@ func _ready() -> void:
     _create_rocks()
     _create_rock_scatter()
     _create_coastal_boulders()
-    _create_ore_deposits()
     _create_cave_entrance()
     _create_underwater_reef()
     _create_survivor_road()
