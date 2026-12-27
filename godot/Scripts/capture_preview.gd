@@ -15,7 +15,7 @@ func _capture_preview() -> void:
     # SceneTree.current_scene to find WorldAuthority and the world root.
     current_scene = scene_instance
     # Give the procedural island, player, lighting and UI time to initialize.
-    for frame_index in 180:
+    for frame_index in 30:
         await process_frame
     var player := scene_instance.get_node_or_null("World/Players/LocalPlayer") as CharacterBody3D
     if player != null:
