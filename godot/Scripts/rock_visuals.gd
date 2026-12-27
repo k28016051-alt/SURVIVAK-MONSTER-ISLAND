@@ -77,5 +77,5 @@ void fragment() {
 """
     var material := ShaderMaterial.new()
     material.shader = shader
-    material.set_shader_parameter("base_tint", base_tint)
+    material.set_shader_parameter("rock_tint", base_tint)
     return material
