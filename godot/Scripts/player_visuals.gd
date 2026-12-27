@@ -11,6 +11,8 @@ var _torso: MeshInstance3D
 var _head: MeshInstance3D
 var _torso_scale: Vector3 = Vector3.ONE
 var _walk_blend := 0.0
+var _action_timer := 0.0
+var _action_kind := ""
 
 func _ready() -> void:
     visible = true
@@ -33,6 +35,10 @@ func _process(delta: float) -> void:
     var gait_phase: float = _time * gait_speed
     var stride: float = sin(gait_phase) * (0.50 if running else 0.40) * _walk_blend
     var idle_breath: float = sin(_time * 1.85)
+    _action_timer = maxf(0.0, _action_timer - delta)
+    var action_strength: float = 0.0
+    if _action_timer > 0.0:
+        action_strength = sin((1.0 - _action_timer / 0.42) * PI)
     if is_instance_valid(_left_leg):
         _left_leg.rotation.x = stride
         _left_leg.rotation.z = -0.025 * _walk_blend
@@ -42,9 +48,21 @@ func _process(delta: float) -> void:
     if is_instance_valid(_left_arm):
         _left_arm.rotation.x = -stride * 0.78 - 0.08 * _walk_blend
         _left_arm.rotation.z = 0.035 + 0.025 * _walk_blend
+        if _action_kind == "attack":
+            _left_arm.rotation.x -= action_strength * 0.55
+            _left_arm.rotation.z -= action_strength * 0.28
+        elif _action_kind == "interact":
+            _left_arm.rotation.x -= action_strength * 0.85
+            _left_arm.rotation.z -= action_strength * 0.12
     if is_instance_valid(_right_arm):
         _right_arm.rotation.x = stride * 0.78 - 0.08 * _walk_blend
         _right_arm.rotation.z = -0.035 - 0.025 * _walk_blend
+        if _action_kind == "attack":
+            _right_arm.rotation.x -= action_strength * 1.25
+            _right_arm.rotation.z += action_strength * 0.18
+        elif _action_kind == "interact":
+            _right_arm.rotation.x -= action_strength * 0.95
+            _right_arm.rotation.z += action_strength * 0.10
     if _torso != null:
         var breath: float = 1.0 + idle_breath * (0.014 if not moving else 0.007)
         _torso.scale = Vector3(_torso_scale.x * breath, _torso_scale.y * (2.0 - breath), _torso_scale.z * breath)
@@ -55,6 +73,10 @@ func _process(delta: float) -> void:
         _head.rotation = Vector3(sin(_time * 1.35) * 0.015 - 0.025 * _walk_blend, sin(_time * 0.82) * 0.03, 0.0)
     var bob_amount: float = 0.035 if running else 0.022
     position.y = sin(gait_phase * 2.0) * bob_amount * _walk_blend + idle_breath * 0.009 * (1.0 - _walk_blend)
+
+func play_action(action: String) -> void:
+    _action_kind = action
+    _action_timer = 0.42 if action == "attack" else 0.34
 
 func _part(parent: Node3D, mesh: Mesh, pos: Vector3, scale_value: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
