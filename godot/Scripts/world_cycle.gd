@@ -2,7 +2,7 @@ extends Node
 ## Лёгкий цикл дня/ночи и смена погодной дымки без тяжёлых частиц.
 @export var day_length_seconds := 720.0
 @export var weather_change_seconds := 180.0
-var _time_of_day := 0.28
+var _time_of_day := 0.36
 var _weather_elapsed := 0.0
 var _weather_index := 0
 var _weather_density := 0.0
