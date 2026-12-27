@@ -54,14 +54,22 @@ static func create_resource_node(kind: String) -> Node3D:
             _sphere(root, Vector3(cos(angle) * 0.68, 3.65 + float(index % 2) * 0.28, sin(angle) * 0.62), Vector3(0.92, 0.82, 0.88), crown_color)
         _sphere(root, Vector3(0.0, 4.1, 0.0), Vector3(0.82, 0.75, 0.82), Color(0.09, 0.32, 0.09))
     else:
-        _sphere(root, Vector3(0.0, 0.52, 0.0), Vector3(1.0, 0.72, 0.86), Color(0.25, 0.28, 0.28))
-        _sphere(root, Vector3(-0.62, 0.32, 0.24), Vector3(0.48, 0.42, 0.38), Color(0.34, 0.36, 0.35))
-        _sphere(root, Vector3(0.58, 0.38, -0.18), Vector3(0.52, 0.50, 0.43), Color(0.19, 0.22, 0.23))
+        var ore_base := Color(0.25, 0.28, 0.28)
+        var ore_shard := Color(0.48, 0.55, 0.57)
+        if kind == "ore_crystal":
+            ore_base = Color(0.12, 0.22, 0.27)
+            ore_shard = Color(0.10, 0.72, 0.95)
+        elif kind == "ore_sulfur":
+            ore_base = Color(0.27, 0.22, 0.12)
+            ore_shard = Color(0.95, 0.65, 0.12)
+        _sphere(root, Vector3(0.0, 0.52, 0.0), Vector3(1.0, 0.72, 0.86), ore_base)
+        _sphere(root, Vector3(-0.62, 0.32, 0.24), Vector3(0.48, 0.42, 0.38), ore_base.lightened(0.16))
+        _sphere(root, Vector3(0.58, 0.38, -0.18), Vector3(0.52, 0.50, 0.43), ore_base.darkened(0.16))
         for index in 5:
             var angle := TAU * float(index) / 5.0
             var crystal := PrismMesh.new()
             crystal.size = Vector3(0.22, 0.72 + float(index % 2) * 0.25, 0.22)
-            _mesh(root, crystal, Vector3(cos(angle) * 0.42, 0.88, sin(angle) * 0.42), Color(0.48, 0.55, 0.57))
+            _mesh(root, crystal, Vector3(cos(angle) * 0.42, 0.88, sin(angle) * 0.42), ore_shard)
     return root
 
 static func create_resource(kind: String) -> Node3D:
