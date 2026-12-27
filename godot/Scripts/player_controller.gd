@@ -795,10 +795,12 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         var current_health := float(state.get("health", existing.get_meta("last_health", -1.0)))
         var previous_health := float(existing.get_meta("last_health", current_health))
         if current_health >= 0.0 and previous_health >= 0.0 and current_health < previous_health - 0.1:
+            var hit_damage := float(state.get("last_damage", previous_health - current_health))
+            var hit_weapon := str(state.get("last_weapon", ""))
             if existing.has_method("play_hit"):
-                existing.call("play_hit", previous_health - current_health)
-            elif existing.has_method("set_creature_state"):
-                existing.call("set_creature_state", "Hit")
+                existing.call("play_hit", hit_damage)
+            else:
+                _spawn_structure_hit_feedback(existing, hit_damage, hit_weapon)
         if current_health >= 0.0:
             existing.set_meta("last_health", current_health)
         var ability_name := str(state.get("last_ability", ""))
@@ -862,3 +864,61 @@ func _on_structure_removed(structure_id: String) -> void:
     if is_instance_valid(visual):
         visual.queue_free()
     _remote_avatars.erase(key)
+
+
+func _spawn_structure_hit_feedback(target: Node3D, damage: float, weapon_id: String) -> void:
+    if not is_instance_valid(target):
+        return
+    var colors := {
+        "club": Color(1.0, 0.68, 0.25),
+        "spear": Color(1.0, 0.55, 0.20),
+        "advanced_spear": Color(1.0, 0.48, 0.16),
+        "bow": Color(0.94, 0.20, 0.16),
+        "pistol": Color(1.0, 0.78, 0.28),
+        "shotgun": Color(1.0, 0.38, 0.12),
+        "rifle": Color(1.0, 0.78, 0.22),
+        "rpg": Color(1.0, 0.24, 0.08),
+        "grenade": Color(1.0, 0.36, 0.10),
+        "c4": Color(1.0, 0.22, 0.08),
+        "pickaxe": Color(0.82, 0.78, 0.62),
+        "hatchet": Color(0.72, 0.82, 0.55)
+    }
+    var tint: Color = colors.get(weapon_id, Color(1.0, 0.42, 0.16))
+    var marker := Label3D.new()
+    marker.name = "DamageNumber"
+    marker.text = str(roundi(damage))
+    marker.font_size = 48 if damage >= 100.0 else 34
+    marker.pixel_size = 0.0045
+    marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    marker.no_depth_test = true
+    marker.modulate = tint
+    marker.outline_size = 8
+    marker.position = Vector3(randf_range(-0.25, 0.25), 1.8, 0.0)
+    target.add_child(marker)
+    var marker_tween := target.create_tween()
+    marker_tween.set_parallel(true)
+    marker_tween.tween_property(marker, "position", marker.position + Vector3(0.0, 1.0, 0.0), 0.62)
+    marker_tween.tween_property(marker, "modulate:a", 0.0, 0.62)
+    marker_tween.tween_callback(marker.queue_free).set_delay(0.66)
+    var flash := MeshInstance3D.new()
+    var flash_mesh := SphereMesh.new()
+    flash_mesh.radius = 0.22 if damage < 80.0 else 0.38
+    flash_mesh.height = flash_mesh.radius * 2.0
+    flash_mesh.radial_segments = 8
+    flash_mesh.rings = 5
+    flash.mesh = flash_mesh
+    var flash_material := StandardMaterial3D.new()
+    flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    flash_material.albedo_color = Color(tint.r, tint.g, tint.b, 0.9)
+    flash_material.emission_enabled = true
+    flash_material.emission = tint
+    flash_material.emission_energy_multiplier = 1.25
+    flash.material_override = flash_material
+    flash.position = Vector3(0.0, 1.25, -0.65)
+    target.add_child(flash)
+    var flash_tween := target.create_tween()
+    flash_tween.set_parallel(true)
+    flash_tween.tween_property(flash, "scale", Vector3.ONE * 2.2, 0.22)
+    flash_tween.tween_property(flash_material, "albedo_color", Color(tint.r, tint.g, tint.b, 0.0), 0.22)
+    flash_tween.tween_callback(flash.queue_free).set_delay(0.26)
