@@ -519,7 +519,7 @@ func register_structure_server(structure_id: String, kind: String, position: Vec
         owner_account_id: String, lock_code: String = "") -> void:
     if not _is_authority() or structure_id.is_empty() or structure_id.length() > 80:
         return
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "stegosaurus", "brachiosaurus", "ankylosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur"]
     if ground_aligned_kinds.has(kind):
         position.y = _terrain_surface_height(position.x, position.z)
     var entry := {
