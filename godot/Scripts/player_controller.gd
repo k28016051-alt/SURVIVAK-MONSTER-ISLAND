@@ -115,6 +115,7 @@ func _unhandled_input(event: InputEvent) -> void:
         var weapon_keys := {KEY_1: "club", KEY_2: "spear", KEY_3: "bow", KEY_4: "pistol", KEY_5: "shotgun", KEY_6: "rifle", KEY_7: "rpg"}
         if weapon_keys.has(event.keycode):
             equipped_weapon = weapon_keys[event.keycode]
+            _update_weapon_visual()
             print("SURVIVAK equipped: %s" % equipped_weapon)
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -588,6 +589,9 @@ func _update_weapon_visual() -> void:
     held.rotation = Vector3(0.0, deg_to_rad(-8.0), deg_to_rad(-5.0))
     held.scale = Vector3.ONE * 0.48
     camera.add_child(held)
+    var player_model := get_node_or_null("PlayerModel")
+    if player_model != null and player_model.has_method("set_equipped_item"):
+        player_model.call("set_equipped_item", equipped_weapon)
 
 func _refresh_inventory() -> void:
     if is_instance_valid(_inventory_label):
