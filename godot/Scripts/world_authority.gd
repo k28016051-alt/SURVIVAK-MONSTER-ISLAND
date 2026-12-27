@@ -71,8 +71,11 @@ func initialize_server() -> void:
             ["wild_ankylosaurus", "ankylosaurus", Vector3(-42.0, 0.0, 48.0), 2600.0],
             ["wild_parasaurolophus", "parasaurolophus", Vector3(22.0, 0.0, 57.0), 1800.0],
             ["wild_dilophosaurus", "dilophosaurus", Vector3(-30.0, 0.0, 58.0), 1250.0],
-            ["wild_parasaurolophus", "parasaurolophus", Vector3(62.0, 0.0, 38.0), 2300.0],
-            ["wild_dilophosaurus", "dilophosaurus", Vector3(-55.0, 0.0, 28.0), 1900.0],
+            ["wild_parasaurolophus_east", "parasaurolophus", Vector3(62.0, 0.0, 38.0), 2300.0],
+            ["wild_dilophosaurus_north", "dilophosaurus", Vector3(-55.0, 0.0, 28.0), 1900.0],
+            ["wild_raptor_young", "raptor", Vector3(8.0, 0.0, 56.0), 720.0],
+            ["wild_triceratops_grove", "triceratops", Vector3(-34.0, 0.0, 54.0), 1900.0],
+            ["wild_stegosaurus_valley", "stegosaurus", Vector3(32.0, 0.0, 57.0), 1850.0],
             ["boss_dragon", "boss_dragon", Vector3(58.0, 0.0, -48.0), 9000.0],
             ["boss_titan", "boss_titan", Vector3(-58.0, 0.0, -48.0), 14000.0]
         ]
@@ -947,7 +950,7 @@ func _save_world() -> void:
         profiles_file.close()
 
 func _align_saved_structure_positions() -> void:
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur", "resource_tree", "resource_rock"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur", "resource_tree", "resource_rock"]
     # Starter wildlife was previously placed behind the central ridge, outside the
     # player's first view. Move only the untouched wild starter set into the visible
     # coastal valley; player-owned/tamed creatures and player buildings are preserved.
@@ -957,7 +960,18 @@ func _align_saved_structure_positions() -> void:
         "wild_lion": Vector2(-19.0, 34.0),
         "wild_raptor": Vector2(15.0, 44.0),
         "wild_triceratops": Vector2(-25.0, 43.0),
-        "wild_spinosaurus": Vector2(38.0, 38.0)
+        "wild_spinosaurus": Vector2(38.0, 38.0),
+        "wild_pteranodon": Vector2(-42.0, -30.0),
+        "wild_stegosaurus": Vector2(-12.0, 50.0),
+        "wild_brachiosaurus": Vector2(48.0, 52.0),
+        "wild_ankylosaurus": Vector2(-42.0, 48.0),
+        "wild_parasaurolophus": Vector2(22.0, 57.0),
+        "wild_dilophosaurus": Vector2(-30.0, 58.0),
+        "wild_parasaurolophus_east": Vector2(62.0, 38.0),
+        "wild_dilophosaurus_north": Vector2(-55.0, 28.0),
+        "wild_raptor_young": Vector2(8.0, 56.0),
+        "wild_triceratops_grove": Vector2(-34.0, 54.0),
+        "wild_stegosaurus_valley": Vector2(32.0, 57.0)
     }
     for structure_id in structures.keys():
         var entry: Dictionary = structures[structure_id]
