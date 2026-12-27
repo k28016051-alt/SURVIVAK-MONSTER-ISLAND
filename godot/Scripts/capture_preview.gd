@@ -9,8 +9,7 @@ func _capture_preview() -> void:
         push_error("Could not load main scene for preview.")
         quit(1)
         return
-    var scene_instance := main_scene.instantiate()
-    root.add_child(scene_instance)
+    current_scene = main_scene.instantiate()
     # Give the procedural island, player, lighting and UI time to initialize.
     for frame_index in 180:
         await process_frame
