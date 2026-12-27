@@ -1507,6 +1507,8 @@ func _create_expansion_biomes() -> void:
     _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Rover_2-transformed.glb", Vector3(military.x + 15.0, 2.7, military.y - 12.0), 1.4, -0.5)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/mech_pack/George.glb", Vector3(military.x + 18.0, 2.8, military.y + 16.0), 2.2, PI)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/cyberpunk_pack/Turret_GunDouble.glb", Vector3(military.x - 17.0, 3.0, military.y + 15.0), 1.25, 0.4)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_medieval_buildings_pack/Watchtower.glb", Vector3(military.x + 23.0, 2.8, military.y - 20.0), 1.6, 0.2)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/medieval_village_pack/Cart.glb", Vector3(military.x - 1.0, 2.8, military.y + 22.0), 1.4, PI * 0.5)
 
     # SNOW BIOME: snow-colored terrain, cold-climate wildlife and a cave entrance.
     _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Husky.glb", Vector3(snow.x - 9.0, 2.8, snow.y + 7.0), 1.7, 0.7)
@@ -1543,6 +1545,7 @@ func _create_expansion_biomes() -> void:
         var crystal_angle := TAU * float(i) / 5.0
         _spawn_imported_asset(crystal_path, Vector3(volcano.x + cos(crystal_angle) * 11.0, 3.0, volcano.y + sin(crystal_angle) * 11.0), 1.6, crystal_angle)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Enemy_Flying-transformed.glb", Vector3(volcano.x, 8.0, volcano.y), 2.8, 0.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/mech_pack/Mike.glb", Vector3(volcano.x - 18.0, 3.0, volcano.y + 12.0), 2.3, 0.8)
 
     # UNDERWATER WORLD: schools of fish, sharks, rays, whales, and a wreck-like ship.
     _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Shark.glb", Vector3(reef.x + 10.0, -5.0, reef.y + 7.0), 2.1, 0.6)
