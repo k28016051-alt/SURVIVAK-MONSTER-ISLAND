@@ -220,6 +220,24 @@ func _make_survivor() -> void:
         _box_detail(self, Vector3(vest_side * 0.29, 1.25, -0.255), Vector3(0.12, 0.36, 0.075), Color(0.34, 0.30, 0.19))
         _box_detail(self, Vector3(vest_side * 0.19, 1.42, -0.33), Vector3(0.12, 0.11, 0.025), Color(0.72, 0.57, 0.28))
     _box_detail(self, Vector3(0, 1.02, -0.285), Vector3(0.20, 0.09, 0.035), Color(0.68, 0.52, 0.25))
+    # Сегментированная нагрудная броня, крепления и плечевые пластины.
+    for plate_index in 3:
+        var plate_y := 1.17 + float(plate_index) * 0.16
+        _box_detail(self, Vector3(0, plate_y, -0.338), Vector3(0.42, 0.12, 0.035), Color(0.25, 0.30, 0.27) if plate_index != 1 else Color(0.34, 0.37, 0.30))
+        for plate_side in [-1.0, 1.0]:
+            _sphere(self, Vector3(plate_side * 0.17, plate_y, -0.365), Vector3(0.018, 0.018, 0.012), Color(0.72, 0.62, 0.36))
+    for shoulder_side in [-1.0, 1.0]:
+        var shoulder := SphereMesh.new()
+        shoulder.radial_segments = 12
+        shoulder.rings = 8
+        _part(self, shoulder, Vector3(shoulder_side * 0.48, 1.52, -0.015), Vector3(0.30, 0.20, 0.29), Color(0.30, 0.34, 0.28))
+        _box_detail(self, Vector3(shoulder_side * 0.49, 1.43, -0.19), Vector3(0.18, 0.055, 0.035), Color(0.56, 0.44, 0.23))
+    # Усиленная каска с боковыми защитными чашками и креплением фонаря.
+    _sphere(self, Vector3(0, 1.94, 0.015), Vector3(0.36, 0.20, 0.34), Color(0.20, 0.27, 0.22))
+    _box_detail(self, Vector3(0, 1.84, -0.30), Vector3(0.34, 0.055, 0.045), Color(0.13, 0.17, 0.15))
+    for helmet_side in [-1.0, 1.0]:
+        _box_detail(self, Vector3(helmet_side * 0.29, 1.72, 0.0), Vector3(0.075, 0.20, 0.20), Color(0.19, 0.25, 0.21))
+        _sphere(self, Vector3(helmet_side * 0.31, 1.72, -0.06), Vector3(0.04, 0.07, 0.035), Color(0.42, 0.45, 0.38))
     var belt := BoxMesh.new()
     belt.size = Vector3(0.70, 0.10, 0.50)
     _part(self, belt, Vector3(0, 0.88, -0.01), Vector3.ONE, Color(0.12, 0.10, 0.075))
