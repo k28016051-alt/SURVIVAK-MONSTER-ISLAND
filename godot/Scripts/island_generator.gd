@@ -406,7 +406,7 @@ func _create_trees() -> void:
         var x := cos(angle) * distance
         var z := sin(angle) * distance
         # Keep a broad, unobstructed starter clearing around the player spawn.
-        if Vector2(x, z - 16.0).length() < 20.0:
+        if Vector2(x, z - 30.0).length() < 25.0:
             continue
         var height := _rng.randf_range(2.7, 4.1)
         var trunk := MeshInstance3D.new()
@@ -459,7 +459,7 @@ func _create_trees() -> void:
             branch.rotation.x = _rng.randf_range(-0.34, 0.34)
             branch.material_override = _bark_material(Color(0.22, 0.115, 0.06))
             add_child(branch)
-        var foliage_color := Color(_rng.randf_range(0.055, 0.095), _rng.randf_range(0.22, 0.37), _rng.randf_range(0.065, 0.12))
+        var foliage_color := Color(_rng.randf_range(0.075, 0.12), _rng.randf_range(0.25, 0.40), _rng.randf_range(0.09, 0.16))
         # У каждого дерева своя форма: широкая тропическая крона или более высокая.
         var canopy_style := _rng.randi_range(0, 2)
         for tier in 3:
@@ -541,7 +541,7 @@ func _foliage_material(tint: Color) -> ShaderMaterial:
         _foliage_shader = Shader.new()
         _foliage_shader.code = """
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, unshaded;
 uniform vec4 leaf_tint : source_color;
 varying float canopy_height;
 varying float leaf_phase;
@@ -563,7 +563,7 @@ void fragment() {
     shaded_leaf *= mix(0.92, 1.08, canopy_height);
     shaded_leaf += leaf_tint.rgb * leaf_vein * 0.045;
     ALBEDO = shaded_leaf;
-    EMISSION = shaded_leaf * 0.16;
+    EMISSION = vec3(0.0);
     ROUGHNESS = 0.88 + fine_variation * 0.10;
     SPECULAR = 0.18;
 }
@@ -610,7 +610,7 @@ func _create_understory() -> void:
         var distance := _rng.randf_range(8.0, island_radius * 0.68)
         var bush_x := cos(angle) * distance
         var bush_z := sin(angle) * distance
-        var center := Vector3(bush_x, _terrain_height(bush_x, bush_z), bush_z)
+        if Vector2(bush_x, bush_z - 30.0).length() < 22.0:\n            continue\n        var center := Vector3(bush_x, _terrain_height(bush_x, bush_z), bush_z)
         var green := Color(_rng.randf_range(0.055, 0.11), _rng.randf_range(0.21, 0.35), _rng.randf_range(0.07, 0.14))
         var bush_style := _rng.randi_range(0, 2)
         for part in 4:
