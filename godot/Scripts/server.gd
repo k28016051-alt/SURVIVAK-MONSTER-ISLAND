@@ -283,7 +283,7 @@ func _spawn_local_player() -> void:
     player.velocity = Vector3.ZERO
     var camera_pivot := player.get_node_or_null("CameraPivot") as Node3D
     if camera_pivot != null:
-        camera_pivot.rotation.x = deg_to_rad(-24.0)
+        camera_pivot.rotation.x = deg_to_rad(-18.0)
     _local_player_spawned = true
     if OS.get_environment("SURVIVAK_CAPTURE_SCREENSHOTS") == "1" and not OS.has_feature("mobile"):
         _schedule_game_screenshots(player)
