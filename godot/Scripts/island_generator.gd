@@ -38,7 +38,7 @@ func _terrain_height(x: float, z: float) -> float:
     var broad_hills := sin(x * 0.035) * 3.4 + cos(z * 0.041) * 3.0
     var warped_x := x + sin(z * 0.055) * 4.0
     var warped_z := z + cos(x * 0.052) * 4.0
-    var ridge_wave := abs(sin((warped_x + warped_z) * 0.072) * cos((warped_x - warped_z) * 0.058))
+    var ridge_wave: float = absf(sin((warped_x + warped_z) * 0.072) * cos((warped_x - warped_z) * 0.058))
     var sharp_ridges := pow(1.0 - ridge_wave, 3.0) * 3.4
     var fine_detail := sin(x * 0.19 + cos(z * 0.12)) * 0.28 + cos(z * 0.17 - sin(x * 0.10)) * 0.24
     var central_peak := 13.0 * exp(-distance * distance / 1450.0)
