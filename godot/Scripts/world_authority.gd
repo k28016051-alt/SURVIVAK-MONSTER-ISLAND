@@ -66,6 +66,9 @@ func initialize_server() -> void:
             ["wild_triceratops", "triceratops", Vector3(-25.0, 0.0, 43.0), 2400.0],
             ["wild_spinosaurus", "spinosaurus", Vector3(38.0, 0.0, 38.0), 3600.0],
             ["wild_pteranodon", "pteranodon", Vector3(-42.0, 8.0, -30.0), 1100.0],
+            ["wild_stegosaurus", "stegosaurus", Vector3(-12.0, 0.0, 50.0), 2100.0],
+            ["wild_brachiosaurus", "brachiosaurus", Vector3(48.0, 0.0, 52.0), 3200.0],
+            ["wild_ankylosaurus", "ankylosaurus", Vector3(-42.0, 0.0, 48.0), 2600.0],
             ["boss_dragon", "boss_dragon", Vector3(58.0, 0.0, -48.0), 9000.0],
             ["boss_titan", "boss_titan", Vector3(-58.0, 0.0, -48.0), 14000.0]
         ]
@@ -128,7 +131,7 @@ func _tick_creatures() -> void:
     for creature_id in structures.keys():
         var entry: Dictionary = structures[creature_id]
         var kind := str(entry.get("kind", ""))
-        if not ["bear", "dinosaur", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"].has(kind):
+        if not ["bear", "dinosaur", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "boss_dragon", "boss_titan"].has(kind):
             continue
         if bool(entry.get("dead", false)):
             continue
@@ -236,6 +239,24 @@ func _tick_creatures() -> void:
                     ability_cooldown = 5.2
                     ability_radius = 2.5
                     ability_name = "sky_dive"
+                "stegosaurus":
+                    ability_range = 7.0
+                    ability_damage = 29.0
+                    ability_cooldown = 5.0
+                    ability_radius = 3.8
+                    ability_name = "tail_swing"
+                "brachiosaurus":
+                    ability_range = 6.5
+                    ability_damage = 36.0
+                    ability_cooldown = 6.0
+                    ability_radius = 4.5
+                    ability_name = "stomp"
+                "ankylosaurus":
+                    ability_range = 6.0
+                    ability_damage = 38.0
+                    ability_cooldown = 5.5
+                    ability_radius = 3.5
+                    ability_name = "club_tail"
                 "baby_godzilla":
                     ability_range = 4.5
                     ability_damage = 13.0
@@ -311,6 +332,24 @@ func _tick_creatures() -> void:
                     pet_cooldown = 3.2
                     pet_radius = 2.5
                     pet_ability_name = "sky_dive"
+                "stegosaurus":
+                    pet_attack_range = 7.0
+                    pet_damage = 42.0
+                    pet_cooldown = 4.0
+                    pet_radius = 3.8
+                    pet_ability_name = "tail_swing"
+                "brachiosaurus":
+                    pet_attack_range = 6.5
+                    pet_damage = 48.0
+                    pet_cooldown = 5.0
+                    pet_radius = 4.5
+                    pet_ability_name = "stomp"
+                "ankylosaurus":
+                    pet_attack_range = 6.0
+                    pet_damage = 50.0
+                    pet_cooldown = 4.5
+                    pet_radius = 3.5
+                    pet_ability_name = "club_tail"
                 "godzilla":
                     pet_attack_range = 15.0
                     pet_damage = 95.0
@@ -357,7 +396,7 @@ func _tick_creatures() -> void:
                     continue
                 var enemy: Dictionary = structures[enemy_id]
                 var enemy_kind := str(enemy.get("kind", ""))
-                if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"].has(enemy_kind):
+                if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "boss_dragon", "boss_titan"].has(enemy_kind):
                     continue
                 if bool(enemy.get("tamed", false)) or str(enemy.get("owner", "wild")) != "wild":
                     continue
@@ -385,7 +424,7 @@ func _tick_creatures() -> void:
                             if bool(candidate.get("tamed", false)) or str(candidate.get("owner", "wild")) != "wild":
                                 continue
                             var candidate_kind := str(candidate.get("kind", ""))
-                            if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"].has(candidate_kind):
+                            if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "boss_dragon", "boss_titan"].has(candidate_kind):
                                 continue
                             if target_position_for_ability.distance_to(_to_vector3(candidate.get("position", [0.0, 0.0, 0.0]))) <= pet_radius:
                                 victims.append(str(candidate_id))
@@ -635,7 +674,7 @@ func request_dinosaur_feed(structure_id: String) -> void:
     if account_id.is_empty() or not player_positions.has(account_id):
         return
     var entry: Dictionary = structures[structure_id]
-    if not ["dinosaur", "bear", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
+    if not ["dinosaur", "bear", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus"].has(str(entry.get("kind", ""))) or bool(entry.get("tamed", false)):
         return
     if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > INTERACTION_RANGE:
         return
@@ -1114,7 +1153,7 @@ func request_player_ability(ability_id: String) -> void:
         for creature_id in structures.keys():
             var entry: Dictionary = structures[creature_id]
             var kind := str(entry.get("kind", ""))
-            if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"].has(kind):
+            if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "boss_dragon", "boss_titan"].has(kind):
                 continue
             if str(entry.get("owner", "wild")) != "wild":
                 continue
@@ -1174,7 +1213,7 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
     if is_ore:
         if weapon_id != "pickaxe":
             return
-    elif not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan", "wall", "door", "godzilla_egg"].has(target_kind):
+    elif not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "boss_dragon", "boss_titan", "wall", "door", "godzilla_egg"].has(target_kind):
         return
     var spec: Dictionary = weapon_data[weapon_id]
     var distance := _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", [])))
