@@ -20,6 +20,7 @@ func _ready() -> void:
     _create_hills()
     _create_trees()
     _create_understory()
+    _create_jungle_details()
     _create_fern_clusters()
     _create_fallen_logs()
     _create_grass()
@@ -437,6 +438,91 @@ func _create_understory() -> void:
             bush.position = center + Vector3((float(part) - 1.0) * 0.48, mesh.radius * 0.48, _rng.randf_range(-0.25, 0.25))
             bush.material_override = _material(green.lightened(float(part) * 0.035))
             add_child(bush)
+
+func _create_jungle_details() -> void:
+    # Цветы, грибы и лесная подстилка разбивают большие однотонные участки травы.
+    var flower_colors := [
+        Color(0.92, 0.62, 0.18), Color(0.82, 0.28, 0.24),
+        Color(0.72, 0.48, 0.82), Color(0.92, 0.82, 0.48)
+    ]
+    for flower_index in 54:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(9.0, 68.0)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var ground_y := _terrain_height(x, z) + 0.12
+        var flower_color: Color = flower_colors[flower_index % flower_colors.size()]
+        for petal_index in 4:
+            var petal_angle := TAU * float(petal_index) / 4.0
+            var petal := MeshInstance3D.new()
+            var petal_mesh := SphereMesh.new()
+            petal_mesh.radial_segments = 7
+            petal_mesh.rings = 4
+            petal_mesh.radius = 0.13
+            petal_mesh.height = 0.10
+            petal.mesh = petal_mesh
+            petal.position = Vector3(x + cos(petal_angle) * 0.13, ground_y, z + sin(petal_angle) * 0.13)
+            petal.material_override = _material(flower_color)
+            add_child(petal)
+        var flower_center := MeshInstance3D.new()
+        var center_mesh := SphereMesh.new()
+        center_mesh.radial_segments = 6
+        center_mesh.rings = 4
+        center_mesh.radius = 0.075
+        flower_center.mesh = center_mesh
+        flower_center.position = Vector3(x, ground_y + 0.025, z)
+        flower_center.material_override = _material(Color(0.96, 0.78, 0.24))
+        add_child(flower_center)
+
+    # Грибные группы у деревьев: красные шляпки и небольшие светлые ножки.
+    for cluster_index in 30:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(12.0, 70.0)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var ground_y := _terrain_height(x, z)
+        for mushroom_index in 2:
+            var offset := Vector2(_rng.randf_range(-0.65, 0.65), _rng.randf_range(-0.65, 0.65))
+            var stem := MeshInstance3D.new()
+            var stem_mesh := CylinderMesh.new()
+            stem_mesh.top_radius = 0.055
+            stem_mesh.bottom_radius = 0.075
+            stem_mesh.height = 0.22
+            stem_mesh.radial_segments = 6
+            stem.mesh = stem_mesh
+            stem.position = Vector3(x + offset.x, ground_y + 0.11, z + offset.y)
+            stem.material_override = _material(Color(0.78, 0.70, 0.54))
+            add_child(stem)
+            var cap := MeshInstance3D.new()
+            var cap_mesh := SphereMesh.new()
+            cap_mesh.radial_segments = 8
+            cap_mesh.rings = 5
+            cap_mesh.radius = _rng.randf_range(0.16, 0.23)
+            cap_mesh.height = 0.15
+            cap.mesh = cap_mesh
+            cap.position = Vector3(x + offset.x, ground_y + 0.25, z + offset.y)
+            cap.material_override = _material(Color(0.62, 0.16, 0.12) if cluster_index % 3 != 0 else Color(0.72, 0.62, 0.34))
+            add_child(cap)
+
+    # Папоротниковые кочки и мелкие камни делают переходы между биомами естественнее.
+    for detail_index in 46:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(8.0, 76.0)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var pebble := MeshInstance3D.new()
+        var pebble_mesh := SphereMesh.new()
+        pebble_mesh.radial_segments = 7
+        pebble_mesh.rings = 4
+        pebble_mesh.radius = _rng.randf_range(0.12, 0.30)
+        pebble_mesh.height = pebble_mesh.radius * 0.55
+        pebble.mesh = pebble_mesh
+        pebble.position = Vector3(x, _terrain_height(x, z) + 0.06, z)
+        pebble.rotation.y = _rng.randf_range(0.0, TAU)
+        pebble.material_override = _material(Color(0.30, 0.33, 0.31).lightened(_rng.randf_range(0.0, 0.12)))
+        add_child(pebble)
+
+    print("SURVIVAK JUNGLE DETAILS: 54 flower patches, 30 mushroom clusters and 46 ground stones.")
 
 func _create_fern_clusters() -> void:
     # Папоротники собраны в MultiMesh: плотный подлесок без сотен отдельных узлов.
