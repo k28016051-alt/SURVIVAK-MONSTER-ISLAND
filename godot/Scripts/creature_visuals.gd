@@ -52,20 +52,20 @@ static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color:
 
 static func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
     var mesh := SphereMesh.new()
-    mesh.radial_segments = 28
-    mesh.rings = 18
+    mesh.radial_segments = 30
+    mesh.rings = 20
     _add(parent, mesh, pos, size, color)
 
 static func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
     var mesh := CapsuleMesh.new()
-    mesh.radial_segments = 18
-    mesh.rings = 10
+    mesh.radial_segments = 20
+    mesh.rings = 12
     _add(parent, mesh, pos, size, color, rot)
 
 static func _cone(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
     var mesh := CylinderMesh.new()
     mesh.top_radius = 0.0
-    mesh.radial_segments = 14
+    mesh.radial_segments = 16
     _add(parent, mesh, pos, size, color, rot)
 
 static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool) -> void:
@@ -91,18 +91,18 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
             _cone(root, Vector3(0, (2.05 - float(i) * 0.08) * size, (-0.78 + float(i) * 0.34) * size), Vector3(0.16, 0.38, 0.16) * size, skin.darkened(0.22))
     # Небольшие парные спинные щитки продолжают силуэт от плеч к основанию хвоста.
     for side in [-1.0, 1.0]:
-        for i in 7:
+        for i in 8:
             var ridge_z: float = -0.48 + float(i) * 0.29
             var ridge_y: float = 1.88 - float(i) * 0.075
             var ridge_size: float = 0.105 - float(i) * 0.006
             _cone(root, Vector3(side * 0.29 * size, ridge_y * size, ridge_z * size), Vector3(ridge_size, ridge_size * 1.65, ridge_size) * size, skin.lightened(0.12), Vector3(0, 0, side * -0.22))
     # Небольшие костяные щитки и чешуйчатый рисунок вдоль боков.
     var scale_mesh := SphereMesh.new()
-    scale_mesh.radial_segments = 10
-    scale_mesh.rings = 6
+    scale_mesh.radial_segments = 12
+    scale_mesh.rings = 7
     for side in [-1.0, 1.0]:
-        for row in 2:
-            for index in 5:
+        for row in 3:
+            for index in 6:
                 var scale_z: float = -0.62 + float(index) * 0.28
                 var scale_y: float = 1.35 + float(row) * 0.25
                 var scale_color := skin.lightened(0.10 + float((index + row) % 3) * 0.035)
