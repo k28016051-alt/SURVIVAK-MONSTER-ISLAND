@@ -45,4 +45,8 @@ func _ready() -> void:
                 mobile_environment.glow_intensity = minf(mobile_environment.glow_intensity, 0.34)
                 mobile_environment.glow_bloom = minf(mobile_environment.glow_bloom, 0.10)
             mobile_environment.tonemap_exposure = 1.0
+        var tropical_rain := world.get_node_or_null("TropicalRain") as GPUParticles3D
+        if tropical_rain != null:
+            tropical_rain.amount = 96
+            tropical_rain.visibility_aabb = AABB(Vector3(-44.0, -8.0, -44.0), Vector3(88.0, 26.0, 88.0))
     print("SURVIVAK mobile profile: %d FPS cap, compact foliage and short-range sun shadows" % mobile_target_fps)

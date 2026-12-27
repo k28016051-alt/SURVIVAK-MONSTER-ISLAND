@@ -18,6 +18,7 @@ func _ready() -> void:
     _create_ocean()
     _create_terrain()
     _create_beach()
+    _create_river_lake_and_waterfall()
     _create_hills()
     _create_trees()
     _create_understory()
@@ -234,6 +235,88 @@ void fragment() {
     water_material.shader = water_shader
     water.material_override = water_material
     add_child(water)
+
+func _create_river_lake_and_waterfall() -> void:
+    # A real low-poly river ribbon follows the island height and reaches the ocean.
+    var river_points := [
+        Vector2(5.0, -68.0),
+        Vector2(10.0, -48.0),
+        Vector2(19.0, -27.0),
+        Vector2(14.0, -8.0),
+        Vector2(21.0, 17.0),
+        Vector2(12.0, 36.0),
+        Vector2(8.0, 58.0),
+    ]
+    var river_surface := SurfaceTool.new()
+    river_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in river_points.size() - 1:
+        var start := river_points[i]
+        var finish := river_points[i + 1]
+        var forward := (finish - start).normalized()
+        var right := Vector2(-forward.y, forward.x)
+        var width := 2.1 if i < 3 else 2.8
+        var y0 := maxf(0.22, _terrain_height(start.x, start.y) + 0.08)
+        var y1 := maxf(0.22, _terrain_height(finish.x, finish.y) + 0.08)
+        var a := Vector3(start.x - right.x * width, y0, start.y - right.y * width)
+        var b := Vector3(start.x + right.x * width, y0, start.y + right.y * width)
+        var c := Vector3(finish.x - right.x * width, y1, finish.y - right.y * width)
+        var d := Vector3(finish.x + right.x * width, y1, finish.y + right.y * width)
+        river_surface.add_vertex(a)
+        river_surface.add_vertex(c)
+        river_surface.add_vertex(b)
+        river_surface.add_vertex(b)
+        river_surface.add_vertex(c)
+        river_surface.add_vertex(d)
+    river_surface.generate_normals()
+    var river := MeshInstance3D.new()
+    river.name = "MountainRiver"
+    river.mesh = river_surface.commit()
+    var river_material := StandardMaterial3D.new()
+    river_material.albedo_color = Color(0.055, 0.38, 0.46, 0.94)
+    river_material.roughness = 0.18
+    river_material.metallic = 0.08
+    river_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    river.material_override = river_material
+    add_child(river)
+
+    var lake := MeshInstance3D.new()
+    lake.name = "MountainLake"
+    var lake_mesh := CylinderMesh.new()
+    lake_mesh.top_radius = 11.0
+    lake_mesh.bottom_radius = 12.0
+    lake_mesh.height = 0.10
+    lake_mesh.radial_segments = 32
+    lake.mesh = lake_mesh
+    lake.position = Vector3(15.0, maxf(0.55, _terrain_height(15.0, -27.0) + 0.12), -27.0)
+    lake.material_override = river_material
+    add_child(lake)
+
+    var fall_root := Node3D.new()
+    fall_root.name = "MountainWaterfall"
+    fall_root.position = Vector3(12.0, maxf(2.0, _terrain_height(12.0, -20.0) + 1.2), -20.0)
+    add_child(fall_root)
+    var fall := MeshInstance3D.new()
+    var fall_mesh := BoxMesh.new()
+    fall_mesh.size = Vector3(5.2, 4.8, 0.24)
+    fall.mesh = fall_mesh
+    fall.material_override = river_material
+    fall_root.add_child(fall)
+    for foam_index in 5:
+        var foam := MeshInstance3D.new()
+        var foam_mesh := SphereMesh.new()
+        foam_mesh.radius = 0.45
+        foam_mesh.height = 0.18
+        foam_mesh.radial_segments = 8
+        foam_mesh.rings = 4
+        foam.mesh = foam_mesh
+        foam.position = Vector3((float(foam_index) - 2.0) * 0.82, -2.42, -0.05)
+        foam.scale = Vector3(1.5, 0.28, 0.7)
+        var foam_material := StandardMaterial3D.new()
+        foam_material.albedo_color = Color(0.78, 0.90, 0.86, 0.90)
+        foam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        foam_material.roughness = 0.35
+        foam.material_override = foam_material
+        fall_root.add_child(foam)
 
 func _create_beach() -> void:
     var beach := MeshInstance3D.new()
@@ -838,6 +921,33 @@ func _create_cave_entrance() -> void:
     var dark_material := _material(Color(0.025, 0.035, 0.035))
     darkness.material_override = dark_material
     cave.add_child(darkness)
+    # The entrance opens into a short illuminated mineral chamber instead of an empty face.
+    for i in 7:
+        var crystal := MeshInstance3D.new()
+        var crystal_mesh := CylinderMesh.new()
+        crystal_mesh.top_radius = 0.0
+        crystal_mesh.bottom_radius = _rng.randf_range(0.18, 0.36)
+        crystal_mesh.height = _rng.randf_range(0.9, 2.0)
+        crystal_mesh.radial_segments = 6
+        crystal.mesh = crystal_mesh
+        var side := -1.0 if i % 2 == 0 else 1.0
+        crystal.position = Vector3(side * _rng.randf_range(1.2, 3.8), _rng.randf_range(0.45, 1.1), _rng.randf_range(-2.2, -5.2))
+        crystal.rotation.z = side * _rng.randf_range(0.12, 0.38)
+        var crystal_material := StandardMaterial3D.new()
+        crystal_material.albedo_color = Color(0.16, 0.72, 0.82)
+        crystal_material.emission_enabled = true
+        crystal_material.emission = Color(0.08, 0.54, 0.68)
+        crystal_material.emission_energy_multiplier = 0.58
+        crystal_material.roughness = 0.20
+        crystal.material_override = crystal_material
+        cave.add_child(crystal)
+    var cave_light := OmniLight3D.new()
+    cave_light.name = "CaveCrystalLight"
+    cave_light.position = Vector3(0.0, 2.2, -3.0)
+    cave_light.light_color = Color(0.28, 0.78, 0.84)
+    cave_light.light_energy = 1.4
+    cave_light.omni_range = 8.0
+    cave.add_child(cave_light)
 
 
 func _create_coastal_boulders() -> void:
