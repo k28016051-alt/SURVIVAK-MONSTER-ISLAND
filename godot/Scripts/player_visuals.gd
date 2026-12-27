@@ -70,6 +70,18 @@ func _make_survivor() -> void:
     var boots := Color(0.12, 0.09, 0.07)
     _torso = _capsule(self, Vector3(0, 1.12, 0), Vector3(0.82, 0.78, 0.48), shirt)
     _torso_scale = _torso.scale
+    var neck := _capsule(self, Vector3(0, 1.49, 0), Vector3(0.20, 0.20, 0.20), skin)
+    neck.name = "SurvivorNeck"
+    var collar := MeshInstance3D.new()
+    var collar_mesh := TorusMesh.new()
+    collar_mesh.inner_radius = 0.15
+    collar_mesh.outer_radius = 0.205
+    collar_mesh.rings = 6
+    collar_mesh.ring_segments = 12
+    collar.mesh = collar_mesh
+    collar.position = Vector3(0, 1.43, 0)
+    collar.material_override = SurfaceMaterials.make(Color(0.12, 0.20, 0.16), 0.9)
+    add_child(collar)
     _head = _sphere(self, Vector3(0, 1.72, 0), Vector3(0.30, 0.34, 0.30), skin)
     _sphere(self, Vector3(0, 1.91, 0.015), Vector3(0.32, 0.16, 0.32), Color(0.16, 0.11, 0.075))
     _sphere(self, Vector3(0, 1.68, -0.035), Vector3(0.29, 0.10, 0.29), skin)
@@ -132,6 +144,8 @@ func _make_survivor() -> void:
     for arm in [_left_arm, _right_arm]:
         _capsule(arm, Vector3(0, -0.25, 0), Vector3(0.23, 0.46, 0.23), shirt)
         _capsule(arm, Vector3(0, -0.57, -0.015), Vector3(0.18, 0.30, 0.18), skin)
-        _sphere(arm, Vector3(0, -0.65, -0.02), Vector3(0.17, 0.13, 0.17), Color(0.24, 0.22, 0.16))
+        _sphere(arm, Vector3(0, -0.65, -0.02), Vector3(0.18, 0.14, 0.18), Color(0.13, 0.15, 0.13))
+        _capsule(arm, Vector3(0, -0.48, -0.015), Vector3(0.19, 0.09, 0.19), Color(0.30, 0.25, 0.16))
+        _box_detail(arm, Vector3(0, -0.68, -0.15), Vector3(0.10, 0.055, 0.035), Color(0.42, 0.34, 0.20))
         _box_detail(arm, Vector3(0, -0.40, -0.17), Vector3(0.20, 0.17, 0.08), Color(0.27, 0.25, 0.18))
         _box_detail(arm, Vector3(0, -0.57, -0.13), Vector3(0.19, 0.055, 0.06), Color(0.48, 0.36, 0.20))
