@@ -226,8 +226,8 @@ static func _build_godzilla(root: Node3D, baby: bool) -> void:
         _capsule(root, Vector3(side * 1.02, 2.55, -0.55), Vector3(0.30, 0.85, 0.30), scales, Vector3(0, 0, side * 0.45))
         _sphere(root, Vector3(side * 0.91, 0.20, -0.02), Vector3(0.55, 0.24, 0.72), scales)
     for i in 6:
-        var z := -0.82 + float(i) * 0.47
-        var y := 3.48 - abs(float(i) - 2.0) * 0.12
+        var z: float = -0.82 + float(i) * 0.47
+        var y: float = 3.48 - absf(float(i) - 2.0) * 0.12
         _cone(root, Vector3(0, y, z), Vector3(0.38, 0.72, 0.34), plates)
     # Мелкая чешуя на боках и дополнительные пластины на хвосте.
     for side in [-1.0, 1.0]:
