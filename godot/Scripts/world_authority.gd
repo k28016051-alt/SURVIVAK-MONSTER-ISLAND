@@ -38,10 +38,10 @@ func initialize_server() -> void:
     if _is_authority():
         _load_world()
         if not structures.has("training_dinosaur"):
-            register_structure_server("training_dinosaur", "dinosaur", Vector3(2.0, 0.0, 2.0), "wild")
+            register_structure_server("training_dinosaur", "dinosaur", Vector3(2.0, 0.0, 48.0), "wild")
             structures["training_dinosaur"]["health"] = 180.0
         if not structures.has("wild_bear"):
-            register_structure_server("wild_bear", "bear", Vector3(-9.0, 0.0, 6.0), "wild")
+            register_structure_server("wild_bear", "bear", Vector3(17.0, 0.0, 31.0), "wild")
             structures["wild_bear"]["health"] = 260.0
             structures["wild_bear"]["food_id"] = "meat"
             structures["wild_bear"]["food_required"] = 3
@@ -53,7 +53,7 @@ func initialize_server() -> void:
             structures["godzilla_egg"]["health"] = 1000.0
             structures["godzilla_egg"]["hatch_progress"] = 0
         if not structures.has("wild_lion"):
-            register_structure_server("wild_lion", "lion", Vector3(-22.0, 0.0, -18.0), "wild")
+            register_structure_server("wild_lion", "lion", Vector3(-19.0, 0.0, 34.0), "wild")
             structures["wild_lion"]["health"] = 220.0
             structures["wild_lion"]["food_required"] = 4
         if not structures.has("wild_leviathan"):
@@ -61,9 +61,9 @@ func initialize_server() -> void:
             structures["wild_leviathan"]["health"] = 1800.0
             structures["wild_leviathan"]["food_required"] = 8
         var extra_creatures := [
-            ["wild_raptor", "raptor", Vector3(15.0, 0.0, 18.0), 1500.0],
-            ["wild_triceratops", "triceratops", Vector3(-28.0, 0.0, 14.0), 2400.0],
-            ["wild_spinosaurus", "spinosaurus", Vector3(48.0, 0.0, 24.0), 3600.0],
+            ["wild_raptor", "raptor", Vector3(15.0, 0.0, 44.0), 1500.0],
+            ["wild_triceratops", "triceratops", Vector3(-25.0, 0.0, 43.0), 2400.0],
+            ["wild_spinosaurus", "spinosaurus", Vector3(38.0, 0.0, 38.0), 3600.0],
             ["wild_pteranodon", "pteranodon", Vector3(-42.0, 8.0, -30.0), 1100.0],
             ["boss_dragon", "boss_dragon", Vector3(58.0, 0.0, -48.0), 9000.0],
             ["boss_titan", "boss_titan", Vector3(-58.0, 0.0, -48.0), 14000.0]
@@ -663,12 +663,27 @@ func _save_world() -> void:
 
 func _align_saved_structure_positions() -> void:
     var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire"]
+    # Starter wildlife was previously placed behind the central ridge, outside the
+    # player's first view. Move only the untouched wild starter set into the visible
+    # coastal valley; player-owned/tamed creatures and player buildings are preserved.
+    var starter_positions := {
+        "training_dinosaur": Vector2(2.0, 48.0),
+        "wild_bear": Vector2(17.0, 31.0),
+        "wild_lion": Vector2(-19.0, 34.0),
+        "wild_raptor": Vector2(15.0, 44.0),
+        "wild_triceratops": Vector2(-25.0, 43.0),
+        "wild_spinosaurus": Vector2(38.0, 38.0)
+    }
     for structure_id in structures.keys():
         var entry: Dictionary = structures[structure_id]
         var kind := str(entry.get("kind", ""))
         if not ground_aligned_kinds.has(kind):
             continue
         var position := _to_vector3(entry.get("position", [0.0, 0.0, 0.0]))
+        if starter_positions.has(str(structure_id)) and str(entry.get("owner", "wild")) == "wild" and not bool(entry.get("tamed", false)):
+            var starter_xz: Vector2 = starter_positions[str(structure_id)]
+            position.x = starter_xz.x
+            position.z = starter_xz.y
         position.y = _terrain_surface_height(position.x, position.z)
         entry["position"] = [position.x, position.y, position.z]
         structures[structure_id] = entry
