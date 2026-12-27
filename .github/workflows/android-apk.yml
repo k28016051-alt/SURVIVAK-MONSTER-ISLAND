@@ -30,7 +30,7 @@ jobs:
           path: |
             godot/Assets/Imported
             godot/Assets/Textures/AmbientCG
-            godot/Assets/Audio/Kenney
+            godot/Assets/Audio/FoleyKit
           key: survivak-cc0-assets-v3
 
       - name: Download real CC0 3D asset packs
@@ -119,7 +119,7 @@ jobs:
           render_one_shot game_fantasy.fireball_impact fire_blast 3
           render_one_shot game_fantasy.ice_shatter ice_shatter 2
           render_one_shot game_fantasy.earth_spell stone_golem 3
-          echo "Downloaded CC0 Quaternius models, ambientCG 2K PBR textures and Kenney audio packs."
+          echo "Downloaded CC0 Quaternius models, ambientCG 2K PBR textures and FoleyKit generated audio library."
 
       - name: Verify downloaded and bundled 3D assets
         shell: bash
@@ -183,8 +183,8 @@ jobs:
           find godot/Assets/Textures/AmbientCG -type f | wc -l
           du -sh godot/Assets/Textures/AmbientCG
           echo "=== AUDIO ASSETS ==="
-          find godot/Assets/Audio/Kenney -type f \( -iname '*.ogg' -o -iname '*.wav' \) | wc -l
-          du -sh godot/Assets/Audio/Kenney
+          find godot/Assets/Audio/FoleyKit -type f \( -iname '*.ogg' -o -iname '*.wav' \) | wc -l
+          du -sh godot/Assets/Audio/FoleyKit
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
