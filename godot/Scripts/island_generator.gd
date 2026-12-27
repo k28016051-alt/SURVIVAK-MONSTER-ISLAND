@@ -21,6 +21,7 @@ func _ready() -> void:
     _create_trees()
     _create_understory()
     _create_fern_clusters()
+    _create_fallen_logs()
     _create_grass()
     _create_palms()
     _create_rocks()
@@ -419,6 +420,43 @@ func _create_fern_clusters() -> void:
             ferns.multimesh.set_instance_color(instance_index, Color(0.10 * green, 0.30 * green, 0.075 * green, 1.0))
     add_child(ferns)
 
+
+func _create_fallen_logs() -> void:
+    # Поваленные стволы и обломанные ветви добавляют лесной подстилке масштаб.
+    var log_material := _material(Color(0.24, 0.13, 0.075))
+    var bark_light := _material(Color(0.34, 0.20, 0.105))
+    for i in 18:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(12.0, island_radius * 0.62)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var ground_y := _terrain_height(x, z)
+        var length := _rng.randf_range(2.4, 5.2)
+        var log := MeshInstance3D.new()
+        log.name = "FallenTreeTrunk"
+        var log_mesh := CylinderMesh.new()
+        log_mesh.top_radius = _rng.randf_range(0.16, 0.23)
+        log_mesh.bottom_radius = log_mesh.top_radius * _rng.randf_range(1.05, 1.3)
+        log_mesh.height = length
+        log_mesh.radial_segments = 7
+        log.mesh = log_mesh
+        log.position = Vector3(x, ground_y + log_mesh.bottom_radius * 0.78, z)
+        log.rotation = Vector3(_rng.randf_range(-0.12, 0.12), _rng.randf_range(0.0, TAU), PI * 0.5 + _rng.randf_range(-0.10, 0.10))
+        log.material_override = log_material
+        add_child(log)
+        # Светлый срез на одном конце имитирует свежий излом древесины.
+        var broken_end := MeshInstance3D.new()
+        var end_mesh := CylinderMesh.new()
+        end_mesh.top_radius = log_mesh.bottom_radius * 0.82
+        end_mesh.bottom_radius = log_mesh.bottom_radius * 0.82
+        end_mesh.height = 0.035
+        end_mesh.radial_segments = 7
+        broken_end.mesh = end_mesh
+        broken_end.position = log.position + Vector3(length * 0.48, 0.0, 0.0)
+        broken_end.rotation = log.rotation
+        broken_end.material_override = bark_light
+        add_child(broken_end)
+
 func _create_palms() -> void:
     # Несколько пальм у побережья дают острову узнаваемый тропический силуэт.
     for i in 4:
@@ -478,11 +516,11 @@ func _create_rock_scatter() -> void:
     # Единый MultiMesh добавляет сотни мелких камней без сотен отдельных draw calls.
     var scatter := MultiMeshInstance3D.new()
     scatter.name = "TerrainPebbleScatter"
-    var pebble_mesh := SphereMesh.new()
-    pebble_mesh.radial_segments = 8
-    pebble_mesh.rings = 5
-    pebble_mesh.radius = 1.0
-    pebble_mesh.height = 1.35
+    var pebble_mesh := CylinderMesh.new()
+    pebble_mesh.top_radius = 0.58
+    pebble_mesh.bottom_radius = 1.0
+    pebble_mesh.height = 1.15
+    pebble_mesh.radial_segments = 7
     scatter.multimesh = MultiMesh.new()
     scatter.multimesh.transform_format = MultiMesh.TRANSFORM_3D
     scatter.multimesh.mesh = pebble_mesh
@@ -583,11 +621,11 @@ func _create_coastal_boulders() -> void:
     # Большие валуны формируют неровную береговую линию и переход к мелководью.
     var boulders := MultiMeshInstance3D.new()
     boulders.name = "CoastalBoulderField"
-    var mesh := SphereMesh.new()
-    mesh.radial_segments = 9
-    mesh.rings = 6
-    mesh.radius = 1.0
-    mesh.height = 1.25
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.62
+    mesh.bottom_radius = 1.0
+    mesh.height = 1.18
+    mesh.radial_segments = 8
     boulders.multimesh = MultiMesh.new()
     boulders.multimesh.transform_format = MultiMesh.TRANSFORM_3D
     boulders.multimesh.use_colors = true
