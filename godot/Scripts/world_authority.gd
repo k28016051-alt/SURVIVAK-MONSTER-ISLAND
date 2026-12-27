@@ -69,6 +69,8 @@ func initialize_server() -> void:
             ["wild_stegosaurus", "stegosaurus", Vector3(-12.0, 0.0, 50.0), 2100.0],
             ["wild_brachiosaurus", "brachiosaurus", Vector3(48.0, 0.0, 52.0), 3200.0],
             ["wild_ankylosaurus", "ankylosaurus", Vector3(-42.0, 0.0, 48.0), 2600.0],
+            ["wild_parasaurolophus", "parasaurolophus", Vector3(22.0, 0.0, 57.0), 1800.0],
+            ["wild_dilophosaurus", "dilophosaurus", Vector3(-30.0, 0.0, 58.0), 1250.0],
             ["wild_parasaurolophus", "parasaurolophus", Vector3(62.0, 0.0, 38.0), 2300.0],
             ["wild_dilophosaurus", "dilophosaurus", Vector3(-55.0, 0.0, 28.0), 1900.0],
             ["boss_dragon", "boss_dragon", Vector3(58.0, 0.0, -48.0), 9000.0],
@@ -260,6 +262,18 @@ func _tick_creatures() -> void:
                     ability_radius = 3.5
                     ability_name = "club_tail"
                 "parasaurolophus":
+                    ability_range = 13.0
+                    ability_damage = 24.0
+                    ability_cooldown = 6.5
+                    ability_radius = 6.0
+                    ability_name = "resonant_call"
+                "dilophosaurus":
+                    ability_range = 12.0
+                    ability_damage = 27.0
+                    ability_cooldown = 5.0
+                    ability_radius = 2.8
+                    ability_name = "venom_spit"
+                "parasaurolophus":
                     ability_range = 12.0
                     ability_damage = 27.0
                     ability_cooldown = 6.0
@@ -364,6 +378,18 @@ func _tick_creatures() -> void:
                     pet_cooldown = 4.5
                     pet_radius = 3.5
                     pet_ability_name = "club_tail"
+                "parasaurolophus":
+                    pet_attack_range = 13.0
+                    pet_damage = 32.0
+                    pet_cooldown = 5.5
+                    pet_radius = 6.0
+                    pet_ability_name = "resonant_call"
+                "dilophosaurus":
+                    pet_attack_range = 12.0
+                    pet_damage = 36.0
+                    pet_cooldown = 4.2
+                    pet_radius = 2.8
+                    pet_ability_name = "venom_spit"
                 "parasaurolophus":
                     pet_attack_range = 12.0
                     pet_damage = 38.0
