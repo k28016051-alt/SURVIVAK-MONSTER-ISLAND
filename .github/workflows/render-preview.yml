@@ -22,6 +22,42 @@ jobs:
         with:
           lfs: true
 
+      - name: Cache visual CC0 asset packs
+        id: visual-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot/Assets/Imported
+            godot/Assets/Textures/AmbientCG
+          key: survivak-cc0-visual-assets-v1
+
+      - name: Download visual models and PBR textures
+        if: steps.visual-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y curl unzip
+          SOURCE_DIR="$(mktemp -d)"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/trebeljahr/quaternius-showcase.git "$SOURCE_DIR/quaternius"
+          git -C "$SOURCE_DIR/quaternius" sparse-checkout set public/glb/nature_pack public/glb/simple_nature_pack public/glb/dinosaurs_pack public/glb/survival_pack public/glb/modular_men public/glb/modular_women public/glb/medieval_village_pack public/glb/crops_pack public/glb/modular_sci_fi_guns_pack public/glb/animals_pack public/glb/buildings_pack_2 public/glb/buildings_pack_3 public/glb/cute_fish_pack public/glb/easy_enemies_pack public/glb/fish_pack public/glb/house_interior_pack public/glb/ships_pack public/glb/tank_pack public/glb/street_pack public/glb/modular_dungeon_pack public/glb/modular_sci_fi public/glb/modular_dungeon_1 public/glb/modular_medieval_buildings_pack public/glb/real_time_strategy_pack public/glb/mech_pack public/glb/cyberpunk_pack public/glb/rpg_items_pack public/glb/spaceships_pack public/glb/ultimate_space_pack
+          git -C "$SOURCE_DIR/quaternius" checkout
+          mkdir -p godot/Assets/Imported/Quaternius
+          for pack in nature_pack simple_nature_pack dinosaurs_pack survival_pack modular_men modular_women medieval_village_pack crops_pack modular_sci_fi_guns_pack animals_pack buildings_pack_2 buildings_pack_3 cute_fish_pack easy_enemies_pack fish_pack house_interior_pack ships_pack tank_pack street_pack modular_dungeon_pack modular_sci_fi modular_dungeon_1 modular_medieval_buildings_pack real_time_strategy_pack mech_pack cyberpunk_pack rpg_items_pack spaceships_pack ultimate_space_pack; do
+            cp -a "$SOURCE_DIR/quaternius/public/glb/$pack" "godot/Assets/Imported/Quaternius/$pack"
+          done
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Trex.glb" godot/Assets/Imported/tyrannosaurus-rex.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Velociraptor.glb" godot/Assets/Imported/velociraptor.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Triceratops.glb" godot/Assets/Imported/triceratops.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Stegosaurus.glb" godot/Assets/Imported/stegosaurus.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Apatosaurus.glb" godot/Assets/Imported/brachiosaurus.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Parasaurolophus.glb" godot/Assets/Imported/parasaurolophus.glb
+          git -C "$SOURCE_DIR/quaternius" show HEAD:LICENSES.md > godot/Assets/Imported/Quaternius/LICENSES.md
+          for texture in Ground002 Snow012 Gravel023 Ground078 Snow015; do
+            curl -fL --retry 3 "https://ambientcg.com/get?file=${texture}_2K-JPG.zip" -o "$SOURCE_DIR/${texture}.zip"
+            mkdir -p "godot/Assets/Textures/AmbientCG/${texture}"
+            unzip -q "$SOURCE_DIR/${texture}.zip" -d "godot/Assets/Textures/AmbientCG/${texture}"
+          done
       - name: Install software renderer and virtual display
         run: |
           apt-get update
