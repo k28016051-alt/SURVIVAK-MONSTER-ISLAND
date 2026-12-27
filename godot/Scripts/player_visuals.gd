@@ -10,6 +10,9 @@ var _right_arm: Node3D
 var _torso: MeshInstance3D
 var _head: MeshInstance3D
 var _torso_scale: Vector3 = Vector3.ONE
+var _walk_blend := 0.0
+var _head_home := Vector3.ZERO
+var _torso_home := Vector3.ZERO
 
 func _ready() -> void:
     visible = true
@@ -25,25 +28,35 @@ func _process(delta: float) -> void:
         return
     var horizontal_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
     var moving: bool = horizontal_speed > 0.25
-    var gait_speed: float = clampf(horizontal_speed * 2.8, 5.0, 11.0)
-    var swing: float = sin(_time * gait_speed) * 0.52 if moving else sin(_time * 1.8) * 0.025
+    var running: bool = horizontal_speed > 3.8
+    var target_blend: float = 1.0 if moving else 0.0
+    _walk_blend = move_toward(_walk_blend, target_blend, delta * 5.5)
+    var gait_speed: float = clampf(horizontal_speed * 2.8, 5.0, 12.5)
+    var gait_phase: float = _time * gait_speed
+    var stride: float = sin(gait_phase) * (0.50 if running else 0.40) * _walk_blend
+    var idle_breath: float = sin(_time * 1.85)
     if is_instance_valid(_left_leg):
-        _left_leg.rotation.x = swing
+        _left_leg.rotation.x = stride
+        _left_leg.rotation.z = -0.025 * _walk_blend
     if is_instance_valid(_right_leg):
-        _right_leg.rotation.x = -swing
+        _right_leg.rotation.x = -stride
+        _right_leg.rotation.z = 0.025 * _walk_blend
     if is_instance_valid(_left_arm):
-        _left_arm.rotation.x = -swing * 0.75
+        _left_arm.rotation.x = -stride * 0.78 - 0.08 * _walk_blend
+        _left_arm.rotation.z = 0.035 + 0.025 * _walk_blend
     if is_instance_valid(_right_arm):
-        _right_arm.rotation.x = swing * 0.75
+        _right_arm.rotation.x = stride * 0.78 - 0.08 * _walk_blend
+        _right_arm.rotation.z = -0.035 - 0.025 * _walk_blend
     if _torso != null:
-        var breath: float = 1.0 + sin(_time * 1.85) * (0.014 if not moving else 0.007)
+        var breath: float = 1.0 + idle_breath * (0.014 if not moving else 0.007)
         _torso.scale = Vector3(_torso_scale.x * breath, _torso_scale.y * (2.0 - breath), _torso_scale.z * breath)
+        var local_velocity: Vector3 = player.global_transform.basis.inverse() * player.velocity
+        _torso.rotation.z = clampf(-local_velocity.x * 0.018, -0.10, 0.10)
+        _torso.rotation.x = -0.035 * _walk_blend
     if _head != null:
-        _head.rotation = Vector3(sin(_time * 1.35) * 0.015, sin(_time * 0.82) * 0.03, 0.0)
-    if moving:
-        position.y = sin(_time * gait_speed * 2.0) * 0.025
-    else:
-        position.y = sin(_time * 1.8) * 0.012
+        _head.rotation = Vector3(sin(_time * 1.35) * 0.015 - 0.025 * _walk_blend, sin(_time * 0.82) * 0.03, 0.0)
+    var bob_amount: float = 0.035 if running else 0.022
+    position.y = sin(gait_phase * 2.0) * bob_amount * _walk_blend + idle_breath * 0.009 * (1.0 - _walk_blend)
 
 func _part(parent: Node3D, mesh: Mesh, pos: Vector3, scale_value: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -101,6 +114,18 @@ func _make_survivor() -> void:
         _sphere(self, Vector3(side * 0.19, 1.34, -0.17), Vector3(0.10, 0.14, 0.12), Color(0.15, 0.25, 0.20))
         _box_detail(self, Vector3(side * 0.105, 1.835, -0.282), Vector3(0.095, 0.018, 0.018), Color(0.24, 0.13, 0.075))
     _sphere(self, Vector3(0, 1.66, -0.31), Vector3(0.055, 0.045, 0.07), skin)
+    # Дополнительная форма лица и походный шлем с креплением фонаря.
+    for cheek_side in [-1.0, 1.0]:
+        _sphere(self, Vector3(cheek_side * 0.105, 1.665, -0.265), Vector3(0.075, 0.065, 0.035), Color(0.66, 0.43, 0.30))
+    _box_detail(self, Vector3(0, 1.845, -0.292), Vector3(0.22, 0.025, 0.018), Color(0.19, 0.13, 0.09))
+    _box_detail(self, Vector3(0, 1.945, -0.015), Vector3(0.20, 0.045, 0.22), Color(0.12, 0.18, 0.15))
+    _sphere(self, Vector3(0, 1.955, -0.13), Vector3(0.075, 0.055, 0.045), Color(0.78, 0.69, 0.42))
+    # Рация на плече и маленькая антенна.
+    var radio := BoxMesh.new()
+    radio.size = Vector3(0.13, 0.20, 0.09)
+    _part(self, radio, Vector3(-0.39, 1.48, 0.16), Vector3.ONE, Color(0.10, 0.14, 0.12))
+    _box_detail(self, Vector3(-0.39, 1.59, 0.16), Vector3(0.025, 0.16, 0.025), Color(0.16, 0.18, 0.15))
+    _sphere(self, Vector3(-0.39, 1.47, 0.108), Vector3(0.035, 0.035, 0.018), Color(0.72, 0.20, 0.12))
     _box_detail(self, Vector3(0, 1.58, -0.305), Vector3(0.13, 0.018, 0.018), Color(0.43, 0.23, 0.17))
     _box_detail(self, Vector3(0, 1.50, -0.29), Vector3(0.19, 0.035, 0.018), Color(0.22, 0.15, 0.10))
     # Уши и аккуратные детали экипировки.
