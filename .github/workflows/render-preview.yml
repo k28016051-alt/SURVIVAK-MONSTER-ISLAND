@@ -25,7 +25,7 @@ jobs:
       - name: Install software renderer and virtual display
         run: |
           apt-get update
-          apt-get install -y xvfb libgl1-mesa-dri
+          apt-get install -y xvfb libgl1-mesa-dri libfontconfig1 libxcursor1 libwayland-cursor0 libxkbcommon0
       # Use the project's bundled/procedural assets so external model hosting cannot block screenshots.
       - name: Import project assets
         run: godot --headless --editor --path godot --import
