@@ -66,6 +66,7 @@ jobs:
       - name: Import project assets
         run: godot --headless --editor --path godot --import
       - name: Render gameplay screenshot
+        shell: bash
         run: |
           mkdir -p preview
           set +e
