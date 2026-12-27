@@ -25,6 +25,8 @@ jobs:
 
       - name: Download free animated dinosaur models
         run: |
+          apt-get update
+          apt-get install -y curl
           mkdir -p godot/Assets/Imported
           for model in tyrannosaurus-rex velociraptor triceratops pteranodon; do
             curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 \
