@@ -51,6 +51,7 @@ func _ready() -> void:
     mobile_controls.attack_pressed.connect(_attack_placeholder)
     mobile_controls.interact_pressed.connect(_interact_placeholder)
     mobile_controls.build_pressed.connect(_place_local_building)
+    mobile_controls.craft_pressed.connect(_craft_available_item)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -61,6 +62,8 @@ func _unhandled_input(event: InputEvent) -> void:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
         _jump()
+    if event is InputEventKey and event.pressed and event.keycode == KEY_C:
+        _craft_available_item()
     if event is InputEventKey and event.pressed:
         var weapon_keys := {KEY_1: "club", KEY_2: "spear", KEY_3: "bow", KEY_4: "pistol", KEY_5: "shotgun", KEY_6: "rifle", KEY_7: "rpg"}
         if weapon_keys.has(event.keycode):
@@ -318,6 +321,28 @@ func _interact_local_consumable() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode == KEY_B:
         _place_local_building()
+
+func _craft_available_item() -> void:
+    if _authority == null:
+        return
+    var item_id := "arrow"
+    if int(inventory.get("pickaxe", 0)) < 1:
+        item_id = "pickaxe"
+    elif int(inventory.get("hatchet", 0)) < 1:
+        item_id = "hatchet"
+    elif int(inventory.get("campfire", 0)) < 1:
+        item_id = "campfire"
+    elif int(inventory.get("metal_armor", 0)) < 1 and int(inventory.get("metal", 0)) >= 25:
+        item_id = "metal_armor"
+    elif int(inventory.get("wood_armor", 0)) < 1:
+        item_id = "wood_armor"
+    elif int(inventory.get("spear", 0)) < 1:
+        item_id = "spear"
+    if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+        _authority.request_craft_item.rpc_id(1, item_id)
+    else:
+        _authority.request_craft_item(item_id)
+    print("SURVIVAK: craft request -> %s" % item_id)
 
 func _place_local_building() -> void:
     if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
