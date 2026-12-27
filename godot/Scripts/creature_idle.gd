@@ -9,8 +9,17 @@ var _wing_parts: Array[MeshInstance3D] = []
 var _wing_rotations: Array[Vector3] = []
 var _breathing_part: MeshInstance3D
 var _breathing_scale: Vector3 = Vector3.ONE
+var _animation_player: AnimationPlayer
+var _last_position := Vector3.ZERO
+var _movement_check_elapsed := 0.0
 
 func _ready() -> void:
+    _last_position = global_position
+    var animation_nodes := find_children("*", "AnimationPlayer", true, false)
+    if animation_nodes.size() > 0:
+        _animation_player = animation_nodes[0] as AnimationPlayer
+        if _animation_player != null and _animation_player.has_animation("Idle"):
+            _animation_player.play("Idle")
     var largest_body: float = 0.0
     for child in get_children():
         if not child is MeshInstance3D:
@@ -33,6 +42,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
     _clock += delta
+    _movement_check_elapsed += delta
+    if _animation_player != null and _movement_check_elapsed >= 0.15:
+        var moved_distance := global_position.distance_to(_last_position)
+        var movement_speed := moved_distance / maxf(_movement_check_elapsed, 0.001)
+        var next_animation := "Run" if movement_speed > 2.7 else ("Walk" if movement_speed > 0.15 else "Idle")
+        if _animation_player.has_animation(next_animation) and _animation_player.current_animation != next_animation:
+            _animation_player.play(next_animation)
+        _last_position = global_position
+        _movement_check_elapsed = 0.0
     if _breathing_part != null:
         var breath: float = 1.0 + sin(_clock * 1.8) * 0.012
         _breathing_part.scale = Vector3(_breathing_scale.x * breath, _breathing_scale.y * (2.0 - breath), _breathing_scale.z * breath)
