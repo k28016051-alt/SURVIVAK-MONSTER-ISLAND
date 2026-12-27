@@ -91,7 +91,7 @@ func _create_terrain() -> void:
     terrain_shader.code = """
 shader_type spatial;
 render_mode world_vertex_coords, diffuse_burley, specular_schlick_ggx;
-varying vec3 terrain_position;
+varying vec2 terrain_position;
 varying float terrain_height;
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -250,8 +250,8 @@ func _create_river_lake_and_waterfall() -> void:
     var river_surface := SurfaceTool.new()
     river_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
     for i in river_points.size() - 1:
-        var start := river_points[i]
-        var finish := river_points[i + 1]
+        var start: Vector2 = river_points[i]
+        var finish: Vector2 = river_points[i + 1]
         var forward := (finish - start).normalized()
         var right := Vector2(-forward.y, forward.x)
         var width := 2.1 if i < 3 else 2.8

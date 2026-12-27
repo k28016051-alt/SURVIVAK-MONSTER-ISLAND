@@ -28,7 +28,10 @@ const PLAYER_MOVE_SPEED := 5.5
 const PLAYER_INPUT_TIMEOUT := 0.35
 
 func _is_authority() -> bool:
-    return multiplayer.is_server() or multiplayer.multiplayer_peer == null
+    if multiplayer == null:
+        return true
+    var peer := multiplayer.multiplayer_peer
+    return peer == null or multiplayer.is_server()
 
 func _ready() -> void:
     if _is_authority():

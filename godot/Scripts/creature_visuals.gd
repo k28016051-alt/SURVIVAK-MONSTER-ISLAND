@@ -250,8 +250,7 @@ static func _build_titan_details(root: Node3D) -> void:
     for i in 9:
         var z := -0.72 + float(i) * 0.43
         var y := 3.52 - absf(float(i) - 2.0) * 0.12
-        var spike := _cone(root, Vector3(0.0, y, z), Vector3(0.30 - float(i) * 0.015, 0.70 - float(i) * 0.035, 0.28), crystal, Vector3(0.0, 0.0, PI * 0.5))
-        spike.name = "TitanCrystalPlate"
+        _cone(root, Vector3(0.0, y, z), Vector3(0.30 - float(i) * 0.015, 0.70 - float(i) * 0.035, 0.28), crystal, Vector3(0.0, 0.0, PI * 0.5))
     _sphere_emissive(root, Vector3(0.0, 2.45, -1.02), Vector3(0.32, 0.44, 0.16), Color(0.08, 0.72, 1.0), 1.1)
 
 static func _sphere_emissive(parent: Node3D, pos: Vector3, size: Vector3, color: Color, energy: float) -> MeshInstance3D:

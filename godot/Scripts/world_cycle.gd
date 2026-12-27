@@ -76,13 +76,13 @@ func _setup_weather() -> void:
     rain_mesh.material = rain_material
     _rain.draw_pass_1 = rain_mesh
     _rain.position = Vector3(0.0, 14.0, 0.0)
-    get_parent().add_child(_rain)
+    get_parent().call_deferred("add_child", _rain)
     _lightning = DirectionalLight3D.new()
     _lightning.name = "LightningFlash"
     _lightning.light_color = Color(0.72, 0.82, 1.0)
     _lightning.light_energy = 0.0
     _lightning.rotation_degrees = Vector3(-35.0, 48.0, 0.0)
-    get_parent().add_child(_lightning)
+    get_parent().call_deferred("add_child", _lightning)
 
 func _rng_lightning() -> float:
     return randf_range(5.0, 12.0)

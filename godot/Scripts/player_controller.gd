@@ -439,7 +439,7 @@ func _cycle_nearest_pet_command() -> void:
     var commands := ["follow", "defend", "attack"]
     var current := str(nearest_state.get("pet_command", "follow"))
     var next_index := (commands.find(current) + 1) % commands.size()
-    var next_command := commands[next_index]
+    var next_command: String = str(commands[next_index])
     if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
         _authority.request_pet_command.rpc_id(1, nearest_id, next_command)
     else:
