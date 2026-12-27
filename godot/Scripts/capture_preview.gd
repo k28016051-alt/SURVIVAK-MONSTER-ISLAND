@@ -32,11 +32,11 @@ func _capture_preview() -> void:
         # ownership conflicts during headless preview capture.
         var preview_camera := Camera3D.new()
         preview_camera.name = "PreviewPlayerCamera"
-        preview_camera.fov = 44.0
+        preview_camera.fov = 58.0
         preview_camera.near = 0.05
         scene_instance.add_child(preview_camera)
-        preview_camera.global_position = player.global_position + Vector3(0.0, 4.0, -8.0)
-        preview_camera.look_at(player.global_position + Vector3(0.0, 1.05, 0.0), Vector3.UP)
+        preview_camera.global_position = player.global_position + Vector3(0.0, 7.5, -10.0)
+        preview_camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
         preview_camera.make_current()
         for frame_index in 12:
             await process_frame
