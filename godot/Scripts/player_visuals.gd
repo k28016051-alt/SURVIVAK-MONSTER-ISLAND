@@ -12,6 +12,9 @@ var _head: MeshInstance3D
 var _torso_scale: Vector3 = Vector3.ONE
 var _walk_blend := 0.0
 var _action_timer := 0.0
+var _action_duration := 0.42
+var _action_kind := ""
+var _action_timer := 0.0
 var _action_kind := ""
 
 func _ready() -> void:
@@ -21,8 +24,13 @@ func _ready() -> void:
     if _torso == null:
         push_warning("SURVIVAK: survivor torso was not created; fallback capsule should remain visible.")
 
+func play_action(action: String = "attack") -> void:
+    _action_kind = action
+    _action_timer = _action_duration
+
 func _process(delta: float) -> void:
     _time += delta
+    _action_timer = maxf(0.0, _action_timer - delta)
     var player := get_parent() as CharacterBody3D
     if player == null:
         return
@@ -57,6 +65,21 @@ func _process(delta: float) -> void:
     if is_instance_valid(_right_arm):
         _right_arm.rotation.x = stride * 0.78 - 0.08 * _walk_blend
         _right_arm.rotation.z = -0.035 - 0.025 * _walk_blend
+    if _action_timer > 0.0:
+        var action_progress: float = 1.0 - (_action_timer / _action_duration)
+        var action_swing: float = sin(action_progress * PI)
+        if _action_kind == "harvest":
+            if is_instance_valid(_right_arm):
+                _right_arm.rotation.x -= action_swing * 1.75
+                _right_arm.rotation.z -= action_swing * 0.28
+            if is_instance_valid(_torso):
+                _torso.rotation.x -= action_swing * 0.10
+        else:
+            if is_instance_valid(_right_arm):
+                _right_arm.rotation.x -= action_swing * 1.35
+                _right_arm.rotation.z -= action_swing * 0.18
+            if is_instance_valid(_left_arm):
+                _left_arm.rotation.x -= action_swing * 0.22
         if _action_kind == "attack":
             _right_arm.rotation.x -= action_strength * 1.25
             _right_arm.rotation.z += action_strength * 0.18
