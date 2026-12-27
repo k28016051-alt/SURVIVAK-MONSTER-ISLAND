@@ -48,9 +48,9 @@ func play_ability(ability_name: String) -> void:
         return
     var normalized := ability_name.to_lower()
     var preferred := "Attack"
-    if "breath" in normalized or "roar" in normalized or "seismic" in normalized or "tidal" in normalized:
+    if "breath" in normalized or "roar" in normalized or "seismic" in normalized or "tidal" in normalized or "sonic_call" in normalized:
         preferred = "Roar"
-    elif "bite" in normalized:
+    elif "bite" in normalized or "venom_spit" in normalized:
         preferred = "Bite"
     elif "sky_dive" in normalized or "bank" in normalized:
         preferred = "Bank"
@@ -75,6 +75,10 @@ func _spawn_ability_pulse(ability_name: String) -> void:
         effect_color = Color(0.08, 0.78, 1.0, 0.92)
     elif "tidal" in normalized:
         effect_color = Color(0.08, 0.42, 1.0, 0.9)
+    elif "venom" in normalized:
+        effect_color = Color(0.28, 1.0, 0.12, 0.92)
+    elif "sonic" in normalized:
+        effect_color = Color(0.18, 0.86, 1.0, 0.92)
     elif "horn" in normalized or "charge" in normalized:
         effect_color = Color(1.0, 0.70, 0.16, 0.9)
     elif "pounce" in normalized or "dive" in normalized:
@@ -89,8 +93,8 @@ func _spawn_ability_pulse(ability_name: String) -> void:
     material.emission = Color(effect_color.r, effect_color.g, effect_color.b)
     material.emission_energy_multiplier = 2.2
     material.no_depth_test = false
-    var is_breath := "breath" in normalized or "atomic" in normalized or "tidal" in normalized
-    var is_wave := "seismic" in normalized or "tail_slam" in normalized or "tail_sweep" in normalized
+    var is_breath := "breath" in normalized or "atomic" in normalized or "tidal" in normalized or "venom_spit" in normalized
+    var is_wave := "seismic" in normalized or "tail_slam" in normalized or "tail_sweep" in normalized or "sonic_call" in normalized
     if is_breath:
         var beam := CylinderMesh.new()
         beam.top_radius = 0.08
