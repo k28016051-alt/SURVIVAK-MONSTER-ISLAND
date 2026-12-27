@@ -344,8 +344,8 @@ func _craft_selected_inventory_item() -> void:
         _authority.request_craft_item(_inventory_selected)
 
 func _process(delta: float) -> void:
-    if is_instance_valid(_inventory_preview_mesh) and is_instance_valid(_inventory_panel) and _inventory_panel.visible:
-        _inventory_preview_mesh.rotate_y(delta * 0.7)
+    if is_instance_valid(_inventory_preview_root) and is_instance_valid(_inventory_panel) and _inventory_panel.visible:
+        _inventory_preview_root.rotate_y(delta * 0.7)
 
 
 func _create_weapon_hud() -> void:
