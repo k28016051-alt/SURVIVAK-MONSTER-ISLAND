@@ -318,12 +318,12 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform vec4 leaf_tint : source_color;
 void vertex() {
-    float sway = sin(TIME * 1.35 + VERTEX.x * 1.7 + VERTEX.z * 1.2);
-    VERTEX.x += sway * 0.055 * max(VERTEX.y, 0.0);
-    VERTEX.z += cos(TIME * 1.18 + VERTEX.x * 1.3) * 0.032 * max(VERTEX.y, 0.0);
+    float sway = sin(TIME * 1.52 + VERTEX.x * 1.9 + VERTEX.z * 1.35);
+    VERTEX.x += sway * 0.068 * max(VERTEX.y, 0.0);
+    VERTEX.z += cos(TIME * 1.32 + VERTEX.x * 1.5) * 0.041 * max(VERTEX.y, 0.0);
 }
 void fragment() {
-    float variation = 0.88 + 0.12 * sin(UV.x * 31.0 + UV.y * 19.0);
+    float variation = 0.84 + 0.16 * sin(UV.x * 37.0 + UV.y * 23.0);
     ALBEDO = leaf_tint.rgb * COLOR.rgb * variation;
     ROUGHNESS = 0.95;
 }
@@ -355,28 +355,28 @@ func _create_grass() -> void:
         var x := cos(angle) * distance
         var z := sin(angle) * distance
         var y := _terrain_height(x, z)
-        var blade_height := _rng.randf_range(0.65, 1.35)
+        var blade_height := _rng.randf_range(0.72, 1.48)
         var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(Vector3(_rng.randf_range(0.65, 1.15), blade_height, _rng.randf_range(0.65, 1.15)))
         grass.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(x, y + blade_height * 0.25, z)))
-        var grass_tint := Color(_rng.randf_range(0.78, 1.12), _rng.randf_range(0.82, 1.12), _rng.randf_range(0.70, 0.92), 1.0)
+        var grass_tint := Color(_rng.randf_range(0.74, 1.16), _rng.randf_range(0.80, 1.15), _rng.randf_range(0.66, 0.96), 1.0)
         grass.multimesh.set_instance_color(i, grass_tint)
     add_child(grass)
 
 
 func _create_understory() -> void:
     # Небольшие кусты разбивают пустые участки между деревьями.
-    for i in 20:
+    for i in 24:
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(8.0, island_radius * 0.68)
         var bush_x := cos(angle) * distance
         var bush_z := sin(angle) * distance
         var center := Vector3(bush_x, _terrain_height(bush_x, bush_z), bush_z)
         var green := Color(0.08, _rng.randf_range(0.22, 0.34), 0.10)
-        for part in 3:
+        for part in 4:
             var bush := MeshInstance3D.new()
             var mesh := SphereMesh.new()
-            mesh.radial_segments = 8
-            mesh.rings = 5
+            mesh.radial_segments = 10
+            mesh.rings = 6
             mesh.radius = _rng.randf_range(0.55, 0.9)
             mesh.height = mesh.radius * 1.15
             bush.mesh = mesh
