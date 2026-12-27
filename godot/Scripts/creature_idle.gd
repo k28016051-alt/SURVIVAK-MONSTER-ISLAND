@@ -42,10 +42,23 @@ func _ready() -> void:
     if _breathing_part != null:
         _breathing_scale = _breathing_part.scale
 
-func play_ability(_ability_name: String) -> void:
+func play_ability(ability_name: String) -> void:
     if _animation_player == null:
         return
-    for animation_name in ["Roar", "Attack", "Bite", "Call", "Bank"]:
+    var normalized := ability_name.to_lower()
+    var preferred := "Attack"
+    if "breath" in normalized or "roar" in normalized or "seismic" in normalized or "tidal" in normalized:
+        preferred = "Roar"
+    elif "bite" in normalized:
+        preferred = "Bite"
+    elif "sky_dive" in normalized or "bank" in normalized:
+        preferred = "Bank"
+    elif "call" in normalized:
+        preferred = "Call"
+    if _animation_player.has_animation(preferred):
+        _animation_player.play(preferred)
+        return
+    for animation_name in ["Attack", "Bite", "Roar", "Call", "Bank"]:
         if _animation_player.has_animation(animation_name):
             _animation_player.play(animation_name)
             return
@@ -64,7 +77,7 @@ func _process(delta: float) -> void:
         var moved_distance := global_position.distance_to(_last_position)
         var movement_speed := moved_distance / maxf(_movement_check_elapsed, 0.001)
         var next_animation := ("Flap" if movement_speed > 0.15 else "Glide") if _animation_player.has_animation("Flap") and _animation_player.has_animation("Glide") else ("Run" if movement_speed > 2.7 else ("Walk" if movement_speed > 0.15 else "Idle"))
-        var ability_animation_active := str(_animation_player.current_animation) in ["Roar", "Attack", "Bite", "Call"]
+        var ability_animation_active := str(_animation_player.current_animation) in ["Roar", "Attack", "Bite", "Call", "Bank"]
         if not ability_animation_active and _animation_player.has_animation(next_animation) and _animation_player.current_animation != next_animation:
             _animation_player.play(next_animation)
         _last_position = global_position
