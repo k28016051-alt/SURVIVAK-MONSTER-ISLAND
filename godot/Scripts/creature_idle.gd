@@ -60,7 +60,7 @@ func _on_animation_finished(animation_name: StringName) -> void:
 func _process(delta: float) -> void:
     _clock += delta
     _movement_check_elapsed += delta
-    if _animation_player != null and _movement_check_elapsed >= 0.15:
+    if _animation_player != null and _movement_check_elapsed >= 0.4:
         var moved_distance := global_position.distance_to(_last_position)
         var movement_speed := moved_distance / maxf(_movement_check_elapsed, 0.001)
         var next_animation := "Run" if movement_speed > 2.7 else ("Walk" if movement_speed > 0.15 else "Idle")
