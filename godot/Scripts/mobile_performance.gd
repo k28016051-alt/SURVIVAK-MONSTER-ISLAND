@@ -2,11 +2,11 @@ extends Node
 ## Автонастройка производительности для Android, особенно устройств начального и среднего уровня.
 
 @export var mobile_target_fps := 30
-@export var mobile_tree_count := 38
+@export var mobile_tree_count := 40
 @export var mobile_rock_count := 24
 @export var mobile_rock_scatter_count := 84
 @export var mobile_coastal_boulder_count := 22
-@export var mobile_grass_instance_count := 320
+@export var mobile_grass_instance_count := 352
 @export var mobile_hill_count := 12
 
 func _ready() -> void:
@@ -32,9 +32,9 @@ func _ready() -> void:
         var sun := world.get_node_or_null("Sun") as DirectionalLight3D
         if sun != null:
             sun.shadow_enabled = true
-            sun.directional_shadow_max_distance = 58.0
-            sun.shadow_bias = 0.06
-            sun.shadow_normal_bias = 1.2
+            sun.directional_shadow_max_distance = 62.0
+            sun.shadow_bias = 0.055
+            sun.shadow_normal_bias = 1.05
         var world_environment := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
         if world_environment != null and world_environment.environment != null:
             world_environment.environment.volumetric_fog_enabled = false
