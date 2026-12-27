@@ -73,7 +73,7 @@ static func create_resource(kind: String) -> Node3D:
             _box(root, Vector3(0, 0.2, 0), Vector3(0.5, 0.4, 0.5), Color(0.7, 0.2, 0.7))
     return root
 
-static func create_building(kind: String) -> Node3D:
+static func create_building(kind: String, building_level: int = 1) -> Node3D:
     var root := Node3D.new()
     root.name = "Building_" + kind
     var wood := Color(0.39, 0.23, 0.12)
@@ -130,6 +130,8 @@ static func create_building(kind: String) -> Node3D:
             for x in [-0.45, 0.45]:
                 _sphere(root, Vector3(x, 0.87, -0.50), Vector3(0.035, 0.035, 0.025), Color(0.82, 0.76, 0.58))
         "campfire":
+            root.add_to_group("egg_heat_source")
+            root.set_meta("heat_radius", 10.0)
             for i in 8:
                 var a := TAU * float(i) / 8.0
                 _cylinder(root, Vector3(cos(a) * 0.62, 0.12, sin(a) * 0.62), 0.28, 0.15, 0.15, stone, Vector3(0, 0, PI * 0.5))
@@ -151,6 +153,34 @@ static func create_building(kind: String) -> Node3D:
                 ember_mat.emission_energy_multiplier = 0.8
         _:
             _box(root, Vector3(0, 0.5, 0), Vector3(2.0, 1.0, 0.3), wood)
+    # Visible upgrade tiers: wood -> stone -> metal.
+    var tier := clampi(building_level, 1, 3)
+    if tier >= 2 and kind in ["foundation", "wall", "door", "chest"]:
+        var stone := Color(0.39, 0.43, 0.43) if tier == 2 else Color(0.22, 0.28, 0.31)
+        var metal := Color(0.62, 0.69, 0.72) if tier == 3 else Color(0.27, 0.31, 0.32)
+        match kind:
+            "foundation":
+                for x in [-1.0, 0.0, 1.0]:
+                    _box(root, Vector3(x, 0.56, 0.0), Vector3(0.18, 0.18, 2.85), stone)
+                if tier == 3:
+                    for x in [-1.32, 1.32]:
+                        _box(root, Vector3(x, 0.58, 0.0), Vector3(0.10, 0.20, 2.9), metal)
+            "wall":
+                for x in [-1.22, 0.0, 1.22]:
+                    _box(root, Vector3(x, 1.20, -0.22), Vector3(0.16, 2.45, 0.16), stone)
+                if tier == 3:
+                    for y in [0.35, 2.05]:
+                        _box(root, Vector3(0.0, y, -0.25), Vector3(2.85, 0.12, 0.12), metal)
+            "door":
+                for x in [-0.62, 0.62]:
+                    _box(root, Vector3(x, 1.20, -0.19), Vector3(0.12, 2.35, 0.10), stone)
+                if tier == 3:
+                    _box(root, Vector3(0.0, 1.20, -0.24), Vector3(1.42, 0.12, 0.08), metal)
+            "chest":
+                for x in [-0.62, 0.62]:
+                    _box(root, Vector3(x, 0.58, -0.51), Vector3(0.12, 0.72, 0.07), stone)
+                if tier == 3:
+                    _box(root, Vector3(0.0, 0.88, -0.53), Vector3(1.25, 0.10, 0.06), metal)
     return root
 
 static func create_weapon(kind: String) -> Node3D:
