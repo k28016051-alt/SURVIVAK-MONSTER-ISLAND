@@ -211,15 +211,17 @@ jobs:
           KEYSTORE_PATH="$RUNNER_TEMP/survivak-upload-key.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
+          export KEYSTORE_PATH
           python3 - <<'PY'
+          import os
           from pathlib import Path
           preset = Path("godot/export_presets.cfg")
           content = preset.read_text()
           marker = "[preset.0.options]\\n"
           settings = (
-              f'package/keystore/release="{Path("'"$KEYSTORE_PATH"'")}"\\n'
-              f'package/keystore/release_user="'"$ANDROID_KEY_ALIAS"'"\\n'
-              f'package/keystore/release_password="'"$ANDROID_KEY_PASSWORD"'"\\n'
+              f'package/keystore/release="{os.environ["KEYSTORE_PATH"]}"\\n'
+              f'package/keystore/release_user="{os.environ["ANDROID_KEY_ALIAS"]}"\\n'
+              f'package/keystore/release_password="{os.environ["ANDROID_KEY_PASSWORD"]}"\\n'
               "gradle_build/use_gradle_build=true\\n"
               "gradle_build/export_format=1\\n"
           )
