@@ -53,7 +53,7 @@ func _create_terrain() -> void:
     # Полноценная треугольная 3D-поверхность острова с физической коллизией.
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var cells := 128
+    var cells := 160
     var extent := 102.0
     var step := extent * 2.0 / float(cells)
     for z_index in cells:
