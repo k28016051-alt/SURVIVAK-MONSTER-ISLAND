@@ -269,14 +269,19 @@ func _spawn_local_player() -> void:
     # Спавним не на вершине центральной горы, а на более пологом участке.
     # Корень CharacterBody3D находится на уровне ступней, поэтому большой
     # вертикальный отступ здесь не нужен.
+    # Стартовая площадка находится глубже на острове, а не у кромки океана.
+    # Так камера сразу показывает сушу и игрока, а не одну водную плоскость.
     var spawn_x: float = 0.0
-    var spawn_z: float = 65.0
-    var spawn_height: float = 0.08
+    var spawn_z: float = 38.0
+    var spawn_height: float = 0.16
     var island := get_node_or_null("World")
     if island != null and island.has_method("get_terrain_height"):
         spawn_height += float(island.call("get_terrain_height", spawn_x, spawn_z))
     player.global_position = Vector3(spawn_x, spawn_height, spawn_z)
     player.velocity = Vector3.ZERO
+    var camera_pivot := player.get_node_or_null("CameraPivot") as Node3D
+    if camera_pivot != null:
+        camera_pivot.rotation.x = deg_to_rad(-14.0)
     _local_player_spawned = true
     if OS.get_environment("SURVIVAK_CAPTURE_SCREENSHOTS") == "1" and not OS.has_feature("mobile"):
         _schedule_game_screenshots(player)
