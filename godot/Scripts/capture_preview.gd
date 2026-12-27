@@ -20,14 +20,18 @@ func _capture_preview() -> void:
         await process_frame
     var player := scene_instance.get_node_or_null("World/Players/LocalPlayer") as CharacterBody3D
     if player != null:
+        # Keep the preview survivor in the open starter clearing and bypass the
+        # spring-arm collision camera for a deterministic full-body screenshot.
+        var world := scene_instance.get_node_or_null("World")
+        if world != null and world.has_method("get_terrain_height"):
+            player.global_position = Vector3(0.0, float(world.call("get_terrain_height", 0.0, 30.0)) + 0.18, 30.0)
         var camera := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
         if camera != null:
-            # A deterministic preview angle keeps the full survivor in view even
-            # when procedural terrain or foliage changes around the spawn point.
-            camera.global_position = player.global_position + Vector3(0.0, 2.8, 4.8)
-            camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+            camera.top_level = true
+            camera.global_position = player.global_position + Vector3(0.0, 3.0, 7.8)
+            camera.look_at(player.global_position + Vector3(0.0, 1.05, 0.0), Vector3.UP)
             camera.current = true
-            for frame_index in 3:
+            for frame_index in 4:
                 await process_frame
         print("PREVIEW PLAYER POSITION: ", player.global_position)
         if camera != null:
