@@ -477,15 +477,16 @@ func _create_trees() -> void:
                 crown_mesh.radial_segments = 12
                 crown_mesh.rings = 7
                 crown_mesh.radius = tier_radius * _rng.randf_range(0.64, 0.91)
-                crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.92, 1.34)
+                crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.62, 0.86)
                 crown.mesh = crown_mesh
-                var cluster_angle := TAU * float(cluster_index) / 4.0 + _rng.randf_range(-0.42, 0.42)
+                var cluster_angle := TAU * float(cluster_index) / 5.0 + _rng.randf_range(-0.30, 0.30)
                 var spread := tier_radius * _rng.randf_range(0.24, 0.43)
                 var cluster_offset := Vector3(cos(cluster_angle) * spread, _rng.randf_range(-0.22, 0.22), sin(cluster_angle) * spread)
                 crown.position = Vector3(x, tier_y, z) + cluster_offset
                 crown.scale = Vector3(_rng.randf_range(0.86, 1.28), _rng.randf_range(0.88, 1.18), _rng.randf_range(0.86, 1.28))
                 crown.rotation.y = _rng.randf_range(0.0, TAU)
                 crown.material_override = _foliage_material(foliage_color.lightened(float(tier) * 0.045 + float(cluster_index) * 0.012))
+                crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
                 add_child(crown)
         # Небольшие отдельные листовые массы закрывают пустоты между основными ярусами.
         for leaf_index in 7:
@@ -496,6 +497,7 @@ func _create_trees() -> void:
             leaf_mesh.radius = _rng.randf_range(0.34, 0.62)
             leaf_mesh.height = leaf_mesh.radius * 0.42
             leaf.mesh = leaf_mesh
+            leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             var leaf_angle := TAU * float(leaf_index) / 5.0
             leaf.position = Vector3(x + cos(leaf_angle) * _rng.randf_range(1.1, 1.8), ground_y + height * _rng.randf_range(0.75, 1.12), z + sin(leaf_angle) * _rng.randf_range(1.1, 1.8))
             leaf.rotation.y = leaf_angle
