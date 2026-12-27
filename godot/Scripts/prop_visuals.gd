@@ -129,6 +129,21 @@ static func create_building(kind: String, building_level: int = 1) -> Node3D:
             _sphere(root, Vector3(0, 0.55, -0.52), Vector3(0.055, 0.07, 0.025), Color(0.12, 0.13, 0.14))
             for x in [-0.45, 0.45]:
                 _sphere(root, Vector3(x, 0.87, -0.50), Vector3(0.035, 0.035, 0.025), Color(0.82, 0.76, 0.58))
+        "workbench":
+            _box(root, Vector3(0, 0.88, 0), Vector3(2.0, 0.16, 1.15), wood)
+            for x in [-0.78, 0.78]:
+                for z in [-0.40, 0.40]:
+                    _box(root, Vector3(x, 0.43, z), Vector3(0.13, 0.86, 0.13), plank)
+            _box(root, Vector3(0, 1.02, -0.28), Vector3(0.72, 0.08, 0.38), Color(0.24, 0.27, 0.27))
+            _box(root, Vector3(0.0, 1.12, -0.28), Vector3(0.46, 0.10, 0.22), Color(0.62, 0.65, 0.64))
+            _cylinder(root, Vector3(0.58, 1.12, 0.20), 0.52, 0.08, 0.08, Color(0.55, 0.58, 0.60), Vector3(0, 0, PI * 0.5))
+            _box(root, Vector3(-0.45, 1.02, 0.18), Vector3(0.30, 0.16, 0.30), Color(0.35, 0.22, 0.12))
+        "barrel":
+            _cylinder(root, Vector3(0, 0.58, 0), 1.12, 0.42, 0.42, Color(0.34, 0.20, 0.11))
+            for y in [0.18, 0.48, 0.82, 1.02]:
+                _cylinder(root, Vector3(0, y, 0), 0.075, 0.445, 0.445, Color(0.28, 0.31, 0.31))
+            _cylinder(root, Vector3(0, 1.15, 0), 0.10, 0.39, 0.39, Color(0.40, 0.25, 0.14))
+            _cylinder(root, Vector3(0.16, 1.205, 0.06), 0.025, 0.065, 0.065, Color(0.18, 0.20, 0.20))
         "campfire":
             root.add_to_group("egg_heat_source")
             root.set_meta("heat_radius", 10.0)
