@@ -281,6 +281,7 @@ func _refresh_inventory_grid() -> void:
         "water":"Вода", "pickaxe":"Кирка", "hatchet":"Топор", "spear":"Копьё",
         "arrow":"Стрелы", "campfire":"Костёр", "wood_armor":"Деревянная броня",
         "metal_armor":"Металлическая броня", "club":"Дубина", "bow":"Лук",
+        "workbench":"Верстак", "barrel":"Бочка",
         "pistol":"Пистолет", "shotgun":"Дробовик", "rifle":"Винтовка",
         "rpg":"РПГ", "grenade":"Граната", "c4":"Заряд C4"
     }
@@ -314,6 +315,8 @@ func _select_inventory_item(item_id: String, display_name: String) -> void:
         preview = prop_script.create_weapon(item_id)
     elif item_id in ["wood_armor", "metal_armor"]:
         preview = prop_script.create_armor("metal" if item_id == "metal_armor" else "wood")
+    elif item_id in ["workbench", "barrel"]:
+        preview = prop_script.create_building(item_id)
     else:
         preview = prop_script.create_resource(item_id)
     _inventory_preview_root.add_child(preview)
@@ -652,7 +655,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     elif kind in ["buggy", "helicopter", "crusher"]:
         var prop_script = load("res://Scripts/prop_visuals.gd")
         visual = prop_script.create_vehicle(kind)
-    elif kind in ["foundation", "wall", "door", "chest", "campfire"]:
+    elif kind in ["foundation", "wall", "door", "chest", "campfire", "workbench", "barrel"]:
         var prop_script = load("res://Scripts/prop_visuals.gd")
         visual = prop_script.create_building(kind, int(state.get("building_level", 1)))
     else:
