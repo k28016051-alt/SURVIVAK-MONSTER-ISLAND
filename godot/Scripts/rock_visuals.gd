@@ -3,8 +3,8 @@ extends RefCounted
 static func create_rock_mesh(radius: float, height: float, seed_value: int = 1) -> ArrayMesh:
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var segments := 12
-    var rings := 7
+    var segments := 16
+    var rings := 9
     var rows: Array = []
     for ring_index in range(rings + 1):
         var v := float(ring_index) / float(rings)
