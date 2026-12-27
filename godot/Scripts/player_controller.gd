@@ -803,6 +803,8 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
                 _spawn_structure_hit_feedback(existing, hit_damage, hit_weapon)
         if current_health >= 0.0:
             existing.set_meta("last_health", current_health)
+            if _is_creature_kind(kind):
+                _update_creature_health_display(existing, kind, state, current_health)
         var ability_name := str(state.get("last_ability", ""))
         var ability_count := int(state.get("ability_count", 0))
         var seen_ability_count := int(existing.get_meta("ability_count_seen", 0))
@@ -842,9 +844,10 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         material.albedo_color = Color(0.40, 0.27, 0.15)
         mesh.material_override = material
         visual.add_child(mesh)
-    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan"]:
+    if _is_creature_kind(kind):
         visual.set_meta("ability_count_seen", int(state.get("ability_count", 0)))
         visual.set_meta("last_health", float(state.get("health", -1.0)))
+        _update_creature_health_display(visual, kind, state, float(state.get("health", -1.0)))
     if kind in ["foundation", "wall", "door", "chest"]:
         visual.set_meta("building_level", int(state.get("building_level", 1)))
     var world := get_tree().current_scene.get_node_or_null("World")
@@ -857,6 +860,48 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         if not initial_ability.is_empty():
             visual.set_meta("last_ability", initial_ability)
         _remote_avatars[key] = visual
+
+
+func _is_creature_kind(kind: String) -> bool:
+    return kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan"]
+
+func _creature_default_max_health(kind: String) -> float:
+    var values := {
+        "dinosaur": 180.0, "bear": 260.0, "lion": 220.0, "godzilla": 5000.0,
+        "baby_godzilla": 1000.0, "leviathan": 1800.0, "raptor": 1500.0,
+        "triceratops": 2400.0, "spinosaurus": 3600.0, "pteranodon": 1100.0,
+        "stegosaurus": 2100.0, "brachiosaurus": 3200.0, "ankylosaurus": 2600.0,
+        "parasaurolophus": 1800.0, "dilophosaurus": 1250.0,
+        "boss_dragon": 9000.0, "boss_titan": 14000.0
+    }
+    return float(values.get(kind, 100.0))
+
+func _update_creature_health_display(creature: Node3D, kind: String, state: Dictionary, current_health: float) -> void:
+    if not is_instance_valid(creature) or current_health < 0.0:
+        return
+    var max_health := float(state.get("max_health", creature.get_meta("max_health", _creature_default_max_health(kind))))
+    max_health = maxf(max_health, current_health, 1.0)
+    creature.set_meta("max_health", max_health)
+    var label := creature.get_node_or_null("CreatureHealthDisplay") as Label3D
+    if label == null:
+        label = Label3D.new()
+        label.name = "CreatureHealthDisplay"
+        label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        label.no_depth_test = true
+        label.font_size =  thirty if false else  thirty
+        label.font_size =  thirty
+        label.pixel_size = 0.004
+        label.outline_size = 9
+        label.modulate = Color(0.82, 1.0, 0.82, 1.0)
+        label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        label.position = Vector3(0.0, 3.35 if not kind in ["godzilla", "boss_dragon", "boss_titan", "leviathan"] else 7.0, 0.0)
+        creature.add_child(label)
+    var ratio := clampf(current_health / max_health, 0.0, 1.0)
+    var filled := roundi(ratio * 10.0)
+    var bar := "█".repeat(filled) + "░".repeat(10 - filled)
+    label.text = "%s  %s  %d/%d" % [kind.to_upper(), bar, roundi(current_health), roundi(max_health)]
+    label.modulate = Color(0.45, 1.0, 0.48) if ratio > 0.55 else (Color(1.0, 0.72, 0.20) if ratio > 0.25 else Color(1.0, 0.28, 0.20))
+    label.visible = ratio < 0.999 or bool(state.get("in_combat", false))
 
 func _on_structure_removed(structure_id: String) -> void:
     var key := "structure_" + structure_id
