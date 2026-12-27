@@ -149,8 +149,13 @@ func _create_inventory_hud() -> void:
     _inventory_layer = layer
     _inventory_label = Label.new()
     _inventory_label.position = Vector2(18, 54)
-    _inventory_label.add_theme_font_size_override("font_size", 17)
+    _inventory_label.size = Vector2(minf(300.0, get_viewport().get_visible_rect().size.x * 0.48), 48.0)
+    _inventory_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _inventory_label.add_theme_font_size_override("font_size", 13)
     _inventory_label.add_theme_color_override("font_color", Color.WHITE)
+    _inventory_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.045, 0.9))
+    _inventory_label.add_theme_constant_override("shadow_offset_x", 1)
+    _inventory_label.add_theme_constant_override("shadow_offset_y", 1)
     layer.add_child(_inventory_label)
     var toggle := Button.new()
     toggle.text = "РЮКЗАК  [I]"
@@ -567,7 +572,7 @@ func _update_weapon_visual() -> void:
 
 func _refresh_inventory() -> void:
     if is_instance_valid(_inventory_label):
-        _inventory_label.text = "Дерево %d | Камень %d | Металл %d | Золото %d | Уголь %d | Кристалл %d | Сера %d | Мясо %d | Вода %d | %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("metal", 0)), int(inventory.get("gold", 0)), int(inventory.get("coal", 0)), int(inventory.get("crystal", 0)), int(inventory.get("sulfur", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon]
+        _inventory_label.text = "ДЕРЕВО %d  КАМЕНЬ %d  МЕТАЛЛ %d\nМЯСО %d  ВОДА %d  •  %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("metal", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon.to_upper()]
     if is_instance_valid(_inventory_panel) and _inventory_panel.visible:
         _refresh_inventory_grid()
 

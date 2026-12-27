@@ -289,15 +289,15 @@ func _capture_game_screenshots(player: CharacterBody3D) -> void:
     var screenshot_dir := ProjectSettings.globalize_path("res://../build/screenshots")
     DirAccess.make_dir_recursive_absolute(screenshot_dir)
     await get_tree().create_timer(2.0).timeout
+    await RenderingServer.frame_post_draw
     var image := get_viewport().get_texture().get_image()
-    image.flip_y()
     var result := image.save_png(screenshot_dir.path_join("01-third-person-spawn.png"))
     print("SURVIVAK screenshot spawn: %s" % error_string(result))
     var camera_pivot: Node3D = player.get_node_or_null("CameraPivot")
     if camera_pivot != null:
         camera_pivot.rotation.x = deg_to_rad(-18.0)
         player.rotate_y(deg_to_rad(34.0))
+    await RenderingServer.frame_post_draw
     image = get_viewport().get_texture().get_image()
-    image.flip_y()
     result = image.save_png(screenshot_dir.path_join("02-island-view.png"))
     print("SURVIVAK screenshot island: %s" % error_string(result))
