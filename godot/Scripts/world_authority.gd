@@ -279,7 +279,7 @@ func _tick_creatures() -> void:
                         elif multiplayer.multiplayer_peer == null and victim_id == "offline_player":
                             survival_snapshot_received.emit(ability_stats.duplicate(true))
         # Приручённые хищники получают отдельный боевой ИИ по команде «Атаковать» или «Защищать».
-        if tamed and command in ["attack", "defend"] and owner == target_id:
+        if tamed and command in ["attack", "defend"] and player_positions.has(owner):
             var pet_target_id := ""
             var pet_target_distance := 99999.0
             var pet_attack_range := 3.8
