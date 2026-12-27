@@ -77,7 +77,8 @@ func initialize_server() -> void:
         var world_machines := [
             ["buggy_display", "buggy", Vector3(9.0, 0.0, 14.0)],
             ["copters_display", "helicopter", Vector3(-12.0, 0.0, 15.0)],
-            ["stone_crusher_display", "crusher", Vector3(14.0, 0.0, -12.0)]
+            ["stone_crusher_display", "crusher", Vector3(14.0, 0.0, -12.0)],
+            ["survivor_workbench", "workbench", Vector3(-8.0, 0.0, 54.0)]
         ]
         for machine in world_machines:
             var machine_id := str(machine[0])
@@ -304,7 +305,7 @@ func register_structure_server(structure_id: String, kind: String, position: Vec
         owner_account_id: String, lock_code: String = "") -> void:
     if not _is_authority() or structure_id.is_empty() or structure_id.length() > 80:
         return
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "ore_iron", "ore_crystal", "ore_sulfur"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "ore_iron", "ore_crystal", "ore_sulfur"]
     if ground_aligned_kinds.has(kind):
         position.y = _terrain_surface_height(position.x, position.z)
     var entry := {
@@ -805,7 +806,11 @@ func request_craft_item(item_id: String) -> void:
         "hatchet": {"cost": {"wood": 10, "stone": 8, "metal": 2}, "amount": 1},
         "campfire": {"cost": {"wood": 18, "stone": 12}, "amount": 1},
         "wood_armor": {"cost": {"wood": 15, "fiber": 20}, "amount": 1},
-        "metal_armor": {"cost": {"metal": 25, "fiber": 10}, "amount": 1}
+        "metal_armor": {"cost": {"metal": 25, "fiber": 10}, "amount": 1},
+        "bow": {"cost": {"wood": 18, "fiber": 14}, "amount": 1},
+        "club": {"cost": {"wood": 14, "fiber": 4}, "amount": 1},
+        "workbench": {"cost": {"wood": 35, "stone": 12, "fiber": 10}, "amount": 1},
+        "barrel": {"cost": {"wood": 18, "metal": 2}, "amount": 1}
     }
     if not recipes.has(item_id):
         return
