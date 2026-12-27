@@ -958,6 +958,10 @@ func _to_vector3(value: Variant) -> Vector3:
         return Vector3(float(value[0]), float(value[1]), float(value[2]))
     return Vector3.ZERO
 
+
+func _is_creature_kind(kind: String) -> bool:
+    return kind in ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan"]
+
 func _publish_structure(structure_id: String) -> void:
     if structures.has(structure_id):
         if multiplayer.multiplayer_peer != null and multiplayer.is_server():
@@ -1424,11 +1428,20 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
                 inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
             else:
                 inventory_snapshot_received.emit(inventory.duplicate(true))
-        structures.erase(target_id)
-        if peer_id > 0:
-            structure_removed.rpc(target_id)
+        if _is_creature_kind(target_kind):
+            entry["health"] = 0.0
+            entry["dead"] = true
+            entry["dead_at"] = Time.get_unix_time_from_system()
+            entry["last_damage"] = damage
+            entry["last_weapon"] = weapon_id
+            structures[target_id] = entry
+            _publish_structure(target_id)
         else:
-            structure_removed_received.emit(target_id)
+            structures.erase(target_id)
+            if peer_id > 0:
+                structure_removed.rpc(target_id)
+            else:
+                structure_removed_received.emit(target_id)
     else:
         structures[target_id] = entry
         _publish_structure(target_id)
@@ -1442,7 +1455,10 @@ func request_melee_attack(target_id: String) -> void:
     if account_id.is_empty() or not structures.has(target_id) or not player_positions.has(account_id):
         return
     var entry: Dictionary = structures[target_id]
-    if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
+    var target_kind := str(entry.get("kind", ""))
+    if not (_is_creature_kind(target_kind) or target_kind in ["wall", "door", "godzilla_egg"]):
+        return
+    if bool(entry.get("dead", false)):
         return
     if _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", []))) > 3.2:
         return
@@ -1450,7 +1466,6 @@ func request_melee_attack(target_id: String) -> void:
     if now - float(action_times.get(peer_id, 0.0)) < 0.65:
         return
     action_times[peer_id] = now
-    var target_kind := str(entry.get("kind", ""))
     var damage := 25.0
     if target_kind == "godzilla":
         damage = 8.0
@@ -1458,13 +1473,18 @@ func request_melee_attack(target_id: String) -> void:
         damage = 35.0
     elif target_kind in ["bear", "dinosaur", "leviathan"]:
         damage = 40.0
-    entry["health"] = float(entry.get("health", 100.0)) - damage
-    if float(entry["health"]) <= 0.0:
+    entry["last_damage"] = damage
+    entry["last_weapon"] = "melee"
+    entry["health"] = maxf(0.0, float(entry.get("health", 100.0)) - damage)
+    if float(entry["health"]) <= 0.0 and _is_creature_kind(target_kind):
+        entry["dead"] = true
+        entry["dead_at"] = Time.get_unix_time_from_system()
+    elif float(entry["health"]) <= 0.0:
         structures.erase(target_id)
         structure_removed.rpc(target_id)
-    else:
-        structures[target_id] = entry
-        _publish_structure(target_id)
+        return
+    structures[target_id] = entry
+    _publish_structure(target_id)
 
 @rpc("authority", "call_remote", "reliable")
 func survival_snapshot(stats: Dictionary) -> void:
