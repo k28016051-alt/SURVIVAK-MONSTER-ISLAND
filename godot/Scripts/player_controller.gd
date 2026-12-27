@@ -33,6 +33,8 @@ func _ready() -> void:
     add_to_group("player")
     _ensure_player_visual()
     camera.current = true
+    # Start with a slight downward third-person angle so the survivor and terrain stay in frame.
+    camera_pivot.rotation.x = deg_to_rad(-12.0)
 
 func _ensure_player_visual() -> void:
     # Не оставляем игрока невидимым, даже если сцена была собрана без PlayerModel.
