@@ -278,4 +278,26 @@ func _spawn_local_player() -> void:
     player.global_position = Vector3(spawn_x, spawn_height, spawn_z)
     player.velocity = Vector3.ZERO
     _local_player_spawned = true
+    if OS.get_environment("SURVIVAK_CAPTURE_SCREENSHOTS") == "1" and not OS.has_feature("mobile"):
+        _schedule_game_screenshots(player)
     print("SURVIVAK: local 3D player spawned.")
+
+func _schedule_game_screenshots(player: CharacterBody3D) -> void:
+    _capture_game_screenshots(player)
+
+func _capture_game_screenshots(player: CharacterBody3D) -> void:
+    var screenshot_dir := ProjectSettings.globalize_path("res://../build/screenshots")
+    DirAccess.make_dir_recursive_absolute(screenshot_dir)
+    await get_tree().create_timer(2.0).timeout
+    var image := get_viewport().get_texture().get_image()
+    image.flip_y()
+    var result := image.save_png(screenshot_dir.path_join("01-third-person-spawn.png"))
+    print("SURVIVAK screenshot spawn: %s" % error_string(result))
+    var camera_pivot: Node3D = player.get_node_or_null("CameraPivot")
+    if camera_pivot != null:
+        camera_pivot.rotation.x = deg_to_rad(-18.0)
+        player.rotate_y(deg_to_rad(34.0))
+    image = get_viewport().get_texture().get_image()
+    image.flip_y()
+    result = image.save_png(screenshot_dir.path_join("02-island-view.png"))
+    print("SURVIVAK screenshot island: %s" % error_string(result))

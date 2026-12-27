@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#10251c"/>
+  <circle cx="256" cy="256" r="198" fill="#1e4632" stroke="#65a85a" stroke-width="18"/>
+  <path d="M92 352c75-24 153-22 226 6 38 14 70 13 102 2v72H92z" fill="#b99a5a"/>
+  <path d="M122 300c12-68 57-112 118-112 48 0 86 25 108 67l-42 10c-18-25-41-38-68-38-49 0-82 30-96 75z" fill="#75ad55"/>
+  <path d="M336 255c34 8 58 31 64 65l-33 5c-4-19-17-31-39-36z" fill="#75ad55"/>
+  <path d="M180 205l18-49 25 48m31 1 21-55 20 57" fill="none" stroke="#75ad55" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="336" cy="244" r="12" fill="#d9e6b2"/>
+  <circle cx="340" cy="244" r="5" fill="#1b2a20"/>
+  <path d="M188 324l-31 89m112-86 25 86" fill="none" stroke="#75ad55" stroke-width="34" stroke-linecap="round"/>
+  <text x="256" y="472" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="38" fill="#e8efe2">SURVIVAK</text>
+</svg>

@@ -149,7 +149,7 @@ func _setup_procedural_animation_tree() -> void:
                 end_position.x += 0.12
             animation.track_insert_key(track, 0.5, end_position)
             animation.track_insert_key(track, 1.0, _visual.position)
-        var animation_name := state_name
+        var animation_name: String = state_name
         player.add_animation(animation_name, animation)
         var node := AnimationNodeAnimation.new()
         node.animation = animation_name
