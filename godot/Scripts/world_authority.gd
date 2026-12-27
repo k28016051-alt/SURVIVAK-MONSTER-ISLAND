@@ -566,6 +566,8 @@ func send_world_snapshot(peer_id: int) -> void:
         player_state_changed.rpc_id(peer_id, str(account_id), _to_vector3(player_positions[account_id]))
 
 func _account_for_peer(peer_id: int) -> String:
+    if peer_id == 0 and multiplayer.multiplayer_peer == null:
+        return "offline_player"
     var root := get_parent()
     if root != null and root.has_method("get_account_id"):
         return str(root.get_account_id(peer_id))
