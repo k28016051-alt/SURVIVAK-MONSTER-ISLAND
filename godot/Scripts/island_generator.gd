@@ -693,22 +693,25 @@ func _create_rocks() -> void:
     # Угловатые валуны с разной высотой и скошенными гранями вместо одинаковых гладких сфер.
     for i in rock_count:
         var rock := MeshInstance3D.new()
-        var mesh := CylinderMesh.new()
+        var mesh := SphereMesh.new()
         var radius := _rng.randf_range(0.62, 2.05)
-        mesh.radial_segments = _rng.randi_range(7, 9)
-        mesh.top_radius = radius * _rng.randf_range(0.24, 0.58)
-        mesh.bottom_radius = radius * _rng.randf_range(0.82, 1.18)
-        mesh.height = radius * _rng.randf_range(0.82, 1.42)
+        mesh.radial_segments = _rng.randi_range(8, 11)
+        mesh.rings = 5
+        mesh.radius = radius
+        mesh.height = radius * _rng.randf_range(0.72, 1.28)
         rock.mesh = mesh
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(5.0, island_radius * 0.8)
         var rock_x := cos(angle) * distance
         var rock_z := sin(angle) * distance
-        rock.position = Vector3(rock_x, _terrain_height(rock_x, rock_z) + mesh.height * 0.30, rock_z)
+        rock.position = Vector3(rock_x, _terrain_height(rock_x, rock_z) + mesh.height * 0.40, rock_z)
         rock.rotation = Vector3(_rng.randf_range(-0.28, 0.28), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.28, 0.28))
         rock.scale = Vector3(_rng.randf_range(0.8, 1.5), _rng.randf_range(0.72, 1.12), _rng.randf_range(0.8, 1.4))
         var stone_tone := _rng.randf_range(0.88, 1.12)
-        rock.material_override = _material(Color(0.30, 0.32, 0.31) * stone_tone)
+        var rock_material := _material(Color(0.30, 0.32, 0.31) * stone_tone)
+        rock_material.roughness = _rng.randf_range(0.84, 0.98)
+        rock_material.normal_scale = 1.18
+        rock.material_override = rock_material
         add_child(rock)
 
 func _create_rock_scatter() -> void:
