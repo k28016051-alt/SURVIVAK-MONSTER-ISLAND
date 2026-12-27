@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/dinosaur_egg.gd" id="1_egg"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_egg"]
+radius = 0.85
+
+[node name="DinosaurEgg" type="Area3D"]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_egg")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1, 0)
+shape = SubResource("SphereShape3D_egg")
