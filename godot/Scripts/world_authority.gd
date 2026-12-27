@@ -947,7 +947,7 @@ func _save_world() -> void:
         profiles_file.close()
 
 func _align_saved_structure_positions() -> void:
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "resource_tree", "resource_rock"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur", "resource_tree", "resource_rock"]
     # Starter wildlife was previously placed behind the central ridge, outside the
     # player's first view. Move only the untouched wild starter set into the visible
     # coastal valley; player-owned/tamed creatures and player buildings are preserved.
