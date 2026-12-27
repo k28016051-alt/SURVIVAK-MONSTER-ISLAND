@@ -18,7 +18,7 @@ func _ready() -> void:
     _rng.seed = 734921
     # CI screenshot mode keeps the same terrain/materials/player but trims distant props
     # so software rendering can finish quickly. Android gameplay keeps full density.
-    var preview_mode := get_parent().get_parent().get_meta("preview_mode", false) if get_parent().get_parent() != null else false
+    var preview_mode: bool = bool(get_parent().get_parent().get_meta("preview_mode", false)) if get_parent().get_parent() != null else false
     if preview_mode:
         tree_count = 34
         rock_count = 24
