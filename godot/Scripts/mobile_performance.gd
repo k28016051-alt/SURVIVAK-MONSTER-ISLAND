@@ -33,9 +33,9 @@ func _ready() -> void:
         var sun := world.get_node_or_null("Sun") as DirectionalLight3D
         if sun != null:
             sun.shadow_enabled = true
-            sun.directional_shadow_max_distance = 60.0
-            sun.shadow_bias = 0.045
-            sun.shadow_normal_bias = 0.85
+            sun.directional_shadow_max_distance = 76.0
+            sun.shadow_bias = 0.035
+            sun.shadow_normal_bias = 0.72
         var world_environment := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
         if world_environment != null and world_environment.environment != null:
             var mobile_environment := world_environment.environment
