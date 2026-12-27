@@ -266,10 +266,16 @@ func _spawn_local_player() -> void:
     var player := PLAYER_SCENE.instantiate()
     player.name = "LocalPlayer"
     players.add_child(player)
-    var spawn_height: float = 1.1
+    # Спавним не на вершине центральной горы, а на более пологом участке.
+    # Корень CharacterBody3D находится на уровне ступней, поэтому большой
+    # вертикальный отступ здесь не нужен.
+    var spawn_x: float = 0.0
+    var spawn_z: float = 38.0
+    var spawn_height: float = 0.08
     var island := get_node_or_null("World")
     if island != null and island.has_method("get_terrain_height"):
-        spawn_height = float(island.call("get_terrain_height", 0.0, 0.0)) + 1.1
-    player.global_position = Vector3(0.0, spawn_height, 0.0)
+        spawn_height += float(island.call("get_terrain_height", spawn_x, spawn_z))
+    player.global_position = Vector3(spawn_x, spawn_height, spawn_z)
+    player.velocity = Vector3.ZERO
     _local_player_spawned = true
     print("SURVIVAK: local 3D player spawned.")
