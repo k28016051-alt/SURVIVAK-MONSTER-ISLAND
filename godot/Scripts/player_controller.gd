@@ -85,6 +85,8 @@ func _unhandled_input(event: InputEvent) -> void:
             _use_player_ability("shockwave")
         elif event.keycode == KEY_R:
             _use_player_ability("dash")
+        elif event.keycode == KEY_P:
+            _cycle_nearest_pet_command()
     if event is InputEventKey and event.pressed:
         var weapon_keys := {KEY_1: "club", KEY_2: "spear", KEY_3: "bow", KEY_4: "pistol", KEY_5: "shotgun", KEY_6: "rifle", KEY_7: "rpg"}
         if weapon_keys.has(event.keycode):
@@ -394,6 +396,42 @@ func _create_ability_hud() -> void:
     _ability_status.text = "СПОСОБНОСТИ"
     _ability_status.add_theme_font_size_override("font_size", 11)
     panel.add_child(_ability_status)
+
+func _cycle_nearest_pet_command() -> void:
+    if _authority == null:
+        return
+    var nearest_id := ""
+    var nearest_distance := 18.0
+    var nearest_state: Dictionary = {}
+    for structure_id in _authority.structures.keys():
+        var state: Dictionary = _authority.structures[structure_id]
+        if not bool(state.get("tamed", false)):
+            continue
+        if str(state.get("owner", "")) != "offline_player" and multiplayer.multiplayer_peer == null:
+            continue
+        var position_data = state.get("position", [0.0, 0.0, 0.0])
+        if not position_data is Array or position_data.size() < 3:
+            continue
+        var pet_position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+        var distance := global_position.distance_to(pet_position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest_id = str(structure_id)
+            nearest_state = state
+    if nearest_id.is_empty():
+        if is_instance_valid(_ability_status):
+            _ability_status.text = "Рядом нет приручённого питомца"
+        return
+    var commands := ["follow", "defend", "attack"]
+    var current := str(nearest_state.get("pet_command", "follow"))
+    var next_index := (commands.find(current) + 1) % commands.size()
+    var next_command := commands[next_index]
+    if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+        _authority.request_pet_command.rpc_id(1, nearest_id, next_command)
+    else:
+        _authority.request_pet_command(nearest_id, next_command)
+    if is_instance_valid(_ability_status):
+        _ability_status.text = "Питомец: " + {"follow": "Следовать", "defend": "Защищать", "attack": "Атаковать"}[next_command]
 
 func _use_player_ability(ability_id: String) -> void:
     if _authority == null:
