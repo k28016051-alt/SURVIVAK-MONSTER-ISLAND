@@ -319,13 +319,13 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform vec4 leaf_tint : source_color;
 void vertex() {
     float sway = sin(TIME * 1.35 + VERTEX.x * 1.7 + VERTEX.z * 1.2);
-    VERTEX.x += sway * 0.045 * max(VERTEX.y, 0.0);
-    VERTEX.z += cos(TIME * 1.05 + VERTEX.x * 1.3) * 0.025 * max(VERTEX.y, 0.0);
+    VERTEX.x += sway * 0.055 * max(VERTEX.y, 0.0);
+    VERTEX.z += cos(TIME * 1.18 + VERTEX.x * 1.3) * 0.032 * max(VERTEX.y, 0.0);
 }
 void fragment() {
-    float variation = 0.92 + 0.08 * sin(UV.x * 31.0 + UV.y * 19.0);
+    float variation = 0.88 + 0.12 * sin(UV.x * 31.0 + UV.y * 19.0);
     ALBEDO = leaf_tint.rgb * COLOR.rgb * variation;
-    ROUGHNESS = 0.92;
+    ROUGHNESS = 0.95;
 }
 """
     var material := ShaderMaterial.new()
