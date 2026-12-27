@@ -117,6 +117,7 @@ func initialize_server() -> void:
             if not structures.has(ore_id):
                 register_structure_server(ore_id, str(deposit[1]), deposit[2], "world")
                 structures[ore_id]["health"] = 100.0
+            structures[ore_id]["max_health"] = 100.0
         # Nearby trees and stone outcrops are real harvest targets, not only scenery.
         var harvest_nodes := [
             ["harvest_tree_a", "resource_tree", Vector3(-15.0, 0.0, 48.0), 96.0],
@@ -135,6 +136,7 @@ func initialize_server() -> void:
             if not structures.has(node_id):
                 register_structure_server(node_id, str(node_data[1]), node_data[2], "world")
                 structures[node_id]["health"] = float(node_data[3])
+            structures[node_id]["max_health"] = float(node_data[3])
         if world_pickups.is_empty():
             world_pickups = {"wood_a": {"item": "wood", "amount": 15, "position": [3.0, 0.6, 2.0]}, "stone_a": {"item": "stone", "amount": 10, "position": [-4.0, 0.6, 3.0]}, "wood_b": {"item": "wood", "amount": 20, "position": [7.0, 0.6, -5.0]}, "meat_a": {"item": "meat", "amount": 3, "position": [-7.0, 0.6, -4.0]}, "water_a": {"item": "water", "amount": 3, "position": [5.0, 0.6, 8.0]}}
 
@@ -150,11 +152,28 @@ func _process(delta: float) -> void:
     if _survival_elapsed >= 1.0:
         _survival_elapsed = 0.0
         _tick_survival()
+        _tick_resource_respawns()
     _save_elapsed += delta
     if _save_elapsed >= 30.0:
         _save_elapsed = 0.0
         _save_world()
 
+
+func _tick_resource_respawns() -> void:
+    var now := Time.get_unix_time_from_system()
+    for resource_id in structures.keys():
+        var entry: Dictionary = structures[resource_id]
+        if not bool(entry.get("depleted", false)):
+            continue
+        if now < float(entry.get("respawn_at", now + 1.0)):
+            continue
+        entry["health"] = float(entry.get("max_health", 100.0))
+        entry.erase("depleted")
+        entry.erase("respawn_at")
+        entry.erase("last_damage")
+        entry.erase("last_weapon")
+        structures[resource_id] = entry
+        _publish_structure(str(resource_id))
 
 func _tick_creatures() -> void:
     var player_ids := player_positions.keys()
@@ -1428,6 +1447,11 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
                 inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
             else:
                 inventory_snapshot_received.emit(inventory.duplicate(true))
+            entry["health"] = 0.0
+            entry["depleted"] = true
+            entry["respawn_at"] = Time.get_unix_time_from_system() + 180.0
+            structures[target_id] = entry
+            _publish_structure(target_id)
         if _is_creature_kind(target_kind):
             entry["health"] = 0.0
             entry["dead"] = true
