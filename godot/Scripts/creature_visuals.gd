@@ -89,6 +89,13 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
     if spiked:
         for i in 7:
             _cone(root, Vector3(0, (2.05 - float(i) * 0.08) * size, (-0.78 + float(i) * 0.34) * size), Vector3(0.16, 0.38, 0.16) * size, skin.darkened(0.22))
+    # Небольшие парные спинные щитки продолжают силуэт от плеч к основанию хвоста.
+    for side in [-1.0, 1.0]:
+        for i in 7:
+            var ridge_z: float = -0.48 + float(i) * 0.29
+            var ridge_y: float = 1.88 - float(i) * 0.075
+            var ridge_size: float = 0.105 - float(i) * 0.006
+            _cone(root, Vector3(side * 0.29 * size, ridge_y * size, ridge_z * size), Vector3(ridge_size, ridge_size * 1.65, ridge_size) * size, skin.lightened(0.12), Vector3(0, 0, side * -0.22))
     # Небольшие костяные щитки и чешуйчатый рисунок вдоль боков.
     var scale_mesh := SphereMesh.new()
     scale_mesh.radial_segments = 10
