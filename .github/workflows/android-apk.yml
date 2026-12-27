@@ -24,20 +24,22 @@ jobs:
           lfs: true
 
       - name: Verify bundled 3D assets without external download dependencies
+        shell: bash
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          folder = Path("godot/Assets/Imported")
-          folder.mkdir(parents=True, exist_ok=True)
-          valid = 0
-          for path in sorted(folder.glob("*.glb")):
-              data = path.read_bytes()
-              if len(data) < 100 or data[:4] != b"glTF":
-                  raise SystemExit(f"Invalid GLB asset: {path} ({len(data)} bytes)")
-              valid += 1
-              print(f"Verified bundled model: {path.name} ({len(data):,} bytes)")
-          print(f"Verified {valid} bundled GLB model(s). Missing models use procedural fallback.")
-          PY
+          mkdir -p godot/Assets/Imported
+          valid=0
+          for path in godot/Assets/Imported/*.glb; do
+            [ -f "$path" ] || continue
+            magic="$(dd if="$path" bs=1 count=4 2>/dev/null)"
+            bytes="$(wc -c < "$path")"
+            if [ "$magic" != "glTF" ] || [ "$bytes" -lt 100 ]; then
+              echo "Invalid GLB asset: $path ($bytes bytes)"
+              exit 1
+            fi
+            valid=$((valid + 1))
+            echo "Verified bundled model: $path ($bytes bytes)"
+          done
+          echo "Verified $valid bundled GLB model(s). Missing models use procedural fallback."
 
       - name: Configure Godot export templates and Android SDK
         run: |
