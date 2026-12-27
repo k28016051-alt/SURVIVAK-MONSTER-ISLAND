@@ -30,26 +30,26 @@ func _apply_cycle() -> void:
     if is_instance_valid(_sun):
         _sun.rotation_degrees.x = -90.0 * daylight + 8.0
         _sun.rotation_degrees.y = -32.0 + _time_of_day * 360.0
-        _sun.light_energy = lerpf(0.10, 1.32, daylight)
-        _sun.light_color = Color(0.48, 0.58, 0.82).lerp(Color(1.0, 0.84, 0.64), daylight)
+        _sun.light_energy = lerpf(0.08, 1.38, daylight)
+        _sun.light_color = Color(0.42, 0.52, 0.78).lerp(Color(1.0, 0.82, 0.60), daylight)
     if _environment == null:
         return
-    _environment.ambient_light_energy = lerpf(0.18, 0.88, daylight)
-    _environment.background_color = Color(0.025, 0.045, 0.095).lerp(Color(0.48, 0.69, 0.84), daylight)
+    _environment.ambient_light_energy = lerpf(0.16, 0.92, daylight)
+    _environment.background_color = Color(0.018, 0.032, 0.082).lerp(Color(0.52, 0.72, 0.86), daylight)
     # Обновляем реальный купол неба, чтобы рассвет и ночь меняли весь горизонт.
     if _environment.sky != null:
         var sky_material := _environment.sky.sky_material as ProceduralSkyMaterial
         if sky_material != null:
-            sky_material.sky_top_color = Color(0.008, 0.016, 0.045).lerp(Color(0.055, 0.19, 0.34), daylight)
-            sky_material.sky_horizon_color = Color(0.035, 0.055, 0.10).lerp(Color(0.62, 0.76, 0.82), daylight)
+            sky_material.sky_top_color = Color(0.006, 0.012, 0.038).lerp(Color(0.045, 0.17, 0.32), daylight)
+            sky_material.sky_horizon_color = Color(0.025, 0.045, 0.09).lerp(Color(0.66, 0.78, 0.84), daylight)
             sky_material.ground_bottom_color = Color(0.008, 0.012, 0.022).lerp(Color(0.055, 0.075, 0.075), daylight)
             sky_material.ground_horizon_color = Color(0.025, 0.04, 0.07).lerp(Color(0.42, 0.52, 0.50), daylight)
     _environment.fog_enabled = _weather_index != 0
     if _weather_index == 1:
         _environment.fog_light_color = Color(0.58, 0.66, 0.68)
-        _environment.fog_density = 0.004
+        _environment.fog_density = 0.0035
     elif _weather_index == 2:
         _environment.fog_light_color = Color(0.24, 0.29, 0.34)
-        _environment.fog_density = 0.009
+        _environment.fog_density = 0.0075
     else:
         _environment.fog_density = 0.0
