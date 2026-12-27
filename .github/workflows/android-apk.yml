@@ -28,9 +28,9 @@ jobs:
           apt-get update
           apt-get install -y curl python3
           mkdir -p godot/Assets/Imported
-          for model in tyrannosaurus-rex velociraptor triceratops pteranodon stegosaurus brachiosaurus ankylosaurus; do
+          for model in tyrannosaurus-rex velociraptor triceratops pteranodon stegosaurus brachiosaurus ankylosaurus spinosaurus parasaurolophus dilophosaurus; do
             curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 \
-              "https://models.vinish.dev/dinosaurs/${model}.glb" \
+              "https://models.vinish.dev/premium-dinosaurs/${model}.glb" \
               --output "godot/Assets/Imported/${model}.glb"
           done
           curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 \
