@@ -103,10 +103,10 @@ float noise2(vec2 p) {
 float fbm(vec2 p) {
     float value = 0.0;
     float amplitude = 0.5;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
         value += noise2(p) * amplitude;
-        p *= 2.03;
-        amplitude *= 0.5;
+        p *= 2.11;
+        amplitude *= 0.48;
     }
     return value;
 }
@@ -115,19 +115,19 @@ void vertex() {
     terrain_height = VERTEX.y;
 }
 void fragment() {
-    float broad = fbm(terrain_position * 0.029);
-    float detail = fbm(terrain_position * 0.235);
-    float micro = noise2(terrain_position * 2.0);
-    float grain = noise2(terrain_position * 6.0);
+    float broad = fbm(terrain_position * 0.024);
+    float detail = fbm(terrain_position * 0.27);
+    float micro = noise2(terrain_position * 2.35);
+    float grain = noise2(terrain_position * 7.2);
     float slope = 1.0 - clamp(NORMAL.y, 0.0, 1.0);
-    float elevation = smoothstep(2.0, 8.5, terrain_height);
+    float elevation = smoothstep(1.7, 9.2, terrain_height);
     float rock_mask = smoothstep(0.24, 0.62, slope + broad * 0.22);
     float grass_mask = smoothstep(0.20, 0.72, detail + broad * 0.20);
-    vec3 deep_grass = vec3(0.045, 0.135, 0.045);
+    vec3 deep_grass = vec3(0.035, 0.115, 0.038);
     vec3 sun_grass = vec3(0.19, 0.31, 0.085);
     vec3 dry_grass = vec3(0.29, 0.30, 0.12);
     vec3 stone_dark = vec3(0.16, 0.18, 0.17);
-    vec3 stone_light = vec3(0.34, 0.35, 0.32);
+    vec3 stone_light = vec3(0.39, 0.40, 0.37);
     vec3 sand_dark = vec3(0.40, 0.31, 0.19);
     vec3 sand_light = vec3(0.68, 0.56, 0.36);
     vec3 grass = mix(deep_grass, sun_grass, grass_mask);
