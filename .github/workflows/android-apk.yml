@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: barichello/godot-ci:4.8
+    env:
+      HAS_ANDROID_RELEASE_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -191,5 +193,37 @@ jobs:
         with:
           name: SURVIVAK-ANDROID-APK
           path: godot/build/android/SURVIVAK_MONSTER_ISLAND.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      # A Play Store AAB is created only after the owner adds a private upload key
+      # to GitHub Actions secrets. The debug APK above remains independently usable.
+      - name: Export signed Google Play AAB
+        if: ${{ env.HAS_ANDROID_RELEASE_KEY == 'true' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/survivak-upload-key.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          sed -i "/^\\[preset.0.options\\]/a package/keystore/release=\\"$KEYSTORE_PATH\\"\\npackage/keystore/release_user=\\"$ANDROID_KEY_ALIAS\\"\\npackage/keystore/release_password=\\"$ANDROID_KEY_PASSWORD\\"\\ngradle_build/use_gradle_build=true\\ngradle_build/export_format=1" godot/export_presets.cfg
+          mkdir -p godot/build/android
+          cd godot
+          godot --headless --verbose --export-release "Android" build/android/SURVIVAK_MONSTER_ISLAND.aab
+          test -s build/android/SURVIVAK_MONSTER_ISLAND.aab
+          echo "Signed AAB size:"
+          du -h build/android/SURVIVAK_MONSTER_ISLAND.aab
+
+      - name: Upload Google Play AAB
+        if: ${{ env.HAS_ANDROID_RELEASE_KEY == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SURVIVAK-GOOGLE-PLAY-AAB
+          path: godot/build/android/SURVIVAK_MONSTER_ISLAND.aab
           if-no-files-found: error
           retention-days: 30
