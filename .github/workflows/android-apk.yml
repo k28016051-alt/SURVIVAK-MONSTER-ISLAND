@@ -211,7 +211,23 @@ jobs:
           KEYSTORE_PATH="$RUNNER_TEMP/survivak-upload-key.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
-          sed -i "/^\\[preset.0.options\\]/a package/keystore/release=\\"$KEYSTORE_PATH\\"\\npackage/keystore/release_user=\\"$ANDROID_KEY_ALIAS\\"\\npackage/keystore/release_password=\\"$ANDROID_KEY_PASSWORD\\"\\ngradle_build/use_gradle_build=true\\ngradle_build/export_format=1" godot/export_presets.cfg
+          python3 - <<'PY'
+          from pathlib import Path
+          preset = Path("godot/export_presets.cfg")
+          content = preset.read_text()
+          marker = "[preset.0.options]\\n"
+          settings = (
+              f'package/keystore/release="{Path("'"$KEYSTORE_PATH"'")}"\\n'
+              f'package/keystore/release_user="'"$ANDROID_KEY_ALIAS"'"\\n'
+              f'package/keystore/release_password="'"$ANDROID_KEY_PASSWORD"'"\\n'
+              "gradle_build/use_gradle_build=true\\n"
+              "gradle_build/export_format=1\\n"
+          )
+          if marker not in content:
+              raise SystemExit("Android export preset options section is missing")
+          content = content.replace(marker, marker + settings, 1)
+          preset.write_text(content)
+          PY
           mkdir -p godot/build/android
           cd godot
           godot --headless --verbose --export-release "Android" build/android/SURVIVAK_MONSTER_ISLAND.aab
