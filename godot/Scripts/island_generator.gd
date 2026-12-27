@@ -292,6 +292,16 @@ func _create_trees() -> void:
         trunk.position = Vector3(x, ground_y + height * 0.5, z)
         trunk.material_override = _material(Color(0.25, 0.13, 0.07))
         add_child(trunk)
+        # Корневые наплывы связывают ствол с землёй и убирают эффект столба.
+        var root_flare := MeshInstance3D.new()
+        var root_mesh := SphereMesh.new()
+        root_mesh.radial_segments = 8
+        root_mesh.rings = 5
+        root_flare.mesh = root_mesh
+        root_flare.position = Vector3(x, ground_y + 0.18, z)
+        root_flare.scale = Vector3(0.62, 0.34, 0.62)
+        root_flare.material_override = _material(Color(0.23, 0.12, 0.065))
+        add_child(root_flare)
         # Наклонные ветви соединяют ствол с кроной и ломают силуэт простого цилиндра.
         for branch_index in 5:
             var branch := MeshInstance3D.new()
@@ -506,15 +516,15 @@ func _create_palms() -> void:
         trunk.rotation.x = sin(angle) * 0.10
         trunk.material_override = _material(Color(0.38, 0.25, 0.12))
         add_child(trunk)
-        for leaf in 5:
+        for leaf in 7:
             var frond := MeshInstance3D.new()
             var leaf_mesh := CylinderMesh.new()
             leaf_mesh.top_radius = 0.0
             leaf_mesh.radial_segments = 6
-            leaf_mesh.height = 3.4
-            leaf_mesh.bottom_radius = 0.42
+            leaf_mesh.height = 3.8
+            leaf_mesh.bottom_radius = 0.34
             frond.mesh = leaf_mesh
-            var a := TAU * float(leaf) / 5.0
+            var a := TAU * float(leaf) / 7.0
             frond.position = center + Vector3(cos(a) * 1.05, 5.05, sin(a) * 1.05)
             frond.rotation = Vector3(0.42, -a, PI * 0.42)
             frond.material_override = _material(Color(0.10, 0.34, 0.14))
