@@ -94,7 +94,7 @@ func _spawn_ability_pulse(ability_name: String) -> void:
     material.emission_energy_multiplier = 2.2
     material.no_depth_test = false
     var is_breath := "breath" in normalized or "atomic" in normalized or "tidal" in normalized or "venom_spit" in normalized
-    var is_wave := "seismic" in normalized or "tail_slam" in normalized or "tail_sweep" in normalized or "sonic_call" in normalized
+    var is_wave := "seismic" in normalized or "tail_slam" in normalized or "tail_sweep" in normalized or "sonic_call" in normalized or "tail_swing" in normalized or "club_tail" in normalized or "stomp" in normalized or "horn_charge" in normalized
     if is_breath:
         var beam := CylinderMesh.new()
         beam.top_radius = 0.08
