@@ -138,7 +138,7 @@ static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color:
     part.position = pos
     part.scale = size
     part.rotation = rot
-    part.material_override = SurfaceMaterials.make(color, 0.76, 0.015, Vector3(3.0, 3.0, 3.0))
+    part.material_override = SurfaceMaterials.make(color, 0.68, 0.015, Vector3(4.5, 4.5, 4.5))
     parent.add_child(part)
     return part
 
