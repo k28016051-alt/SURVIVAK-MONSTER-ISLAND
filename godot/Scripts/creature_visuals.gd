@@ -56,6 +56,12 @@ static func _create_imported_model(kind: String) -> Node3D:
         "brachiosaurus": "res://Assets/Imported/brachiosaurus.glb",
         "ankylosaurus": "res://Assets/Imported/ankylosaurus.glb",
         "pteranodon": "res://Assets/Imported/pteranodon.glb",
+        "spinosaurus": "res://Assets/Imported/spinosaurus.glb",
+        "stegosaurus": "res://Assets/Imported/stegosaurus.glb",
+        "brachiosaurus": "res://Assets/Imported/brachiosaurus.glb",
+        "ankylosaurus": "res://Assets/Imported/ankylosaurus.glb",
+        "parasaurolophus": "res://Assets/Imported/parasaurolophus.glb",
+        "dilophosaurus": "res://Assets/Imported/dilophosaurus.glb",
         "lion": "res://Assets/Imported/lion.glb",
     }
     if not model_paths.has(kind):
@@ -84,6 +90,12 @@ static func _create_imported_model(kind: String) -> Node3D:
         "brachiosaurus": 0.30,
         "ankylosaurus": 0.58,
         "pteranodon": 0.62,
+        "spinosaurus": 0.48,
+        "stegosaurus": 0.52,
+        "brachiosaurus": 0.30,
+        "ankylosaurus": 0.50,
+        "parasaurolophus": 0.46,
+        "dilophosaurus": 0.52,
         "lion": 1.15,
     }
     root.scale = Vector3.ONE * float(model_scales.get(kind, 1.0))
