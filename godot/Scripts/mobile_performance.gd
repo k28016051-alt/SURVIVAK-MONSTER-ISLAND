@@ -33,10 +33,16 @@ func _ready() -> void:
         var sun := world.get_node_or_null("Sun") as DirectionalLight3D
         if sun != null:
             sun.shadow_enabled = true
-            sun.directional_shadow_max_distance = 66.0
-            sun.shadow_bias = 0.05
-            sun.shadow_normal_bias = 1.0
+            sun.directional_shadow_max_distance = 60.0
+            sun.shadow_bias = 0.045
+            sun.shadow_normal_bias = 0.85
         var world_environment := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
         if world_environment != null and world_environment.environment != null:
-            world_environment.environment.volumetric_fog_enabled = false
+            var mobile_environment := world_environment.environment
+            mobile_environment.volumetric_fog_enabled = false
+            # Сохраняем мягкий блум, но уменьшаем его цену на мобильном GPU.
+            if mobile_environment.glow_enabled:
+                mobile_environment.glow_intensity = minf(mobile_environment.glow_intensity, 0.34)
+                mobile_environment.glow_bloom = minf(mobile_environment.glow_bloom, 0.10)
+            mobile_environment.tonemap_exposure = 1.0
     print("SURVIVAK mobile profile: %d FPS cap, compact foliage and short-range sun shadows" % mobile_target_fps)
