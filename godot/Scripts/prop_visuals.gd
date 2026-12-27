@@ -319,13 +319,28 @@ static func create_tool(kind: String) -> Node3D:
     var wood := Color(0.38, 0.22, 0.11)
     var steel := Color(0.55, 0.61, 0.64)
     _cylinder(root, Vector3(0, 0, 0), 1.15, 0.055, 0.07, wood, Vector3(0, 0, PI * 0.5))
+    var wrap := Color(0.22, 0.14, 0.085)
+    for band_index in 3:
+        _cylinder(root, Vector3(-0.27 + float(band_index) * 0.12, 0.0, 0.0), 0.075, 0.068, 0.068, wrap, Vector3(0, 0, PI * 0.5))
     match kind:
         "pickaxe":
-            _box(root, Vector3(0.48, 0.12, 0), Vector3(0.58, 0.12, 0.14), steel)
-            _cone_mesh(root, Vector3(0.78, 0.12, 0), steel, Vector3(0.22, 0.10, 0.10), Vector3(0, 0, -PI * 0.5))
+            var pick_head := BoxMesh.new()
+            pick_head.size = Vector3(0.88, 0.13, 0.16)
+            var head := _mesh(root, pick_head, Vector3(0.47, 0.14, 0.0), steel)
+            head.material_override = _mat(steel, 0.72)
+            for side in [-1.0, 1.0]:
+                _cone_mesh(root, Vector3(0.47 + side * 0.52, 0.14, 0.0), steel, Vector3(0.29, 0.09, 0.09), Vector3(0, 0, -PI * 0.5 * side))
+            _cylinder(root, Vector3(0.04, 0.0, 0.0), 0.18, 0.092, 0.092, Color(0.28, 0.30, 0.29), Vector3(0, 0, PI * 0.5))
         "hatchet":
-            _box(root, Vector3(0.48, 0.12, 0), Vector3(0.34, 0.42, 0.14), steel)
-            _box(root, Vector3(0.62, 0.12, 0), Vector3(0.14, 0.48, 0.18), steel)
+            var axe_head := PrismMesh.new()
+            axe_head.size = Vector3(0.52, 0.62, 0.13)
+            var blade := _mesh(root, axe_head, Vector3(0.48, 0.16, 0.0), steel)
+            blade.material_override = _mat(steel, 0.72)
+            var blade_edge := PrismMesh.new()
+            blade_edge.size = Vector3(0.12, 0.55, 0.15)
+            var edge := _mesh(root, blade_edge, Vector3(0.76, 0.16, 0.0), Color(0.78, 0.82, 0.82))
+            edge.material_override = _mat(Color(0.78, 0.82, 0.82), 0.78)
+            _cylinder(root, Vector3(0.12, 0.13, 0.0), 0.16, 0.10, 0.10, Color(0.30, 0.32, 0.31), Vector3(0, 0, PI * 0.5))
         "sickle":
             _cone_mesh(root, Vector3(0.55, 0.22, 0), steel, Vector3(0.45, 0.12, 0.10), Vector3(0, 0, -0.7))
         _:

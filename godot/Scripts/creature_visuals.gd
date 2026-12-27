@@ -2,6 +2,7 @@ extends RefCounted
 
 const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 ## Детализированные процедурные 3D-модели существ для мобильного рендерера.
+static var _reptile_skin_shader: Shader
 
 static func create(kind: String) -> Node3D:
     var imported_model := _create_imported_model(kind)
@@ -60,6 +61,8 @@ static func create(kind: String) -> Node3D:
             _build_godzilla(root, true)
         "godzilla_egg":
             _build_egg(root)
+    if kind in ["raptor", "triceratops", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "spinosaurus", "pteranodon", "boss_dragon", "dinosaur", "godzilla", "baby_godzilla", "boss_titan"]:
+        _apply_reptile_skin(root, kind)
     return root
 
 static func _create_imported_model(kind: String) -> Node3D:
@@ -139,8 +142,69 @@ static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color:
     part.scale = size
     part.rotation = rot
     part.material_override = SurfaceMaterials.make(color, 0.68, 0.015, Vector3(4.5, 4.5, 4.5))
+    part.set_meta("surface_tint", color)
     parent.add_child(part)
     return part
+
+static func _apply_reptile_skin(root: Node3D, kind: String) -> void:
+    if _reptile_skin_shader == null:
+        _reptile_skin_shader = Shader.new()
+        _reptile_skin_shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 skin_tint : source_color;
+float scale_hash(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 19.19);
+    return fract(p.x * p.y);
+}
+void fragment() {
+    vec2 grid = UV * vec2(74.0, 38.0);
+    grid.x += mod(floor(grid.y), 2.0) * 0.5;
+    vec2 cell = fract(grid) - vec2(0.5);
+    float edge = smoothstep(0.27, 0.48, length(cell));
+    float scale_tone = scale_hash(floor(grid));
+    float pore = 1.0 - smoothstep(0.02, 0.22, length(cell - vec2(0.12, -0.10)));
+    float variation = mix(0.86, 1.12, scale_tone);
+    vec3 scale_color = skin_tint.rgb * variation;
+    scale_color *= mix(0.80, 1.04, edge);
+    scale_color *= 1.0 - pore * 0.10;
+    ALBEDO = scale_color;
+    ROUGHNESS = mix(0.72, 0.91, edge);
+    SPECULAR = 0.24;
+}
+"""
+    var skin_tints := {
+        "raptor": Color(0.20, 0.43, 0.18),
+        "triceratops": Color(0.46, 0.34, 0.19),
+        "stegosaurus": Color(0.28, 0.39, 0.22),
+        "brachiosaurus": Color(0.36, 0.48, 0.29),
+        "ankylosaurus": Color(0.31, 0.38, 0.24),
+        "parasaurolophus": Color(0.34, 0.46, 0.28),
+        "dilophosaurus": Color(0.16, 0.40, 0.28),
+        "spinosaurus": Color(0.18, 0.34, 0.42),
+        "pteranodon": Color(0.38, 0.29, 0.20),
+        "boss_dragon": Color(0.34, 0.12, 0.10),
+        "dinosaur": Color(0.20, 0.43, 0.19),
+        "godzilla": Color(0.10, 0.23, 0.20),
+        "baby_godzilla": Color(0.10, 0.23, 0.20),
+        "boss_titan": Color(0.10, 0.23, 0.20),
+    }
+    var base_tint: Color = skin_tints[kind]
+    var pending: Array[Node] = root.get_children()
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        pending.append_array(node.get_children())
+        if not node is MeshInstance3D or not node.has_meta("surface_tint"):
+            continue
+        var instance := node as MeshInstance3D
+        var material := instance.material_override as StandardMaterial3D
+        if material == null or not material.albedo_color.is_equal_approx(base_tint):
+            continue
+        var skin := ShaderMaterial.new()
+        skin.shader = _reptile_skin_shader
+        skin.set_shader_parameter("skin_tint", material.albedo_color)
+        instance.material_override = skin
 
 static func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
     var mesh := SphereMesh.new()
