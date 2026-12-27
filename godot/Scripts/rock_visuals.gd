@@ -48,6 +48,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 varying vec2 rock_uv;
 varying vec3 rock_pos;
+uniform vec4 rock_tint : source_color = vec4(0.34, 0.36, 0.35, 1.0);
 void vertex() {
     rock_uv = UV;
     rock_pos = VERTEX;
@@ -62,7 +63,7 @@ void fragment() {
     float strata = smoothstep(0.35, 0.78, bands * 0.5 + 0.5);
     float grain = hash21(floor(rock_uv * vec2(42.0, 27.0)));
     float fleck = hash21(floor(rock_uv * vec2(105.0, 71.0)));
-    vec3 tint = COLOR.rgb;
+    vec3 tint = rock_tint.rgb;
     vec3 dark_layer = tint * vec3(0.58, 0.62, 0.64);
     vec3 light_layer = tint * vec3(1.18, 1.16, 1.10);
     vec3 stone = mix(dark_layer, light_layer, strata * 0.62 + grain * 0.22);
