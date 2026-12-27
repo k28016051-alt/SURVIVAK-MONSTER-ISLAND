@@ -226,7 +226,7 @@ func _update_weapon_visual() -> void:
 
 func _refresh_inventory() -> void:
     if is_instance_valid(_inventory_label):
-        _inventory_label.text = "Ресурсы: дерево %d | камень %d | мясо %d | вода %d | Оружие: %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon]
+        _inventory_label.text = "Дерево %d | Камень %d | Металл %d | Кристалл %d | Сера %d | Мясо %d | Вода %d | %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("metal", 0)), int(inventory.get("crystal", 0)), int(inventory.get("sulfur", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon]
 
 func _attack_placeholder() -> void:
     if multiplayer.multiplayer_peer == null and _authority != null:
@@ -388,7 +388,12 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     if is_instance_valid(existing):
         existing.queue_free()
     var visual: Node3D
-    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"]:
+    if kind in ["ore_iron", "ore_crystal", "ore_sulfur"]:
+        # Залежи уже отрисованы генератором острова; этот невидимый узел нужен для выбора цели и сетевой синхронизации.
+        visual = Node3D.new()
+        visual.name = "OreTarget_" + structure_id.validate_filename()
+        visual.visible = false
+    elif kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"]:
         var creature_script = load("res://Scripts/creature_visuals.gd")
         visual = creature_script.create(kind)
     elif kind in ["buggy", "helicopter", "crusher"]:
