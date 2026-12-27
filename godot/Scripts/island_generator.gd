@@ -30,6 +30,7 @@ func _ready() -> void:
     _create_ore_deposits()
     _create_cave_entrance()
     _create_underwater_reef()
+    _create_survivor_road()
 
 func _terrain_height(x: float, z: float) -> float:
     var distance := Vector2(x, z).length()
@@ -749,3 +750,41 @@ func _create_underwater_reef() -> void:
 
 func _material(color: Color) -> StandardMaterial3D:
     return SurfaceMaterials.make(color, 0.9, 0.0, Vector3(3.5, 3.5, 3.5))
+
+func _create_survivor_road() -> void:
+    # Dirt-and-gravel route from the beach spawn to the first camp.
+    var route: Array[Vector2] = [
+        Vector2(0.0, 78.0), Vector2(1.0, 68.0), Vector2(0.0, 58.0),
+        Vector2(-1.5, 48.0), Vector2(-2.0, 38.0), Vector2(-1.0, 28.0),
+        Vector2(3.0, 18.0), Vector2(8.0, 8.0), Vector2(13.0, -2.0)
+    ]
+    var road_material := _material(Color(0.31, 0.25, 0.16))
+    var gravel_material := _material(Color(0.43, 0.39, 0.30))
+    for segment_index in range(route.size() - 1):
+        var a: Vector2 = route[segment_index]
+        var b: Vector2 = route[segment_index + 1]
+        var midpoint := (a + b) * 0.5
+        var segment_length := a.distance_to(b) + 0.7
+        var center_y := (_terrain_height(a.x, a.y) + _terrain_height(b.x, b.y)) * 0.5 + 0.055
+        var road := MeshInstance3D.new()
+        var road_mesh := BoxMesh.new()
+        road_mesh.size = Vector3(5.2, 0.12, segment_length)
+        road.mesh = road_mesh
+        road.position = Vector3(midpoint.x, center_y, midpoint.y)
+        road.rotation.y = atan2(b.x - a.x, b.y - a.y)
+        road.material_override = road_material
+        add_child(road)
+        for edge in [-1.0, 1.0]:
+            var shoulder := MeshInstance3D.new()
+            var shoulder_mesh := BoxMesh.new()
+            shoulder_mesh.size = Vector3(0.42, 0.08, segment_length)
+            shoulder.mesh = shoulder_mesh
+            shoulder.position = Vector3(midpoint.x + edge * 2.75, center_y + 0.025, midpoint.y)
+            shoulder.rotation.y = road.rotation.y
+            shoulder.material_override = gravel_material
+            add_child(shoulder)
+    var props = load("res://Scripts/prop_visuals.gd")
+    for marker in [Vector2(3.4, 57.0), Vector2(-4.2, 40.0), Vector2(5.5, 20.0), Vector2(15.5, -3.0)]:
+        var barrel: Node3D = props.create_building("barrel")
+        barrel.position = Vector3(marker.x, _terrain_height(marker.x, marker.y), marker.y)
+        add_child(barrel)
