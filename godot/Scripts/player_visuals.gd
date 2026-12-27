@@ -22,16 +22,16 @@ func _process(delta: float) -> void:
     var horizontal_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
     var moving: bool = horizontal_speed > 0.25
     var gait_speed: float = clampf(horizontal_speed * 2.8, 5.0, 11.0)
-    var swing: float = sin(_time * gait_speed) * 0.48 if moving else sin(_time * 1.8) * 0.025
+    var swing: float = sin(_time * gait_speed) * 0.52 if moving else sin(_time * 1.8) * 0.025
     _left_leg.rotation.x = swing
     _right_leg.rotation.x = -swing
     _left_arm.rotation.x = -swing * 0.75
     _right_arm.rotation.x = swing * 0.75
     if _torso != null:
-        var breath: float = 1.0 + sin(_time * 1.7) * (0.012 if not moving else 0.006)
+        var breath: float = 1.0 + sin(_time * 1.85) * (0.014 if not moving else 0.007)
         _torso.scale = Vector3(_torso_scale.x * breath, _torso_scale.y * (2.0 - breath), _torso_scale.z * breath)
     if _head != null:
-        _head.rotation = Vector3(sin(_time * 1.25) * 0.012, sin(_time * 0.7) * 0.025, 0.0)
+        _head.rotation = Vector3(sin(_time * 1.35) * 0.015, sin(_time * 0.82) * 0.03, 0.0)
     if moving:
         position.y = sin(_time * gait_speed * 2.0) * 0.025
     else:
@@ -48,14 +48,14 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, scale_value: Vector3, color
 
 func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var mesh := CapsuleMesh.new()
-    mesh.radial_segments = 22
-    mesh.rings = 16
+    mesh.radial_segments = 24
+    mesh.rings = 18
     return _part(parent, mesh, pos, size, color)
 
 func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var mesh := SphereMesh.new()
-    mesh.radial_segments = 20
-    mesh.rings = 12
+    mesh.radial_segments = 22
+    mesh.rings = 14
     return _part(parent, mesh, pos, size, color)
 
 func _box_detail(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
@@ -64,8 +64,8 @@ func _box_detail(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> v
     _part(parent, mesh, pos, Vector3.ONE, color)
 
 func _make_survivor() -> void:
-    var shirt := Color(0.20, 0.34, 0.28)
-    var pants := Color(0.16, 0.20, 0.22)
+    var shirt := Color(0.18, 0.32, 0.25)
+    var pants := Color(0.14, 0.18, 0.20)
     var skin := Color(0.72, 0.49, 0.34)
     var boots := Color(0.12, 0.09, 0.07)
     _torso = _capsule(self, Vector3(0, 1.12, 0), Vector3(0.82, 0.78, 0.48), shirt)
