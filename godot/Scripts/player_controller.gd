@@ -570,33 +570,15 @@ func _craft_available_item() -> void:
     print("SURVIVAK: craft request -> %s" % item_id)
 
 func _place_local_building() -> void:
-    if multiplayer.multiplayer_peer != null and not multiplayer.is_server() and _authority != null:
-        var requested_position := global_position + (-global_transform.basis.z * 3.0)
-        _authority.request_place_building.rpc_id(1, "foundation", requested_position)
+    if _authority == null:
         return
-    if int(inventory.get("wood", 0)) < 20:
-        return
-    inventory["wood"] = int(inventory["wood"]) - 20
-    var piece := StaticBody3D.new()
-    piece.name = "LocalFoundation_%d" % Time.get_ticks_msec()
-    var mesh := MeshInstance3D.new()
-    var box := BoxMesh.new()
-    box.size = Vector3(3.0, 0.35, 3.0)
-    mesh.mesh = box
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.38, 0.25, 0.14)
-    mesh.material_override = material
-    piece.add_child(mesh)
-    var collision := CollisionShape3D.new()
-    var shape := BoxShape3D.new()
-    shape.size = box.size
-    collision.shape = shape
-    piece.add_child(collision)
-    var world := get_tree().current_scene.get_node_or_null("World")
-    if world != null:
-        world.add_child(piece)
-        piece.global_position = global_position + (-global_transform.basis.z * 3.0)
-    _refresh_inventory()
+    var placeable_items := ["workbench", "barrel", "wall", "door", "chest", "campfire"]
+    var build_kind := _inventory_selected if _inventory_selected in placeable_items and int(inventory.get(_inventory_selected, 0)) > 0 else "foundation"
+    var requested_position := global_position + (-global_transform.basis.z * 3.0)
+    if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+        _authority.request_place_building.rpc_id(1, build_kind, requested_position)
+    else:
+        _authority.request_place_building(build_kind, requested_position)
 
 func _on_remote_player_position(account_id: String, remote_position: Vector3) -> void:
     var root := get_tree().current_scene
