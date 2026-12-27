@@ -90,7 +90,10 @@ func _make_survivor() -> void:
         _sphere(self, Vector3(side * 0.105, 1.76, -0.275), Vector3(0.045, 0.055, 0.025), Color(0.94, 0.88, 0.70))
         _sphere(self, Vector3(side * 0.105, 1.76, -0.296), Vector3(0.021, 0.035, 0.014), Color(0.12, 0.075, 0.045))
         _sphere(self, Vector3(side * 0.19, 1.34, -0.17), Vector3(0.10, 0.14, 0.12), Color(0.15, 0.25, 0.20))
+        _box_detail(self, Vector3(side * 0.105, 1.835, -0.282), Vector3(0.095, 0.018, 0.018), Color(0.24, 0.13, 0.075))
     _sphere(self, Vector3(0, 1.66, -0.31), Vector3(0.055, 0.045, 0.07), skin)
+    _box_detail(self, Vector3(0, 1.58, -0.305), Vector3(0.13, 0.018, 0.018), Color(0.43, 0.23, 0.17))
+    _box_detail(self, Vector3(0, 1.50, -0.29), Vector3(0.19, 0.035, 0.018), Color(0.22, 0.15, 0.10))
     # Уши и аккуратные детали экипировки.
     for side in [-1.0, 1.0]:
         _sphere(self, Vector3(side * 0.29, 1.70, 0.0), Vector3(0.07, 0.10, 0.075), skin)

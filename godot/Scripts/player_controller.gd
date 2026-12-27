@@ -110,6 +110,8 @@ func _physics_process(delta: float) -> void:
     if direction:
         velocity.x = direction.x * walk_speed
         velocity.z = direction.z * walk_speed
+        var movement_yaw := atan2(-direction.x, -direction.z)
+        rotation.y = lerp_angle(rotation.y, movement_yaw, minf(delta * 8.0, 1.0))
     else:
         velocity.x = move_toward(velocity.x, 0.0, walk_speed * 7.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, walk_speed * 7.0 * delta)

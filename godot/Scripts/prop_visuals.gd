@@ -80,6 +80,14 @@ static func create_resource_node(kind: String) -> Node3D:
         _sphere(root, Vector3(0.0, 0.52, 0.0), Vector3(1.0, 0.72, 0.86), ore_base)
         _sphere(root, Vector3(-0.62, 0.32, 0.24), Vector3(0.48, 0.42, 0.38), ore_base.lightened(0.16))
         _sphere(root, Vector3(0.58, 0.38, -0.18), Vector3(0.52, 0.50, 0.43), ore_base.darkened(0.16))
+        # Surface seams make the vein look embedded in rock rather than pasted onto it.
+        for vein_index in 5:
+            var vein_angle := TAU * float(vein_index) / 5.0 + 0.22
+            _cylinder(root, Vector3(cos(vein_angle) * 0.72, 0.48 + float(vein_index % 2) * 0.18, sin(vein_angle) * 0.56), 0.075, 0.035, 0.045, ore_shard, Vector3(0.45 * cos(vein_angle), vein_angle * 0.12, 0.45 * sin(vein_angle)))
+        for pebble_index in 8:
+            var pebble_angle := TAU * float(pebble_index) / 8.0
+            var pebble_size := 0.06 + float(pebble_index % 3) * 0.018
+            _sphere(root, Vector3(cos(pebble_angle) * 0.82, 0.20 + float(pebble_index % 4) * 0.09, sin(pebble_angle) * 0.72), Vector3(pebble_size, pebble_size * 0.72, pebble_size), ore_base.darkened(0.12))
         for index in 7:
             var angle := TAU * float(index) / 5.0
             var crystal := PrismMesh.new()

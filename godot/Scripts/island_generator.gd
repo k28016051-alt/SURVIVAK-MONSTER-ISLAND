@@ -28,6 +28,7 @@ func _ready() -> void:
     _create_grass()
     _create_palms()
     _create_rocks()
+    _create_ore_deposits()
     _create_rock_scatter()
     _create_coastal_boulders()
     _create_cave_entrance()
@@ -845,7 +846,6 @@ func _create_rock_scatter() -> void:
     add_child(scatter)
 
 func _create_ore_deposits() -> void:
-    # Видимые залежи руды. Это пока декорации: добыча и коллизии для кирки ещё не подключены.
     var deposits := [
         {"position": Vector3(18.0, 0.0, 14.0), "kind": "iron"},
         {"position": Vector3(-18.0, 0.0, 8.0), "kind": "iron"},
@@ -854,7 +854,11 @@ func _create_ore_deposits() -> void:
         {"position": Vector3(8.0, 0.0, -42.0), "kind": "crystal"},
         {"position": Vector3(-12.0, 0.0, 43.0), "kind": "crystal"},
         {"position": Vector3(53.0, 0.0, -32.0), "kind": "sulfur"},
-        {"position": Vector3(-55.0, 0.0, 34.0), "kind": "sulfur"}
+        {"position": Vector3(-55.0, 0.0, 34.0), "kind": "sulfur"},
+        {"position": Vector3(64.0, 0.0, 18.0), "kind": "gold"},
+        {"position": Vector3(-36.0, 0.0, -38.0), "kind": "gold"},
+        {"position": Vector3(-62.0, 0.0, 8.0), "kind": "coal"},
+        {"position": Vector3(36.0, 0.0, -62.0), "kind": "coal"}
     ]
     for deposit in deposits:
         var center: Vector3 = deposit["position"]
@@ -863,7 +867,18 @@ func _create_ore_deposits() -> void:
         root.name = "%s_ore_vein" % kind
         root.position = Vector3(center.x, _terrain_height(center.x, center.z), center.z)
         add_child(root)
-        var base_material := _material(Color(0.20, 0.22, 0.22) if kind == "iron" else (Color(0.16, 0.24, 0.28) if kind == "crystal" else Color(0.30, 0.25, 0.13)))
+        var base_color := Color(0.20, 0.22, 0.22)
+        if kind == "crystal":
+            base_color = Color(0.16, 0.24, 0.28)
+        elif kind == "sulfur":
+            base_color = Color(0.30, 0.25, 0.13)
+        elif kind == "gold":
+            base_color = Color(0.27, 0.22, 0.14)
+        elif kind == "coal":
+            base_color = Color(0.075, 0.082, 0.085)
+        var base_material := _material(base_color)
+        base_material.roughness = 0.88
+        base_material.normal_scale = 0.75
         for rock_index in 4:
             var boulder := MeshInstance3D.new()
             var boulder_mesh := SphereMesh.new()
@@ -876,10 +891,18 @@ func _create_ore_deposits() -> void:
             boulder.rotation = Vector3(_rng.randf_range(-0.25, 0.25), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.25, 0.25))
             boulder.material_override = base_material
             root.add_child(boulder)
-        var shard_color := Color(0.48, 0.57, 0.60) if kind == "iron" else (Color(0.12, 0.72, 0.88) if kind == "crystal" else Color(0.88, 0.62, 0.20))
+        var shard_color := Color(0.48, 0.57, 0.60)
+        if kind == "crystal":
+            shard_color = Color(0.12, 0.72, 0.88)
+        elif kind == "sulfur":
+            shard_color = Color(0.88, 0.62, 0.20)
+        elif kind == "gold":
+            shard_color = Color(1.0, 0.72, 0.12)
+        elif kind == "coal":
+            shard_color = Color(0.14, 0.13, 0.12)
         var shard_material := _material(shard_color)
-        shard_material.metallic = 0.35 if kind == "iron" else 0.12
-        shard_material.roughness = 0.42
+        shard_material.metallic = 0.58 if kind in ["iron", "gold"] else (0.08 if kind == "coal" else 0.12)
+        shard_material.roughness = 0.32 if kind in ["iron", "gold"] else 0.52
         for shard_index in 5:
             var shard := MeshInstance3D.new()
             var shard_mesh := PrismMesh.new()
