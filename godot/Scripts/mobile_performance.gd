@@ -2,12 +2,12 @@ extends Node
 ## Автонастройка производительности для Android, особенно устройств начального и среднего уровня.
 
 @export var mobile_target_fps := 30
-@export var mobile_tree_count := 64
-@export var mobile_rock_count := 38
-@export var mobile_rock_scatter_count := 144
-@export var mobile_coastal_boulder_count := 40
-@export var mobile_grass_instance_count := 640
-@export var mobile_hill_count := 20
+@export var mobile_tree_count := 88
+@export var mobile_rock_count := 52
+@export var mobile_rock_scatter_count := 220
+@export var mobile_coastal_boulder_count := 64
+@export var mobile_grass_instance_count := 1200
+@export var mobile_hill_count := 24
 
 func _ready() -> void:
     var platform := OS.get_name()
