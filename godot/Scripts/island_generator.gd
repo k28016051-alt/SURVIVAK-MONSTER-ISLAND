@@ -56,13 +56,13 @@ func _terrain_height(x: float, z: float) -> float:
     var distance := Vector2(x, z).length()
     # Берег опускается к воде, а не обрывается плоским краем сетки.
     var island_falloff := clampf(1.0 - distance / 96.0, 0.0, 1.0)
-    var broad_hills := sin(x * 0.035) * 3.4 + cos(z * 0.041) * 3.0
+    var broad_hills := sin(x * 0.035) * 1.8 + cos(z * 0.041) * 1.6
     var warped_x := x + sin(z * 0.055) * 4.0
     var warped_z := z + cos(x * 0.052) * 4.0
     var ridge_wave: float = absf(sin((warped_x + warped_z) * 0.072) * cos((warped_x - warped_z) * 0.058))
-    var sharp_ridges := pow(1.0 - ridge_wave, 3.0) * 3.4
+    var sharp_ridges := pow(1.0 - ridge_wave, 3.0) * 1.9
     var fine_detail := sin(x * 0.19 + cos(z * 0.12)) * 0.28 + cos(z * 0.17 - sin(x * 0.10)) * 0.24
-    var central_peak := 13.0 * exp(-distance * distance / 1450.0)
+    var central_peak := 6.5 * exp(-distance * distance / 1450.0)
     var outer_ridges := sharp_ridges * smoothstep(18.0, 72.0, distance)
     return maxf(0.0, island_falloff * (1.7 + broad_hills + outer_ridges + fine_detail + central_peak))
 
@@ -363,15 +363,15 @@ func _create_hills() -> void:
     # Скальные холмы собираются из фасеточных валунов, а не гладких сфер.
     for i in hill_count:
         var hill := MeshInstance3D.new()
-        var radius := _rng.randf_range(6.0, 13.0)
-        var height := radius * _rng.randf_range(1.05, 1.55)
+        var radius := _rng.randf_range(4.0, 8.0)
+        var height := radius * _rng.randf_range(0.85, 1.25)
         hill.mesh = RockVisuals.create_rock_mesh(radius, height, i + 401)
         var angle := _rng.randf_range(0.0, TAU)
-        var distance := _rng.randf_range(12.0, island_radius * 0.66)
+        var distance := _rng.randf_range(25.0, island_radius * 0.66)
         var hx := cos(angle) * distance
         var hz := sin(angle) * distance
         hill.position = Vector3(hx, _terrain_height(hx, hz) + height * 0.22, hz)
-        hill.scale = Vector3(_rng.randf_range(1.1, 1.65), _rng.randf_range(0.9, 1.25), _rng.randf_range(1.0, 1.55))
+        hill.scale = Vector3(_rng.randf_range(0.9, 1.25), _rng.randf_range(0.8, 1.08), _rng.randf_range(0.9, 1.25))
         hill.rotation.y = _rng.randf_range(0.0, TAU)
         hill.material_override = RockVisuals.make_rock_material(Color(0.24, _rng.randf_range(0.29, 0.36), 0.31))
         add_child(hill)
