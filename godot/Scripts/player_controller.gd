@@ -601,6 +601,10 @@ func _play_player_action(action: String) -> void:
         model.call("play_action", action)
 
 func _attack_placeholder() -> void:
+    var player_model := get_node_or_null("PlayerModel")
+    if player_model != null and player_model.has_method("play_action"):
+        var action_name := "harvest" if equipped_weapon in ["pickaxe", "hatchet"] else "attack"
+        player_model.call("play_action", action_name)
     _play_player_action("attack")
     if multiplayer.multiplayer_peer == null and _authority != null:
         var offline_target := ""
