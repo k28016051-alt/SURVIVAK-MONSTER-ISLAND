@@ -26,6 +26,8 @@ var equipped_weapon := "club"
 var _ability_hud: CanvasLayer
 var _ability_status: Label
 var _dash_cooldown := 0.0
+var _last_known_health: float = 100.0
+var _has_health_snapshot: bool = false
 
 func _ready() -> void:
     add_to_group("player")
@@ -160,6 +162,7 @@ func _send_movement_to_server(direction: Vector2) -> void:
 func _jump() -> void:
     if is_on_floor():
         velocity.y = jump_velocity
+        _play_player_action("jump")
 
 func receive_pickup(resource_id: String, amount: int) -> void:
     if resource_id.is_empty() or amount < 1:
@@ -605,11 +608,8 @@ func _play_player_action(action: String) -> void:
         model.call("play_action", action)
 
 func _attack_placeholder() -> void:
-    var player_model := get_node_or_null("PlayerModel")
-    if player_model != null and player_model.has_method("play_action"):
-        var action_name := "harvest" if equipped_weapon in ["pickaxe", "hatchet"] else "attack"
-        player_model.call("play_action", action_name)
-    _play_player_action("attack")
+    var action_name := "harvest" if equipped_weapon in ["pickaxe", "hatchet"] else "attack"
+    _play_player_action(action_name)
     if multiplayer.multiplayer_peer == null and _authority != null:
         var offline_target := ""
         var offline_distance := 55.0 if equipped_weapon in ["bow", "pistol", "shotgun", "rifle", "rpg", "grenade", "c4"] else 4.5
@@ -767,8 +767,16 @@ func _on_inventory_snapshot(next_inventory: Dictionary) -> void:
     _refresh_inventory()
 
 func _on_survival_snapshot(stats: Dictionary) -> void:
+    var current_health: float = clampf(float(stats.get("health", 100.0)), 0.0, 100.0)
+    var model := get_node_or_null("PlayerModel")
+    if _has_health_snapshot and current_health < _last_known_health - 0.1 and model != null and model.has_method("play_action"):
+        model.call("play_action", "hurt")
+    if model != null and model.has_method("set_dead"):
+        model.call("set_dead", current_health <= 0.0)
+    _last_known_health = current_health
+    _has_health_snapshot = true
     if is_instance_valid(_survival_hud):
-        _survival_hud.set_stats(float(stats.get("health", 100.0)), float(stats.get("hunger", 100.0)), float(stats.get("thirst", 100.0)))
+        _survival_hud.set_stats(current_health, float(stats.get("hunger", 100.0)), float(stats.get("thirst", 100.0)))
 
 func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     var key := "structure_" + structure_id
