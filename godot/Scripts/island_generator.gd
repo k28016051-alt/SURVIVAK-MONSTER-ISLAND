@@ -1,6 +1,7 @@
 extends Node3D
 
 const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
+const RockVisuals = preload("res://Scripts/rock_visuals.gd")
 ## Мобильный процедурный остров: холмы, берег, джунгли, скалы, пещерный вход и мелководный риф.
 @export var island_radius := 92.0
 @export var hill_count := 18
@@ -799,24 +800,18 @@ func _create_rocks() -> void:
     # Угловатые валуны с разной высотой и скошенными гранями вместо одинаковых гладких сфер.
     for i in rock_count:
         var rock := MeshInstance3D.new()
-        var mesh := SphereMesh.new()
-        var radius := _rng.randf_range(0.62, 2.05)
-        mesh.radial_segments = _rng.randi_range(8, 11)
-        mesh.rings = 5
-        mesh.radius = radius
-        mesh.height = radius * _rng.randf_range(0.72, 1.28)
-        rock.mesh = mesh
+        var radius := _rng.randf_range(0.82, 2.25)
+        var rock_height := radius * _rng.randf_range(0.72, 1.18)
+        rock.mesh = RockVisuals.create_rock_mesh(radius, rock_height, i + 71)
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(5.0, island_radius * 0.8)
         var rock_x := cos(angle) * distance
         var rock_z := sin(angle) * distance
-        rock.position = Vector3(rock_x, _terrain_height(rock_x, rock_z) + mesh.height * 0.40, rock_z)
+        rock.position = Vector3(rock_x, _terrain_height(rock_x, rock_z) + rock_height * 0.36, rock_z)
         rock.rotation = Vector3(_rng.randf_range(-0.28, 0.28), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.28, 0.28))
         rock.scale = Vector3(_rng.randf_range(0.8, 1.5), _rng.randf_range(0.72, 1.12), _rng.randf_range(0.8, 1.4))
         var stone_tone := _rng.randf_range(0.88, 1.12)
-        var rock_material := _material(Color(0.30, 0.32, 0.31) * stone_tone)
-        rock_material.roughness = _rng.randf_range(0.84, 0.98)
-        rock_material.normal_scale = 1.18
+        var rock_material := RockVisuals.make_rock_material(Color(0.34, 0.36, 0.35) * stone_tone)
         rock.material_override = rock_material
         add_child(rock)
 
@@ -882,15 +877,13 @@ func _create_ore_deposits() -> void:
         base_material.normal_scale = 0.75
         for rock_index in 4:
             var boulder := MeshInstance3D.new()
-            var boulder_mesh := SphereMesh.new()
-            boulder_mesh.radial_segments = 7
-            boulder_mesh.rings = 4
-            boulder_mesh.radius = _rng.randf_range(0.65, 1.15)
-            boulder_mesh.height = boulder_mesh.radius * _rng.randf_range(0.75, 1.25)
-            boulder.mesh = boulder_mesh
-            boulder.position = Vector3(_rng.randf_range(-1.25, 1.25), boulder_mesh.radius * 0.42, _rng.randf_range(-0.9, 0.9))
+            var boulder_radius := _rng.randf_range(0.72, 1.20)
+            var boulder_height := boulder_radius * _rng.randf_range(0.78, 1.18)
+            boulder.mesh = RockVisuals.create_rock_mesh(boulder_radius, boulder_height, rock_index + int(center.x * 13.0) + 211)
+            boulder.position = Vector3(_rng.randf_range(-1.25, 1.25), boulder_height * 0.34, _rng.randf_range(-0.9, 0.9))
+            boulder.scale = Vector3(_rng.randf_range(0.85, 1.2), 1.0, _rng.randf_range(0.85, 1.2))
             boulder.rotation = Vector3(_rng.randf_range(-0.25, 0.25), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.25, 0.25))
-            boulder.material_override = base_material
+            boulder.material_override = RockVisuals.make_rock_material(base_color)
             root.add_child(boulder)
         var shard_color := Color(0.48, 0.57, 0.60)
         if kind == "crystal":
