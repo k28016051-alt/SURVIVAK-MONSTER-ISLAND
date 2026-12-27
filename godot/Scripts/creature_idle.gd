@@ -43,6 +43,7 @@ func _ready() -> void:
         _breathing_scale = _breathing_part.scale
 
 func play_ability(ability_name: String) -> void:
+    _spawn_ability_pulse(ability_name)
     if _animation_player == null:
         return
     var normalized := ability_name.to_lower()
@@ -62,6 +63,45 @@ func play_ability(ability_name: String) -> void:
         if _animation_player.has_animation(animation_name):
             _animation_player.play(animation_name)
             return
+
+func _spawn_ability_pulse(ability_name: String) -> void:
+    var normalized := ability_name.to_lower()
+    var pulse_color := Color(0.35, 0.82, 1.0, 0.82)
+    if "breath" in normalized or "inferno" in normalized:
+        pulse_color = Color(1.0, 0.24, 0.045, 0.88)
+    elif "atomic" in normalized or "seismic" in normalized:
+        pulse_color = Color(0.10, 0.78, 1.0, 0.9)
+    elif "tidal" in normalized:
+        pulse_color = Color(0.12, 0.52, 1.0, 0.85)
+    elif "horn" in normalized or "charge" in normalized:
+        pulse_color = Color(1.0, 0.72, 0.20, 0.85)
+    elif "pounce" in normalized or "dive" in normalized:
+        pulse_color = Color(0.55, 1.0, 0.32, 0.85)
+    var pulse := MeshInstance3D.new()
+    pulse.name = "AbilityPulse"
+    var ring := TorusMesh.new()
+    ring.inner_radius = 0.62
+    ring.outer_radius = 0.82
+    ring.rings = 8
+    ring.ring_segments = 20
+    pulse.mesh = ring
+    pulse.position = Vector3(0.0, 0.35, -1.15)
+    pulse.rotation.x = deg_to_rad(90.0)
+    pulse.scale = Vector3.ONE * 0.55
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.albedo_color = pulse_color
+    material.emission_enabled = true
+    material.emission = pulse_color
+    material.emission_energy_multiplier = 1.8
+    pulse.material_override = material
+    add_child(pulse)
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(pulse, "scale", Vector3.ONE * 3.6, 0.38)
+    tween.tween_property(material, "albedo_color", Color(pulse_color.r, pulse_color.g, pulse_color.b, 0.0), 0.38)
+    tween.tween_callback(pulse.queue_free).set_delay(0.4)
 
 func _on_animation_finished(animation_name: StringName) -> void:
     if _animation_player == null:
