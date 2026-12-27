@@ -10,6 +10,7 @@ func _capture_preview() -> void:
         quit(1)
         return
     var scene_instance := main_scene.instantiate()
+    scene_instance.set_meta("preview_mode", true)
     root.add_child(scene_instance)
     # Mark the manually attached root as the active scene. Runtime scripts use
     # SceneTree.current_scene to find WorldAuthority and the world root.
