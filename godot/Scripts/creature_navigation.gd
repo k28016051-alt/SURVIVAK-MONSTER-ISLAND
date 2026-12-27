@@ -111,7 +111,7 @@ func _setup_procedural_animation_tree() -> void:
         animation.loop_mode = Animation.LOOP_LINEAR if state_name in ["Idle", "Walk", "Run"] else Animation.LOOP_NONE
         if _visual != null:
             var track := animation.add_track(Animation.TYPE_VALUE)
-            animation.track_set_path(track, NodePath("../VisualRoot:position"))
+            animation.track_set_path(track, NodePath("VisualRoot:position"))
             animation.track_insert_key(track, 0.0, _visual.position)
             var end_position := _visual.position
             if state_name == "Walk":
@@ -129,18 +129,12 @@ func _setup_procedural_animation_tree() -> void:
         var node := AnimationNodeAnimation.new()
         node.animation = animation_name
         state_machine.add_node(state_name, node)
-    for state_name in ["Walk", "Run", "Attack", "Hit", "Death"]:
-        var transition := AnimationNodeStateMachineTransition.new()
-        transition.xfade_time = 0.18
-        state_machine.add_transition("Idle", state_name, transition)
-        var reverse := AnimationNodeStateMachineTransition.new()
-        reverse.xfade_time = 0.18
-        state_machine.add_transition(state_name, "Idle", reverse)
-    for source in ["Walk", "Run"]:
-        for destination in ["Walk", "Run"]:
+    var states := ["Idle", "Walk", "Run", "Attack", "Hit", "Death"]
+    for source in states:
+        for destination in states:
             if source != destination:
                 var transition := AnimationNodeStateMachineTransition.new()
-                transition.xfade_time = 0.22
+                transition.xfade_time = 0.18
                 state_machine.add_transition(source, destination, transition)
     var tree := AnimationTree.new()
     tree.name = "AnimationTree"
