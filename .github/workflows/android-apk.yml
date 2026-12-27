@@ -78,8 +78,8 @@ jobs:
           # Procedural FoleyKit audio: every rendered sound is CC0.
           AUDIO_DIR="$SOURCE_DIR/foleykit"
           git clone --depth 1 https://github.com/rudqlsdla/foleykit.git "$AUDIO_DIR"
-          apt-get install -y python3 python3-pip
-          python3 -m pip install --break-system-packages "$AUDIO_DIR"
+          apt-get install -y python3 python3-pip libsndfile1
+          python3 -m pip install --break-system-packages --no-cache-dir "$AUDIO_DIR"
           mkdir -p godot/Assets/Audio/FoleyKit
           cp "$AUDIO_DIR/LICENSE-SOUNDS.md" godot/Assets/Audio/FoleyKit/LICENSE-SOUNDS.md
           cp "$AUDIO_DIR/LICENSE" godot/Assets/Audio/FoleyKit/LICENSE-CODE-MIT.txt
