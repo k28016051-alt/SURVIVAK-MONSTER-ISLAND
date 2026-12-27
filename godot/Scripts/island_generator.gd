@@ -347,33 +347,41 @@ func _create_beach() -> void:
         add_child(patch)
 
 func _create_hills() -> void:
+    # Скальные холмы собираются из фасеточных валунов, а не гладких сфер.
     for i in hill_count:
         var hill := MeshInstance3D.new()
-        var mesh := SphereMesh.new()
-        mesh.radial_segments = 14
-        mesh.rings = 8
         var radius := _rng.randf_range(6.0, 13.0)
-        mesh.radius = radius
-        mesh.height = radius * 1.65
-        hill.mesh = mesh
+        var height := radius * _rng.randf_range(1.05, 1.55)
+        hill.mesh = RockVisuals.create_rock_mesh(radius, height, i + 401)
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(12.0, island_radius * 0.66)
-        hill.position = Vector3(cos(angle) * distance, radius * 0.34 - 0.2, sin(angle) * distance)
-        hill.scale = Vector3(1.0, _rng.randf_range(0.55, 1.0), _rng.randf_range(0.8, 1.35))
-        hill.material_override = _material(Color(0.18, _rng.randf_range(0.29, 0.39), 0.15))
+        var hx := cos(angle) * distance
+        var hz := sin(angle) * distance
+        hill.position = Vector3(hx, _terrain_height(hx, hz) + height * 0.22, hz)
+        hill.scale = Vector3(_rng.randf_range(1.1, 1.65), _rng.randf_range(0.9, 1.25), _rng.randf_range(1.0, 1.55))
+        hill.rotation.y = _rng.randf_range(0.0, TAU)
+        hill.material_override = RockVisuals.make_rock_material(Color(0.24, _rng.randf_range(0.29, 0.36), 0.31))
         add_child(hill)
-    # Выраженные дальние вершины на горизонте.
+        # Тонкие уступы и осыпь у основания скал.
+        for ledge_index in 3:
+            var ledge := MeshInstance3D.new()
+            var ledge_radius := radius * (0.72 - float(ledge_index) * 0.13)
+            ledge.mesh = RockVisuals.create_rock_mesh(ledge_radius, radius * 0.20, i * 13 + ledge_index + 701)
+            ledge.position = Vector3(hx + _rng.randf_range(-radius * 0.24, radius * 0.24), _terrain_height(hx, hz) + radius * (0.18 + float(ledge_index) * 0.12), hz + _rng.randf_range(-radius * 0.24, radius * 0.24))
+            ledge.rotation.y = _rng.randf_range(0.0, TAU)
+            ledge.material_override = RockVisuals.make_rock_material(Color(0.29, 0.31, 0.30))
+            add_child(ledge)
+    # Дальняя горная гряда с отдельными острыми вершинами.
     for i in 5:
         var peak := MeshInstance3D.new()
-        var cone := CylinderMesh.new()
-        cone.top_radius = 0.0
-        cone.radial_segments = 7
-        cone.height = _rng.randf_range(19.0, 29.0)
-        cone.bottom_radius = _rng.randf_range(10.0, 15.0)
-        peak.mesh = cone
+        var peak_radius := _rng.randf_range(9.0, 14.0)
+        var peak_height := _rng.randf_range(20.0, 31.0)
+        peak.mesh = RockVisuals.create_rock_mesh(peak_radius, peak_height, i + 901)
         var angle := TAU * float(i) / 5.0
-        peak.position = Vector3(cos(angle) * 48.0, cone.height * 0.48 - 0.3, sin(angle) * 48.0)
-        peak.material_override = _material(Color(0.25, 0.31, 0.27))
+        var px := cos(angle) * 48.0
+        var pz := sin(angle) * 48.0
+        peak.position = Vector3(px, _terrain_height(px, pz) + peak_height * 0.34, pz)
+        peak.material_override = RockVisuals.make_rock_material(Color(0.30, 0.34, 0.34))
         add_child(peak)
 
 func _create_trees() -> void:
@@ -404,6 +412,20 @@ func _create_trees() -> void:
         root_flare.scale = Vector3(0.62, 0.34, 0.62)
         root_flare.material_override = _material(Color(0.23, 0.12, 0.065))
         add_child(root_flare)
+        # Мощные поверхностные корни расходятся по земле, как у старых лесных деревьев.
+        for root_index in 4:
+            var root_angle := TAU * float(root_index) / 4.0 + _rng.randf_range(-0.22, 0.22)
+            var root_branch := MeshInstance3D.new()
+            var root_mesh_branch := CylinderMesh.new()
+            root_mesh_branch.top_radius = 0.035
+            root_mesh_branch.bottom_radius = 0.16
+            root_mesh_branch.height = _rng.randf_range(1.15, 1.85)
+            root_mesh_branch.radial_segments = 7
+            root_branch.mesh = root_mesh_branch
+            root_branch.position = Vector3(x + cos(root_angle) * 0.66, ground_y + 0.10, z + sin(root_angle) * 0.66)
+            root_branch.rotation = Vector3(sin(root_angle) * 0.12, -root_angle, cos(root_angle) * 0.12)
+            root_branch.material_override = _bark_material(Color(0.20, 0.105, 0.055))
+            add_child(root_branch)
         # Наклонные ветви соединяют ствол с кроной и ломают силуэт простого цилиндра.
         for branch_index in 5:
             var branch := MeshInstance3D.new()
@@ -443,6 +465,20 @@ func _create_trees() -> void:
                 crown.rotation.y = _rng.randf_range(0.0, TAU)
                 crown.material_override = _foliage_material(foliage_color.lightened(float(tier) * 0.045 + float(cluster_index) * 0.012))
                 add_child(crown)
+        # Небольшие отдельные листовые массы закрывают пустоты между основными ярусами.
+        for leaf_index in 5:
+            var leaf := MeshInstance3D.new()
+            var leaf_mesh := SphereMesh.new()
+            leaf_mesh.radial_segments = 8
+            leaf_mesh.rings = 5
+            leaf_mesh.radius = _rng.randf_range(0.34, 0.62)
+            leaf_mesh.height = leaf_mesh.radius * 0.42
+            leaf.mesh = leaf_mesh
+            var leaf_angle := TAU * float(leaf_index) / 5.0
+            leaf.position = Vector3(x + cos(leaf_angle) * _rng.randf_range(1.1, 1.8), ground_y + height * _rng.randf_range(0.75, 1.12), z + sin(leaf_angle) * _rng.randf_range(1.1, 1.8))
+            leaf.rotation.y = leaf_angle
+            leaf.material_override = _foliage_material(foliage_color.lightened(0.08))
+            add_child(leaf)
 
 
 func _bark_material(tint: Color) -> ShaderMaterial:
@@ -906,6 +942,24 @@ func _create_ore_deposits() -> void:
             shard.rotation = Vector3(_rng.randf_range(-0.18, 0.18), _rng.randf_range(0.0, TAU), _rng.randf_range(-0.18, 0.18))
             shard.material_override = shard_material
             root.add_child(shard)
+        # Выступающие жилы руды проходят по поверхности каменных глыб.
+        for seam_index in 7:
+            var seam := MeshInstance3D.new()
+            var seam_mesh := PrismMesh.new()
+            seam_mesh.size = Vector3(0.075, _rng.randf_range(0.55, 1.15), 0.09)
+            seam.mesh = seam_mesh
+            var seam_angle := TAU * float(seam_index) / 7.0
+            seam.position = Vector3(cos(seam_angle) * 0.88, _rng.randf_range(0.35, 0.95), sin(seam_angle) * 0.72)
+            seam.rotation = Vector3(_rng.randf_range(-0.28, 0.28), seam_angle, _rng.randf_range(-0.32, 0.32))
+            seam.material_override = shard_material
+            root.add_child(seam)
+        for chip_index in 10:
+            var chip := MeshInstance3D.new()
+            var chip_mesh := RockVisuals.create_rock_mesh(_rng.randf_range(0.08, 0.18), _rng.randf_range(0.07, 0.15), chip_index + int(center.z * 9.0))
+            chip.mesh = chip_mesh
+            chip.position = Vector3(_rng.randf_range(-1.8, 1.8), _rng.randf_range(0.04, 0.16), _rng.randf_range(-1.2, 1.2))
+            chip.material_override = RockVisuals.make_rock_material(base_color.lightened(0.18))
+            root.add_child(chip)
 
 func _create_cave_entrance() -> void:
     var cave := Node3D.new()
