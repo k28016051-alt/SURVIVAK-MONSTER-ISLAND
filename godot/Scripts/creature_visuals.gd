@@ -107,6 +107,23 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
                 var scale_y: float = 1.35 + float(row) * 0.25
                 var scale_color := skin.lightened(0.10 + float((index + row) % 3) * 0.035)
                 _add(root, scale_mesh, Vector3(side * 0.665, scale_y, scale_z) * size, Vector3(0.075, 0.065, 0.11) * size, scale_color)
+    # Рельефные костяные щитки по позвоночнику и полосы на хвосте добавляют читаемый силуэт.
+    for ridge_index in 9:
+        var ridge_z := -0.52 + float(ridge_index) * 0.31
+        var ridge_y := 1.91 - float(ridge_index) * 0.075
+        var ridge_width := 0.12 - float(ridge_index) * 0.006
+        _sphere(root, Vector3(0.0, ridge_y * size, ridge_z * size), Vector3(ridge_width, 0.075, 0.14) * size, skin.lightened(0.07))
+    for band_index in 5:
+        var band_z := 1.12 + float(band_index) * 0.27
+        var band_width := 0.18 - float(band_index) * 0.018
+        _sphere(root, Vector3(0.0, 1.18 - float(band_index) * 0.035, band_z) * size, Vector3(band_width, 0.095, 0.13) * size, skin.darkened(0.16))
+    # Небольшие цветовые пятна разбивают слишком ровную окраску боков.
+    for side in [-1.0, 1.0]:
+        for mark_index in 5:
+            var mark_z := -0.38 + float(mark_index) * 0.34
+            var mark_y := 1.62 + float(mark_index % 2) * 0.13
+            var mark_tint := skin.lightened(0.12) if mark_index % 2 == 0 else skin.darkened(0.12)
+            _sphere(root, Vector3(side * 0.69, mark_y, mark_z) * size, Vector3(0.035, 0.055, 0.10) * size, mark_tint)
     if size > 1.5:
         for side in [-1.0, 1.0]:
             _sphere(root, Vector3(side * 0.25, 1.82, -1.20) * size, Vector3(0.13, 0.10, 0.12) * size, Color(0.92, 0.15, 0.04))
