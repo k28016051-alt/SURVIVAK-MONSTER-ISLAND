@@ -5,6 +5,9 @@ The following animated GLB models are downloaded at Android build time from Vini
 - Velociraptor — https://vinish.dev/free-3d-models/dinosaurs
 - Triceratops — https://vinish.dev/free-3d-models/dinosaurs
 - Pteranodon — https://vinish.dev/free-3d-models/dinosaurs
+- Stegosaurus — https://vinish.dev/free-3d-models/dinosaurs
+- Brachiosaurus — https://vinish.dev/free-3d-models/dinosaurs
+- Ankylosaurus — https://vinish.dev/free-3d-models/dinosaurs
 - Lion — https://vinish.dev/free-3d-models/wildlife
 
 Author: vinish.dev
