@@ -23,6 +23,23 @@ jobs:
         with:
           lfs: true
 
+      - name: Download free animated dinosaur models
+        run: |
+          mkdir -p godot/Assets/Imported
+          for model in tyrannosaurus-rex velociraptor triceratops pteranodon; do
+            curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 \
+              "https://models.vinish.dev/dinosaurs/${model}.glb" \
+              --output "godot/Assets/Imported/${model}.glb"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in sorted(Path("godot/Assets/Imported").glob("*.glb")):
+              data = path.read_bytes()
+              if len(data) < 100_000 or data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid or incomplete GLB: {path} ({len(data)} bytes)")
+              print(f"Verified {path.name}: {len(data):,} bytes")
+          PY
+
       - name: Configure Godot export templates and Android SDK
         run: |
           apt-get update
