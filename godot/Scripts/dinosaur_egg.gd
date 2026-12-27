@@ -1,12 +1,12 @@
 extends Area3D
 ## Яйцо динозавра: инкубация рядом с источниками тепла и рост детёныша.
 signal hatched(baby: Node3D)
-@export var creature_kind := "baby_godzilla"
+@export var creature_kind := "godzilla"
 @export var incubation_seconds := 180.0
 @export var required_temperature := 1.0
 @export var heat_group := "egg_heat_source"
 @export var hatch_scale := 0.22
-@export var adult_scale := 0.62
+@export var adult_scale := 1.0
 @export var growth_seconds := 240.0
 var incubation_progress := 0.0
 var _ui_layer: CanvasLayer
@@ -52,12 +52,13 @@ func _create_visual() -> void:
     var visuals = load("res://Scripts/creature_visuals.gd")
     _egg_visual = visuals.create("godzilla_egg")
     add_child(_egg_visual)
-    var shape := CollisionShape3D.new()
-    var sphere := SphereShape3D.new()
-    sphere.radius = 0.85
-    shape.shape = sphere
-    shape.position.y = 1.0
-    add_child(shape)
+    if get_node_or_null("CollisionShape3D") == null:
+        var shape := CollisionShape3D.new()
+        var sphere := SphereShape3D.new()
+        sphere.radius = 0.85
+        shape.shape = sphere
+        shape.position.y = 1.0
+        add_child(shape)
 
 func _create_ui() -> void:
     _ui_layer = CanvasLayer.new()
@@ -96,8 +97,8 @@ func _hatch() -> void:
     baby.name = "Hatched_" + creature_kind
     baby.add_to_group("baby_creatures")
     baby.add_child(visuals.create(creature_kind))
-    baby.global_position = global_position + Vector3(1.4, 0.0, 0.0)
     get_tree().current_scene.add_child(baby)
+    baby.global_position = global_position + Vector3(1.4, 0.0, 0.0)
     baby.scale = Vector3.ONE * hatch_scale
     var tween := baby.create_tween()
     tween.set_trans(Tween.TRANS_SINE)
