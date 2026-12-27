@@ -18,8 +18,10 @@ func _ready() -> void:
     var animation_nodes := find_children("*", "AnimationPlayer", true, false)
     if animation_nodes.size() > 0:
         _animation_player = animation_nodes[0] as AnimationPlayer
-        if _animation_player != null and _animation_player.has_animation("Idle"):
-            _animation_player.play("Idle")
+        if _animation_player != null:
+            _animation_player.animation_finished.connect(_on_animation_finished)
+            if _animation_player.has_animation("Idle"):
+                _animation_player.play("Idle")
     var largest_body: float = 0.0
     for child in get_children():
         if not child is MeshInstance3D:
@@ -39,6 +41,21 @@ func _ready() -> void:
                 _breathing_part = part
     if _breathing_part != null:
         _breathing_scale = _breathing_part.scale
+
+func play_ability(_ability_name: String) -> void:
+    if _animation_player == null:
+        return
+    for animation_name in ["Roar", "Attack", "Bite", "Call"]:
+        if _animation_player.has_animation(animation_name):
+            _animation_player.play(animation_name)
+            return
+
+func _on_animation_finished(animation_name: StringName) -> void:
+    if _animation_player == null:
+        return
+    if str(animation_name) in ["Roar", "Attack", "Bite", "Call"]:
+        if _animation_player.has_animation("Idle"):
+            _animation_player.play("Idle")
 
 func _process(delta: float) -> void:
     _clock += delta
