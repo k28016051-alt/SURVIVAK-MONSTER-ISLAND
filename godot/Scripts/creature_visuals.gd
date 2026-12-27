@@ -85,18 +85,19 @@ static func _create_imported_model(kind: String) -> Node3D:
         return null
     root.add_child(model)
     root.rotation.y = PI
+    # Источники моделей задают реальные размеры в метрах; сохраняем крупный масштаб динозавров.
     var model_scales := {
-        "dinosaur": 0.48,
+        "dinosaur": 0.88,
         "raptor": 1.0,
-        "triceratops": 0.52,
-        "stegosaurus": 0.52,
-        "brachiosaurus": 0.30,
-        "ankylosaurus": 0.50,
-        "pteranodon": 0.62,
-        "spinosaurus": 0.48,
-        "parasaurolophus": 0.46,
-        "dilophosaurus": 0.52,
-        "lion": 1.15,
+        "triceratops": 0.92,
+        "stegosaurus": 0.92,
+        "brachiosaurus": 0.88,
+        "ankylosaurus": 0.92,
+        "pteranodon": 0.92,
+        "spinosaurus": 0.88,
+        "parasaurolophus": 0.92,
+        "dilophosaurus": 0.92,
+        "lion": 1.0,
     }
     root.scale = Vector3.ONE * float(model_scales.get(kind, 1.0))
     var animation_players := model.find_children("*", "AnimationPlayer", true, false)
