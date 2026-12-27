@@ -23,11 +23,15 @@ var _inventory_selected := "pickaxe"
 var _survival_hud: CanvasLayer
 var _remote_avatars: Dictionary = {}
 var equipped_weapon := "club"
+var _ability_hud: CanvasLayer
+var _ability_status: Label
+var _dash_cooldown := 0.0
 
 func _ready() -> void:
     add_to_group("player")
     camera.current = true
     _create_inventory_hud()
+    _create_ability_hud()
     _survival_hud = CanvasLayer.new()
     _survival_hud.set_script(load("res://Scripts/survival_hud.gd"))
     add_child(_survival_hud)
@@ -75,6 +79,13 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode == KEY_I:
         _toggle_inventory()
     if event is InputEventKey and event.pressed:
+        if event.keycode == KEY_Q:
+            _use_player_ability("heal")
+        elif event.keycode == KEY_E:
+            _use_player_ability("shockwave")
+        elif event.keycode == KEY_R:
+            _use_player_ability("dash")
+    if event is InputEventKey and event.pressed:
         var weapon_keys := {KEY_1: "club", KEY_2: "spear", KEY_3: "bow", KEY_4: "pistol", KEY_5: "shotgun", KEY_6: "rifle", KEY_7: "rpg"}
         if weapon_keys.has(event.keycode):
             equipped_weapon = weapon_keys[event.keycode]
@@ -93,6 +104,7 @@ func _physics_process(delta: float) -> void:
     else:
         input_vector = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
+    _dash_cooldown = maxf(0.0, _dash_cooldown - delta)
     if direction:
         velocity.x = direction.x * walk_speed
         velocity.z = direction.z * walk_speed
@@ -349,6 +361,55 @@ func _process(delta: float) -> void:
     if is_instance_valid(_inventory_preview_root) and is_instance_valid(_inventory_panel) and _inventory_panel.visible:
         _inventory_preview_root.rotate_y(delta * 0.7)
 
+
+func _create_ability_hud() -> void:
+    _ability_hud = CanvasLayer.new()
+    _ability_hud.name = "AbilityHUD"
+    _ability_hud.layer = 8
+    add_child(_ability_hud)
+    var panel := VBoxContainer.new()
+    panel.name = "AbilityButtons"
+    panel.anchor_left = 1.0
+    panel.anchor_right = 1.0
+    panel.offset_left = -158.0
+    panel.offset_right = -12.0
+    panel.offset_top = 18.0
+    panel.offset_bottom = 180.0
+    panel.add_theme_constant_override("separation", 6)
+    _ability_hud.add_child(panel)
+    var ability_data := [
+        ["heal", "Q  ЛЕЧЕНИЕ"],
+        ["shockwave", "E  УДАРНАЯ ВОЛНА"],
+        ["dash", "R  РЫВОК"]
+    ]
+    for item in ability_data:
+        var button := Button.new()
+        button.text = str(item[1])
+        button.custom_minimum_size = Vector2(146.0, 44.0)
+        button.add_theme_font_size_override("font_size", 13)
+        var ability_id := str(item[0])
+        button.pressed.connect(func(): _use_player_ability(ability_id))
+        panel.add_child(button)
+    _ability_status = Label.new()
+    _ability_status.text = "СПОСОБНОСТИ"
+    _ability_status.add_theme_font_size_override("font_size", 11)
+    panel.add_child(_ability_status)
+
+func _use_player_ability(ability_id: String) -> void:
+    if _authority == null:
+        return
+    if ability_id == "dash":
+        if _dash_cooldown > 0.0:
+            return
+        _dash_cooldown = 9.0
+        velocity += -global_transform.basis.z * 13.0
+    if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+        _authority.request_player_ability.rpc_id(1, ability_id)
+    else:
+        _authority.request_player_ability(ability_id)
+    if is_instance_valid(_ability_status):
+        var names := {"heal": "Лечение +35 HP", "shockwave": "Ударная волна: 65 урона в радиусе 8 м", "dash": "Рывок вперёд"}
+        _ability_status.text = str(names.get(ability_id, ability_id))
 
 func _create_weapon_hud() -> void:
     var layer := get_node_or_null("WeaponHUD")
