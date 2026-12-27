@@ -106,19 +106,19 @@ jobs:
           render_loop nature.ocean ocean_waves 8
           render_loop nature.forest_dawn forest_birds 8
           render_loop nature.crickets night_insects 8
-          render_loop nature_water.underwater underwater_ambience 8
+          render_loop nature.underwater underwater_ambience 8
           render_one_shot nature.thunder thunder 5
-          render_one_shot nature_animals.dolphin_clicks dolphin_clicks 3
-          render_one_shot nature_animals.whale_song whale_song 6
-          render_one_shot nature_animals.wolf_howl wolf_howl 4
-          render_one_shot nature_animals.lion_roar beast_roar 3
-          render_one_shot nature_biomes.glacier_cave glacier_ice 8
-          render_one_shot nature_biomes.sea_cave sea_cave 8
-          render_one_shot mecha_vehicles.truck_idle diesel_truck 6
-          render_one_shot mecha_robots.robot_power_up mech_power_up 3
-          render_one_shot game_fantasy.fireball_impact fire_blast 3
-          render_one_shot game_fantasy.ice_shatter ice_shatter 2
-          render_one_shot game_fantasy.earth_spell stone_golem 3
+          render_one_shot nature.dolphin_clicks dolphin_clicks 3
+          render_one_shot nature.whale_song whale_song 6
+          render_one_shot nature.wolf_howl wolf_howl 4
+          render_one_shot nature.lion_roar beast_roar 3
+          render_one_shot nature.glacier_cave glacier_ice 8
+          render_one_shot nature.sea_cave sea_cave 8
+          render_one_shot mecha.truck_idle diesel_truck 6
+          render_one_shot mecha.robot_power_up mech_power_up 3
+          render_one_shot game.fireball_impact fire_blast 3
+          render_one_shot game.ice_shatter ice_shatter 2
+          render_one_shot game.earth_spell stone_golem 3
           echo "Downloaded CC0 Quaternius models, ambientCG 2K PBR textures and FoleyKit generated audio library."
 
       - name: Verify downloaded and bundled 3D assets
