@@ -98,14 +98,28 @@ func _process(delta: float) -> void:
     if _action_timer > 0.0:
         var action_progress: float = 1.0 - (_action_timer / _action_duration)
         action_swing = sin(action_progress * PI)
-    if is_instance_valid(_right_arm) and _action_kind == "harvest":
-        _right_arm.rotation.x -= action_swing * 1.75
-        _right_arm.rotation.z -= action_swing * 0.28
-    elif is_instance_valid(_right_arm) and _action_kind == "attack":
-        _right_arm.rotation.x -= action_swing * 1.35
-        _right_arm.rotation.z += action_swing * 0.18
-    if is_instance_valid(_left_arm) and _action_kind == "attack":
-        _left_arm.rotation.x -= action_swing * 0.22
+    # Каждый кадр задаём позу целиком: так углы не накапливаются и конечности
+    # действительно анимируются при ходьбе/беге, а не только при ударе.
+    if is_instance_valid(_left_leg):
+        _left_leg.rotation = Vector3(stride * 0.78, 0.0, 0.0)
+    if is_instance_valid(_right_leg):
+        _right_leg.rotation = Vector3(-stride * 0.78, 0.0, 0.0)
+    var left_arm_swing := -stride * 0.48
+    var right_arm_swing := stride * 0.48
+    var right_arm_action := 0.0
+    var right_arm_twist := 0.0
+    var left_arm_action := 0.0
+    if _action_kind == "harvest":
+        right_arm_action = action_swing * 1.75
+        right_arm_twist = -action_swing * 0.28
+    elif _action_kind == "attack":
+        right_arm_action = action_swing * 1.35
+        right_arm_twist = action_swing * 0.18
+        left_arm_action = action_swing * 0.22
+    if is_instance_valid(_left_arm):
+        _left_arm.rotation = Vector3(left_arm_swing - left_arm_action, 0.0, 0.0)
+    if is_instance_valid(_right_arm):
+        _right_arm.rotation = Vector3(right_arm_swing - right_arm_action, 0.0, right_arm_twist)
     var hurt_strength: float = sin((_hurt_timer / 0.42) * PI) if _hurt_timer > 0.0 else 0.0
     if is_instance_valid(_left_arm):
         _left_arm.rotation.x -= hurt_strength * 0.45
