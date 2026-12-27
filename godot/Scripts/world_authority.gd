@@ -818,16 +818,66 @@ func request_place_building(kind: String, position: Vector3) -> void:
     var player_position := _to_vector3(player_positions[account_id])
     if player_position.distance_to(position) > 8.0 or position.y < -2.0 or position.y > 20.0:
         return
+    var build_costs := {
+        "foundation": {"wood": 40, "fiber": 10},
+        "wall": {"wood": 20, "fiber": 5},
+        "door": {"wood": 25, "fiber": 8},
+        "chest": {"wood": 30, "fiber": 10},
+        "campfire": {"wood": 18, "stone": 12}
+    }
     var inventory: Dictionary = player_inventories.get(account_id, {})
-    if int(inventory.get("wood", 0)) < 20:
-        return
-    inventory["wood"] = int(inventory["wood"]) - 20
+    var cost: Dictionary = build_costs[kind]
+    for resource_id in cost.keys():
+        if int(inventory.get(resource_id, 0)) < int(cost[resource_id]):
+            return
+    for resource_id in cost.keys():
+        inventory[resource_id] = int(inventory.get(resource_id, 0)) - int(cost[resource_id])
     player_inventories[account_id] = inventory
     var structure_id := "build_%s_%d" % [account_id.validate_filename(), Time.get_ticks_msec()]
     register_structure_server(structure_id, kind, position, account_id)
     var entry: Dictionary = structures[structure_id]
     entry["health"] = 500.0
+    entry["building_level"] = 1
     structures[structure_id] = entry
+    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    _publish_structure(structure_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_upgrade_building(structure_id: String) -> void:
+    if not multiplayer.is_server() or not structures.has(structure_id):
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := _account_for_peer(peer_id)
+    if account_id.is_empty() or not player_positions.has(account_id):
+        return
+    var entry: Dictionary = structures[structure_id]
+    if str(entry.get("owner", "")) != account_id:
+        return
+    var kind := str(entry.get("kind", ""))
+    if not ["foundation", "wall", "door", "chest"].has(kind):
+        return
+    var player_position := _to_vector3(player_positions[account_id])
+    var structure_position := _to_vector3(entry.get("position", [0.0, 0.0, 0.0]))
+    if player_position.distance_to(structure_position) > 6.0:
+        return
+    var current_level := int(entry.get("building_level", 1))
+    if current_level >= 3:
+        return
+    var upgrade_costs := {
+        1: {"wood": 30, "stone": 20},
+        2: {"wood": 50, "stone": 40, "metal": 10}
+    }
+    var cost: Dictionary = upgrade_costs[current_level]
+    var inventory: Dictionary = player_inventories.get(account_id, {})
+    for resource_id in cost.keys():
+        if int(inventory.get(resource_id, 0)) < int(cost[resource_id]):
+            return
+    for resource_id in cost.keys():
+        inventory[resource_id] = int(inventory.get(resource_id, 0)) - int(cost[resource_id])
+    entry["building_level"] = current_level + 1
+    entry["health"] = float(entry.get("health", 500.0)) + 500.0 * float(current_level)
+    structures[structure_id] = entry
+    player_inventories[account_id] = inventory
     inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
     _publish_structure(structure_id)
 
