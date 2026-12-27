@@ -610,7 +610,9 @@ func _create_understory() -> void:
         var distance := _rng.randf_range(8.0, island_radius * 0.68)
         var bush_x := cos(angle) * distance
         var bush_z := sin(angle) * distance
-        if Vector2(bush_x, bush_z - 30.0).length() < 22.0:\n            continue\n        var center := Vector3(bush_x, _terrain_height(bush_x, bush_z), bush_z)
+        if Vector2(bush_x, bush_z - 30.0).length() < 22.0:
+            continue
+        var center := Vector3(bush_x, _terrain_height(bush_x, bush_z), bush_z)
         var green := Color(_rng.randf_range(0.055, 0.11), _rng.randf_range(0.21, 0.35), _rng.randf_range(0.07, 0.14))
         var bush_style := _rng.randi_range(0, 2)
         for part in 4:
