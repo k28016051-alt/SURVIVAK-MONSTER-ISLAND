@@ -153,7 +153,7 @@ func _tick_creatures() -> void:
             if owner == target_id and command == "follow" and target_distance > 3.2:
                 should_move = true
                 speed = 3.0
-            elif owner != target_id and command == "defend" and target_distance < 8.0:
+            elif owner == target_id and command == "defend" and target_distance > 5.0:
                 should_move = true
                 speed = 2.8
         elif target_distance < (16.0 if kind == "leviathan" else (12.0 if kind == "godzilla" else 9.0)):
@@ -282,47 +282,76 @@ func _tick_creatures() -> void:
         if tamed and command in ["attack", "defend"] and player_positions.has(owner):
             var pet_target_id := ""
             var pet_target_distance := 99999.0
-            var pet_attack_range := 3.8
+            var pet_attack_range := 4.0
             var pet_damage := 24.0
-            var pet_cooldown := 2.8
+            var pet_cooldown := 3.0
+            var pet_radius := 0.0
+            var pet_ability_name := "ferocious_bite"
             match kind:
                 "raptor":
-                    pet_attack_range = 5.5
+                    pet_attack_range = 7.0
                     pet_damage = 34.0
-                    pet_cooldown = 2.0
+                    pet_cooldown = 2.4
+                    pet_ability_name = "raptor_pounce"
                 "triceratops":
-                    pet_attack_range = 6.5
+                    pet_attack_range = 7.5
                     pet_damage = 46.0
                     pet_cooldown = 4.0
+                    pet_radius = 3.5
+                    pet_ability_name = "horn_charge"
                 "spinosaurus":
-                    pet_attack_range = 6.0
-                    pet_damage = 52.0
-                    pet_cooldown = 3.8
-                "pteranodon":
                     pet_attack_range = 8.0
+                    pet_damage = 52.0
+                    pet_cooldown = 4.0
+                    pet_radius = 4.0
+                    pet_ability_name = "sail_tail_sweep"
+                "pteranodon":
+                    pet_attack_range = 10.0
                     pet_damage = 30.0
-                    pet_cooldown = 3.0
-                "godzilla", "boss_titan":
-                    pet_attack_range = 12.0
+                    pet_cooldown = 3.2
+                    pet_radius = 2.5
+                    pet_ability_name = "sky_dive"
+                "godzilla":
+                    pet_attack_range = 15.0
                     pet_damage = 95.0
                     pet_cooldown = 5.5
+                    pet_radius = 7.0
+                    pet_ability_name = "atomic_breath"
+                "boss_titan":
+                    pet_attack_range = 18.0
+                    pet_damage = 125.0
+                    pet_cooldown = 7.0
+                    pet_radius = 12.0
+                    pet_ability_name = "seismic_roar"
                 "boss_dragon":
-                    pet_attack_range = 14.0
-                    pet_damage = 82.0
-                    pet_cooldown = 5.0
+                    pet_attack_range = 16.0
+                    pet_damage = 105.0
+                    pet_cooldown = 6.0
+                    pet_radius = 7.0
+                    pet_ability_name = "inferno_breath"
                 "leviathan":
-                    pet_attack_range = 8.0
-                    pet_damage = 58.0
-                    pet_cooldown = 4.0
-                "bear", "lion":
-                    pet_attack_range = 4.8
-                    pet_damage = 30.0
-                    pet_cooldown = 2.5
-                "baby_godzilla":
-                    pet_attack_range = 4.0
-                    pet_damage = 18.0
+                    pet_attack_range = 9.0
+                    pet_damage = 62.0
+                    pet_cooldown = 4.2
+                    pet_radius = 4.5
+                    pet_ability_name = "tidal_crush"
+                "bear":
+                    pet_attack_range = 5.0
+                    pet_damage = 38.0
                     pet_cooldown = 3.0
+                    pet_ability_name = "heavy_swipe"
+                "lion":
+                    pet_attack_range = 6.5
+                    pet_damage = 34.0
+                    pet_cooldown = 2.8
+                    pet_ability_name = "predator_pounce"
+                "baby_godzilla":
+                    pet_attack_range = 5.0
+                    pet_damage = 22.0
+                    pet_cooldown = 3.0
+                    pet_ability_name = "tail_slam"
             var pet_now := Time.get_ticks_msec() / 1000.0
+            var owner_position := _to_vector3(player_positions[owner])
             for enemy_id in structures.keys():
                 if str(enemy_id) == str(creature_id):
                     continue
@@ -332,37 +361,56 @@ func _tick_creatures() -> void:
                     continue
                 if bool(enemy.get("tamed", false)) or str(enemy.get("owner", "wild")) != "wild":
                     continue
-                var enemy_distance := position.distance_to(_to_vector3(enemy.get("position", [0.0, 0.0, 0.0])))
+                var enemy_position := _to_vector3(enemy.get("position", [0.0, 0.0, 0.0]))
+                if command == "defend" and owner_position.distance_to(enemy_position) > 14.0:
+                    continue
+                var enemy_distance := position.distance_to(enemy_position)
                 if enemy_distance < pet_target_distance:
                     pet_target_distance = enemy_distance
                     pet_target_id = str(enemy_id)
-            if not pet_target_id.is_empty() and command == "attack" and pet_target_distance > 2.8 and pet_target_distance < 18.0:
+            if not pet_target_id.is_empty() and command in ["attack", "defend"] and pet_target_distance > pet_attack_range and pet_target_distance < 22.0:
                 var chase_position := _to_vector3(structures[pet_target_id].get("position", [0.0, 0.0, 0.0]))
                 var chase_direction := chase_position - position
                 chase_direction.y = 0.0
                 if chase_direction.length() > 0.1:
-                    position += chase_direction.normalized() * 4.2 * 0.4
+                    position += chase_direction.normalized() * 4.6 * 0.4
                     entry["rotation_y"] = atan2(-chase_direction.x, -chase_direction.z)
             if not pet_target_id.is_empty() and pet_target_distance <= pet_attack_range:
-                var pet_cooldown_key := str(creature_id) + ":pet_attack"
                 if pet_now >= float(entry.get("pet_attack_ready_at", 0.0)):
-                    var enemy_entry: Dictionary = structures[pet_target_id]
-                    enemy_entry["health"] = float(enemy_entry.get("health", 100.0)) - pet_damage
-                    entry["pet_attack_ready_at"] = pet_now + pet_cooldown
-                    entry["last_ability"] = "pet_" + kind + "_strike"
-                    entry["ability_count"] = int(entry.get("ability_count", 0)) + 1
-                    if float(enemy_entry["health"]) <= 0.0:
-                        structures.erase(pet_target_id)
-                        if multiplayer.multiplayer_peer != null and multiplayer.is_server():
-                            structure_removed.rpc(pet_target_id)
-                        elif multiplayer.multiplayer_peer == null:
-                            structure_removed_received.emit(pet_target_id)
+                    var target_position_for_ability := _to_vector3(structures[pet_target_id].get("position", [0.0, 0.0, 0.0]))
+                    var victims: Array[String] = []
+                    if pet_radius > 0.0:
+                        for candidate_id in structures.keys():
+                            var candidate: Dictionary = structures[candidate_id]
+                            if bool(candidate.get("tamed", false)) or str(candidate.get("owner", "wild")) != "wild":
+                                continue
+                            var candidate_kind := str(candidate.get("kind", ""))
+                            if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"].has(candidate_kind):
+                                continue
+                            if target_position_for_ability.distance_to(_to_vector3(candidate.get("position", [0.0, 0.0, 0.0]))) <= pet_radius:
+                                victims.append(str(candidate_id))
                     else:
-                        structures[pet_target_id] = enemy_entry
-                        _publish_structure(pet_target_id)
+                        victims.append(pet_target_id)
+                    entry["pet_attack_ready_at"] = pet_now + pet_cooldown
+                    entry["last_ability"] = pet_ability_name
+                    entry["ability_count"] = int(entry.get("ability_count", 0)) + 1
+                    for victim_id in victims:
+                        if not structures.has(victim_id):
+                            continue
+                        var enemy_entry: Dictionary = structures[victim_id]
+                        enemy_entry["health"] = float(enemy_entry.get("health", 100.0)) - pet_damage
+                        if float(enemy_entry["health"]) <= 0.0:
+                            structures.erase(victim_id)
+                            if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+                                structure_removed.rpc(victim_id)
+                            elif multiplayer.multiplayer_peer == null:
+                                structure_removed_received.emit(victim_id)
+                        else:
+                            structures[victim_id] = enemy_entry
+                            _publish_structure(victim_id)
                     entry["rotation_y"] = atan2(
-                        -(_to_vector3(enemy_entry.get("position", [0.0, 0.0, 0.0])).x - position.x),
-                        -(_to_vector3(enemy_entry.get("position", [0.0, 0.0, 0.0])).z - position.z)
+                        -(target_position_for_ability.x - position.x),
+                        -(target_position_for_ability.z - position.z)
                     )
         entry["position"] = [position.x, position.y, position.z]
         structures[creature_id] = entry
