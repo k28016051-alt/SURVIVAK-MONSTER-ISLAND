@@ -75,28 +75,50 @@ jobs:
           Snow015: https://ambientcg.com/view?id=Snow015
           EOF
 
-          # Kenney CC0 audio packs: impacts, sci-fi ambience and UI sounds.
-          AUDIO_DIR="$SOURCE_DIR/kenney"
-          mkdir -p "$AUDIO_DIR" godot/Assets/Audio/Kenney
-          curl -fL --retry 3 "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip" -o "$AUDIO_DIR/impact.zip"
-          curl -fL --retry 3 "https://kenney.nl/media/pages/assets/sci-fi-sounds/6b296f9ecf-1677589334/kenney_sci-fi-sounds.zip" -o "$AUDIO_DIR/scifi.zip"
-          curl -fL --retry 3 "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip" -o "$AUDIO_DIR/interface.zip"
-          for archive in "$AUDIO_DIR"/*.zip; do
-            folder="$AUDIO_DIR/$(basename "$archive" .zip)"
-            mkdir -p "$folder"
-            unzip -q "$archive" -d "$folder"
-            while IFS= read -r -d '' audio_file; do
-              relative="${audio_file#"$folder"/}"
-              mkdir -p "godot/Assets/Audio/Kenney/$(dirname "$relative")"
-              cp "$audio_file" "godot/Assets/Audio/Kenney/$relative"
-            done < <(find "$folder" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print0)
-          done
-          cat > godot/Assets/Audio/Kenney/ASSET_SOURCES.md <<'EOF'
-          Kenney audio packs — CC0 1.0.
-          Impact Sounds: https://kenney.nl/assets/impact-sounds
-          Sci-Fi Sounds: https://kenney.nl/assets/sci-fi-sounds
-          Interface Sounds: https://kenney.nl/assets/interface-sounds
+          # Procedural FoleyKit audio: every rendered sound is CC0.
+          AUDIO_DIR="$SOURCE_DIR/foleykit"
+          git clone --depth 1 https://github.com/rudqlsdla/foleykit.git "$AUDIO_DIR"
+          apt-get install -y python3 python3-pip
+          python3 -m pip install --break-system-packages "$AUDIO_DIR"
+          mkdir -p godot/Assets/Audio/FoleyKit
+          cp "$AUDIO_DIR/LICENSE-SOUNDS.md" godot/Assets/Audio/FoleyKit/LICENSE-SOUNDS.md
+          cp "$AUDIO_DIR/LICENSE" godot/Assets/Audio/FoleyKit/LICENSE-CODE-MIT.txt
+          cat > godot/Assets/Audio/FoleyKit/ASSET_SOURCES.md <<'EOF'
+          FoleyKit sound synthesis library: https://github.com/rudqlsdla/foleykit
+          All rendered sound effects are CC0 1.0; synthesis code is MIT.
+          Sounds are synthesized from noise and oscillators; no third-party recordings are bundled.
           EOF
+          render_loop() {
+            local sound_id="$1"
+            local file_name="$2"
+            local seconds="$3"
+            foleykit render "$sound_id" --seed 7349 --loop --set "duration=$seconds" --out "godot/Assets/Audio/FoleyKit/$file_name.wav"
+          }
+          render_one_shot() {
+            local sound_id="$1"
+            local file_name="$2"
+            local seconds="$3"
+            foleykit render "$sound_id" --seed 7349 --set "duration=$seconds" --out "godot/Assets/Audio/FoleyKit/$file_name.wav"
+          }
+          render_loop nature.wind wind 8
+          render_loop nature.rain rain 8
+          render_loop nature.fire campfire 8
+          render_loop nature.ocean ocean_waves 8
+          render_loop nature.forest_dawn forest_birds 8
+          render_loop nature.crickets night_insects 8
+          render_loop nature_water.underwater underwater_ambience 8
+          render_one_shot nature.thunder thunder 5
+          render_one_shot nature_animals.dolphin_clicks dolphin_clicks 3
+          render_one_shot nature_animals.whale_song whale_song 6
+          render_one_shot nature_animals.wolf_howl wolf_howl 4
+          render_one_shot nature_animals.lion_roar beast_roar 3
+          render_one_shot nature_biomes.glacier_cave glacier_ice 8
+          render_one_shot nature_biomes.sea_cave sea_cave 8
+          render_one_shot mecha_vehicles.truck_idle diesel_truck 6
+          render_one_shot mecha_robots.robot_power_up mech_power_up 3
+          render_one_shot game_fantasy.fireball_impact fire_blast 3
+          render_one_shot game_fantasy.ice_shatter ice_shatter 2
+          render_one_shot game_fantasy.earth_spell stone_golem 3
           echo "Downloaded CC0 Quaternius models, ambientCG 2K PBR textures and Kenney audio packs."
 
       - name: Verify downloaded and bundled 3D assets
