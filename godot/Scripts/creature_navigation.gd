@@ -23,6 +23,7 @@ func _ready() -> void:
     agent.path_desired_distance = 0.8
     agent.target_desired_distance = maxf(attack_range * 0.7, 1.2)
     agent.avoidance_enabled = true
+    _setup_procedural_animation_tree()
     _find_target()
 
 func _physics_process(delta: float) -> void:
@@ -95,3 +96,58 @@ func _set_state(next_state: String) -> void:
         var target_scale := Vector3.ONE * (1.025 if next_state == "Attack" else 1.0)
         var tween := create_tween()
         tween.tween_property(_visual, "scale", target_scale, 0.18)
+
+func _setup_procedural_animation_tree() -> void:
+    if get_node_or_null("AnimationTree") != null or get_node_or_null("AnimationPlayer") != null:
+        return
+    var player := AnimationPlayer.new()
+    player.name = "AnimationPlayer"
+    add_child(player)
+    var state_machine := AnimationNodeStateMachine.new()
+    for state_name in ["Idle", "Walk", "Run", "Attack", "Hit", "Death"]:
+        var animation := Animation.new()
+        animation.resource_name = state_name
+        animation.length = 1.0
+        animation.loop_mode = Animation.LOOP_LINEAR if state_name in ["Idle", "Walk", "Run"] else Animation.LOOP_NONE
+        if _visual != null:
+            var track := animation.add_track(Animation.TYPE_VALUE)
+            animation.track_set_path(track, NodePath("../VisualRoot:position"))
+            animation.track_insert_key(track, 0.0, _visual.position)
+            var end_position := _visual.position
+            if state_name == "Walk":
+                end_position.y += 0.045
+            elif state_name == "Run":
+                end_position.y += 0.09
+            elif state_name == "Attack":
+                end_position.z -= 0.18
+            elif state_name == "Hit":
+                end_position.x += 0.12
+            animation.track_insert_key(track, 0.5, end_position)
+            animation.track_insert_key(track, 1.0, _visual.position)
+        var animation_name := state_name
+        player.add_animation(animation_name, animation)
+        var node := AnimationNodeAnimation.new()
+        node.animation = animation_name
+        state_machine.add_node(state_name, node)
+    for state_name in ["Walk", "Run", "Attack", "Hit", "Death"]:
+        var transition := AnimationNodeStateMachineTransition.new()
+        transition.xfade_time = 0.18
+        state_machine.add_transition("Idle", state_name, transition)
+        var reverse := AnimationNodeStateMachineTransition.new()
+        reverse.xfade_time = 0.18
+        state_machine.add_transition(state_name, "Idle", reverse)
+    for source in ["Walk", "Run"]:
+        for destination in ["Walk", "Run"]:
+            if source != destination:
+                var transition := AnimationNodeStateMachineTransition.new()
+                transition.xfade_time = 0.22
+                state_machine.add_transition(source, destination, transition)
+    var tree := AnimationTree.new()
+    tree.name = "AnimationTree"
+    tree.anim_player = NodePath("../AnimationPlayer")
+    tree.tree_root = state_machine
+    add_child(tree)
+    tree.active = true
+    var playback := tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+    if playback != null:
+        playback.start("Idle")
