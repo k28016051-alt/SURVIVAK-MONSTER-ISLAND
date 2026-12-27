@@ -29,7 +29,28 @@ var _dash_cooldown := 0.0
 
 func _ready() -> void:
     add_to_group("player")
+    _ensure_player_visual()
     camera.current = true
+
+func _ensure_player_visual() -> void:
+    # Не оставляем игрока невидимым, даже если сцена была собрана без PlayerModel.
+    var model := get_node_or_null("PlayerModel") as Node3D
+    if model == null:
+        model = Node3D.new()
+        model.name = "PlayerModel"
+        model.set_script(load("res://Scripts/player_visuals.gd"))
+        add_child(model)
+    model.visible = true
+    model.position = Vector3.ZERO
+    model.scale = Vector3.ONE
+    model.process_mode = Node.PROCESS_MODE_INHERIT
+    # Capsule — резервный видимый силуэт, если процедурная модель не создала детали.
+    var fallback := get_node_or_null("BodyMesh") as MeshInstance3D
+    if fallback != null:
+        fallback.visible = model.get_child_count() == 0
+    print("SURVIVAK PLAYER VISUAL: model=%s parts=%d fallback=%s" % [
+        model.name, model.get_child_count(), str(fallback != null and fallback.visible)
+    ])
     _create_inventory_hud()
     _create_ability_hud()
     _survival_hud = CanvasLayer.new()
