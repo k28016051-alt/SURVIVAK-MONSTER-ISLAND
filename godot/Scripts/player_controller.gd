@@ -745,7 +745,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         visual = Node3D.new()
         visual.name = "OreTarget_" + structure_id.validate_filename()
         visual.visible = false
-    elif kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"]:
+    elif kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "boss_dragon", "boss_titan"]:
         var creature_script = load("res://Scripts/creature_visuals.gd")
         visual = creature_script.create(kind)
     elif kind in ["buggy", "helicopter", "crusher"]:
@@ -765,7 +765,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         material.albedo_color = Color(0.40, 0.27, 0.15)
         mesh.material_override = material
         visual.add_child(mesh)
-    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"]:
+    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "boss_dragon", "boss_titan"]:
         visual.set_meta("ability_count_seen", int(state.get("ability_count", 0)))
     if kind in ["foundation", "wall", "door", "chest"]:
         visual.set_meta("building_level", int(state.get("building_level", 1)))
