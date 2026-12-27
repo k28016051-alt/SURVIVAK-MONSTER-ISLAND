@@ -19,7 +19,6 @@ var _inventory_grid: GridContainer
 var _inventory_detail: Label
 var _inventory_preview_root: Node3D
 var _inventory_preview_mesh: MeshInstance3D
-var _inventory_preview_root: Node3D
 var _inventory_selected := "pickaxe"
 var _survival_hud: CanvasLayer
 var _remote_avatars: Dictionary = {}
