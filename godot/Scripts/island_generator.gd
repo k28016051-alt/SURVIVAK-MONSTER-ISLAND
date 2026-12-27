@@ -408,17 +408,18 @@ func _create_trees() -> void:
         # Keep a broad, unobstructed starter clearing around the player spawn.
         if Vector2(x, z - 30.0).length() < 25.0:
             continue
-        var height := _rng.randf_range(2.7, 4.1)
+        var height := _rng.randf_range(3.8, 5.2)
         var trunk := MeshInstance3D.new()
         var trunk_mesh := CylinderMesh.new()
-        trunk_mesh.top_radius = 0.15
-        trunk_mesh.bottom_radius = 0.31
+        trunk_mesh.top_radius = 0.22
+        trunk_mesh.bottom_radius = 0.38
         trunk_mesh.height = height
         trunk_mesh.radial_segments = 12
         trunk.mesh = trunk_mesh
         var ground_y := _terrain_height(x, z)
         trunk.position = Vector3(x, ground_y + height * 0.5, z)
-        trunk.material_override = _bark_material(Color(0.25, 0.13, 0.07))
+        trunk.material_override = _bark_material(Color(0.31, 0.18, 0.10))
+        trunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(trunk)
         # Корневые наплывы связывают ствол с землёй и убирают эффект столба.
         var root_flare := MeshInstance3D.new()
@@ -429,6 +430,7 @@ func _create_trees() -> void:
         root_flare.position = Vector3(x, ground_y + 0.18, z)
         root_flare.scale = Vector3(0.62, 0.34, 0.62)
         root_flare.material_override = _material(Color(0.23, 0.12, 0.065))
+        root_flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(root_flare)
         # Мощные поверхностные корни расходятся по земле, как у старых лесных деревьев.
         for root_index in 4:
@@ -443,6 +445,7 @@ func _create_trees() -> void:
             root_branch.position = Vector3(x + cos(root_angle) * 0.66, ground_y + 0.10, z + sin(root_angle) * 0.66)
             root_branch.rotation = Vector3(sin(root_angle) * 0.12, -root_angle, cos(root_angle) * 0.12)
             root_branch.material_override = _bark_material(Color(0.20, 0.105, 0.055))
+            root_branch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             add_child(root_branch)
         # Наклонные ветви соединяют ствол с кроной и ломают силуэт простого цилиндра.
         for branch_index in 5:
@@ -458,14 +461,15 @@ func _create_trees() -> void:
             branch.rotation.z = branch_side * _rng.randf_range(0.52, 0.90)
             branch.rotation.x = _rng.randf_range(-0.34, 0.34)
             branch.material_override = _bark_material(Color(0.22, 0.115, 0.06))
+            branch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             add_child(branch)
         var foliage_color := Color(_rng.randf_range(0.075, 0.12), _rng.randf_range(0.25, 0.40), _rng.randf_range(0.09, 0.16))
         # У каждого дерева своя форма: широкая тропическая крона или более высокая.
         var canopy_style := _rng.randi_range(0, 2)
         for tier in 3:
-            var tier_height_factor := 0.56 + float(tier) * (0.19 if canopy_style == 1 else 0.15)
+            var tier_height_factor := 0.42 + float(tier) * (0.15 if canopy_style == 1 else 0.12)
             var tier_y := ground_y + height * tier_height_factor
-            var tier_radius := _rng.randf_range(1.18, 1.72) * (1.0 - float(tier) * (0.10 if canopy_style == 2 else 0.15))
+            var tier_radius := _rng.randf_range(1.35, 1.88) * (1.0 - float(tier) * (0.10 if canopy_style == 2 else 0.15))
             # Перекрывающиеся овальные массы формируют неровный, естественный силуэт.
             for cluster_index in 5:
                 var crown := MeshInstance3D.new()
