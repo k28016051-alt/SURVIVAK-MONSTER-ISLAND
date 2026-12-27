@@ -274,7 +274,7 @@ func _spawn_local_player() -> void:
     # Стартовая площадка вынесена на пологую южную террасу острова.
     # Центральная вершина остаётся частью пейзажа, а не закрывает игрока и камеру.
     var spawn_x: float = 0.0
-    var spawn_z: float = 12.0
+    var spawn_z: float = 16.0
     var spawn_height: float = 0.28
     var island := get_node_or_null("World")
     if island != null and island.has_method("get_terrain_height"):
@@ -283,7 +283,7 @@ func _spawn_local_player() -> void:
     player.velocity = Vector3.ZERO
     var camera_pivot := player.get_node_or_null("CameraPivot") as Node3D
     if camera_pivot != null:
-        camera_pivot.rotation.x = deg_to_rad(-22.0)
+        camera_pivot.rotation.x = deg_to_rad(20.0)
     _local_player_spawned = true
     if OS.get_environment("SURVIVAK_CAPTURE_SCREENSHOTS") == "1" and not OS.has_feature("mobile"):
         _schedule_game_screenshots(player)
@@ -302,7 +302,7 @@ func _capture_game_screenshots(player: CharacterBody3D) -> void:
     print("SURVIVAK screenshot spawn: %s" % error_string(result))
     var camera_pivot: Node3D = player.get_node_or_null("CameraPivot")
     if camera_pivot != null:
-        camera_pivot.rotation.x = deg_to_rad(-18.0)
+        camera_pivot.rotation.x = deg_to_rad(16.0)
         player.rotate_y(deg_to_rad(34.0))
     image = get_viewport().get_texture().get_image()
     image.flip_y()
