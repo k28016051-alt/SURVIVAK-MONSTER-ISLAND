@@ -1,0 +1,97 @@
+extends CharacterBody3D
+## Навигация и плавные процедурные состояния существ. Требует NavigationRegion3D на уровне.
+@export var move_speed := 3.8
+@export var run_speed := 7.0
+@export var acceleration := 9.0
+@export var target_group := "player"
+@export var detection_range := 28.0
+@export var attack_range := 3.0
+@export var attack_cooldown := 1.4
+@export var use_run := true
+@onready var agent: NavigationAgent3D = get_node_or_null("NavigationAgent3D")
+var _target: Node3D
+var _attack_timer := 0.0
+var _state := "Idle"
+var _visual: Node3D
+
+func _ready() -> void:
+    _visual = get_node_or_null("VisualRoot") as Node3D
+    if agent == null:
+        agent = NavigationAgent3D.new()
+        agent.name = "NavigationAgent3D"
+        add_child(agent)
+    agent.path_desired_distance = 0.8
+    agent.target_desired_distance = maxf(attack_range * 0.7, 1.2)
+    agent.avoidance_enabled = true
+    _find_target()
+
+func _physics_process(delta: float) -> void:
+    _attack_timer = maxf(0.0, _attack_timer - delta)
+    if not is_instance_valid(_target) or not _target.is_inside_tree():
+        _find_target()
+    if not is_instance_valid(_target):
+        _set_state("Idle")
+        _apply_motion(Vector3.ZERO, delta)
+        return
+    var distance := global_position.distance_to(_target.global_position)
+    if distance > detection_range:
+        _set_state("Idle")
+        _apply_motion(Vector3.ZERO, delta)
+        return
+    if distance <= attack_range:
+        _set_state("Attack")
+        _apply_motion(Vector3.ZERO, delta)
+        if _attack_timer <= 0.0:
+            _attack_timer = attack_cooldown
+            if _target.has_method("receive_creature_attack"):
+                _target.call("receive_creature_attack", 18.0)
+            elif _target.has_method("take_damage"):
+                _target.call("take_damage", 18.0)
+        return
+    agent.target_position = _target.global_position
+    var next_point := agent.get_next_path_position()
+    var direction := next_point - global_position
+    direction.y = 0.0
+    direction = direction.normalized()
+    var speed := run_speed if use_run and distance > 10.0 else move_speed
+    _set_state("Run" if speed == run_speed else "Walk")
+    if direction.length_squared() > 0.001:
+        var desired_yaw := atan2(-direction.x, -direction.z)
+        rotation.y = lerp_angle(rotation.y, desired_yaw, minf(delta * 5.0, 1.0))
+    _apply_motion(direction * speed, delta)
+
+func _apply_motion(horizontal: Vector3, delta: float) -> void:
+    var gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+    if not is_on_floor():
+        velocity.y -= gravity * delta
+    else:
+        velocity.y = 0.0
+    velocity.x = move_toward(velocity.x, horizontal.x, acceleration * delta)
+    velocity.z = move_toward(velocity.z, horizontal.z, acceleration * delta)
+    move_and_slide()
+    if _visual != null:
+        var bob := 0.025 if _state == "Walk" else (0.055 if _state == "Run" else 0.0)
+        _visual.position.y = lerpf(_visual.position.y, bob, minf(delta * 7.0, 1.0))
+
+func _find_target() -> void:
+    var nearest := INF
+    for candidate in get_tree().get_nodes_in_group(target_group):
+        if candidate is Node3D:
+            var d := global_position.distance_squared_to(candidate.global_position)
+            if d < nearest:
+                nearest = d
+                _target = candidate
+
+func _set_state(next_state: String) -> void:
+    if _state == next_state:
+        return
+    _state = next_state
+    var tree := get_node_or_null("AnimationTree") as AnimationTree
+    if tree != null and tree.active:
+        var playback := tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+        if playback != null:
+            playback.travel(next_state)
+    elif _visual != null:
+        var target_scale := Vector3.ONE * (1.025 if next_state == "Attack" else 1.0)
+        var tween := create_tween()
+        tween.tween_property(_visual, "scale", target_scale, 0.18)
