@@ -1,13 +1,16 @@
 Third-party 3D asset credits
 
 The following animated GLB models are downloaded at Android build time from Vinish.Dev:
-- Tyrannosaurus Rex — https://vinish.dev/free-3d-models/dinosaurs
+- Tyrannosaurus Rex — https://vinish.dev/free-3d-models/premium-dinosaurs
 - Velociraptor — https://vinish.dev/free-3d-models/dinosaurs
 - Triceratops — https://vinish.dev/free-3d-models/dinosaurs
 - Pteranodon — https://vinish.dev/free-3d-models/dinosaurs
 - Stegosaurus — https://vinish.dev/free-3d-models/dinosaurs
 - Brachiosaurus — https://vinish.dev/free-3d-models/dinosaurs
-- Ankylosaurus — https://vinish.dev/free-3d-models/dinosaurs
+- Ankylosaurus — https://vinish.dev/free-3d-models/premium-dinosaurs
+- Spinosaurus — https://vinish.dev/free-3d-models/premium-dinosaurs
+- Parasaurolophus — https://vinish.dev/free-3d-models/premium-dinosaurs
+- Dilophosaurus — https://vinish.dev/free-3d-models/premium-dinosaurs
 - Lion — https://vinish.dev/free-3d-models/wildlife
 
 Author: vinish.dev
