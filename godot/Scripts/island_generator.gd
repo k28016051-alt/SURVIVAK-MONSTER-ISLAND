@@ -121,6 +121,9 @@ void fragment() {
     float grain = noise2(terrain_position * 7.2);
     float fine_grain = noise2(terrain_position * 18.0);
     float strata = sin(terrain_position.x * 0.34 + terrain_position.y * 0.21 + broad * 5.0) * 0.5 + 0.5;
+    float rock_layers = sin(terrain_position.x * 0.19 + terrain_position.y * 0.31 + detail * 8.0) * 0.5 + 0.5;
+    float moss_noise = fbm(terrain_position * 0.82 + vec2(31.0, 13.0));
+    float pebble_noise = noise2(terrain_position * 11.5);
     float slope = 1.0 - clamp(NORMAL.y, 0.0, 1.0);
     float elevation = smoothstep(1.7, 9.2, terrain_height);
     float rock_mask = smoothstep(0.24, 0.62, slope + broad * 0.22);
@@ -137,8 +140,13 @@ void fragment() {
     float moss_breakup = smoothstep(0.34, 0.72, fbm(terrain_position * 0.63 + vec2(17.0, 9.0)));
     grass = mix(grass * 0.78, grass * 1.12, moss_breakup);
     vec3 stone = mix(stone_dark, stone_light, fbm(terrain_position * 0.42));
-    stone *= mix(0.86, 1.08, strata);
+    stone *= mix(0.82, 1.12, strata);
+    float sediment_bands = smoothstep(0.42, 0.68, rock_layers) * (1.0 - smoothstep(0.72, 0.91, rock_layers));
+    stone = mix(stone, stone * vec3(0.72, 0.76, 0.73), sediment_bands * rock_mask * 0.30);
     stone = mix(stone, stone * vec3(0.72, 0.80, 0.78), smoothstep(0.52, 0.88, fine_grain) * 0.28);
+    float moss_mask = smoothstep(0.52, 0.76, moss_noise) * (1.0 - smoothstep(0.48, 0.82, slope));
+    stone = mix(stone, stone * vec3(0.43, 0.67, 0.34), moss_mask * 0.34);
+    stone *= mix(0.94, 1.055, pebble_noise);
     vec3 ground = mix(grass, stone, rock_mask);
     float beach_mask = 1.0 - smoothstep(0.18, 1.35, terrain_height);
     vec3 sand = mix(sand_dark, sand_light, fbm(terrain_position * 0.31));
@@ -204,6 +212,10 @@ void fragment() {
     float foam_noise_b = sin(world_position.x * 0.73 - TIME * 0.8) * cos(world_position.z * 0.61 + TIME * 0.9) * 0.5 + 0.5;
     float foam_pattern = foam_noise_a * 0.68 + foam_noise_b * 0.32;
     float foam = shore_foam * smoothstep(0.30, 0.76, foam_pattern);
+    float caustic_a = sin(world_position.x * 0.31 + sin(world_position.z * 0.18 + TIME * 0.55) * 2.0 + TIME * 0.42);
+    float caustic_b = cos(world_position.z * 0.27 - sin(world_position.x * 0.16 - TIME * 0.48) * 2.2);
+    float caustics = pow(max(0.0, 0.5 + 0.25 * (caustic_a + caustic_b)), 7.0) * (1.0 - distance_tint) * 0.22;
+    water_color += vec3(0.10, 0.22, 0.19) * caustics;
     water_color = mix(water_color, vec3(0.72, 0.86, 0.82), foam * 0.70);
     float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.4);
     float ripple_glint = pow(max(0.0, sin(world_position.x * 0.42 + world_position.z * 0.31 + TIME * 1.7)), 12.0);
