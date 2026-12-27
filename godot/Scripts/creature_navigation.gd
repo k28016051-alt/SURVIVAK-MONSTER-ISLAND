@@ -13,6 +13,8 @@ var _target: Node3D
 var _attack_timer := 0.0
 var _state := "Idle"
 var _visual: Node3D
+var _target_scan_elapsed := 0.0
+var _repath_elapsed := 0.0
 
 func _ready() -> void:
     _visual = get_node_or_null("VisualRoot") as Node3D
@@ -28,14 +30,17 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     _attack_timer = maxf(0.0, _attack_timer - delta)
-    if not is_instance_valid(_target) or not _target.is_inside_tree():
+    _target_scan_elapsed += delta
+    if not is_instance_valid(_target) or not _target.is_inside_tree() or _target_scan_elapsed >= 1.2:
         _find_target()
+        _target_scan_elapsed = 0.0
     if not is_instance_valid(_target):
         _set_state("Idle")
         _apply_motion(Vector3.ZERO, delta)
         return
     var distance := global_position.distance_to(_target.global_position)
     if distance > detection_range:
+        _target = null
         _set_state("Idle")
         _apply_motion(Vector3.ZERO, delta)
         return
@@ -49,7 +54,10 @@ func _physics_process(delta: float) -> void:
             elif _target.has_method("take_damage"):
                 _target.call("take_damage", 18.0)
         return
-    agent.target_position = _target.global_position
+    _repath_elapsed += delta
+    if _repath_elapsed >= 0.35:
+        agent.target_position = _target.global_position
+        _repath_elapsed = 0.0
     var next_point := agent.get_next_path_position()
     var direction := next_point - global_position
     direction.y = 0.0
@@ -75,13 +83,15 @@ func _apply_motion(horizontal: Vector3, delta: float) -> void:
         _visual.position.y = lerpf(_visual.position.y, bob, minf(delta * 7.0, 1.0))
 
 func _find_target() -> void:
-    var nearest := INF
+    var nearest := detection_range * detection_range
+    _target = null
     for candidate in get_tree().get_nodes_in_group(target_group):
-        if candidate is Node3D:
+        if candidate is Node3D and candidate.is_inside_tree():
             var d := global_position.distance_squared_to(candidate.global_position)
-            if d < nearest:
+            if d <= nearest:
                 nearest = d
                 _target = candidate
+    _repath_elapsed = 0.35
 
 func _set_state(next_state: String) -> void:
     if _state == next_state:
