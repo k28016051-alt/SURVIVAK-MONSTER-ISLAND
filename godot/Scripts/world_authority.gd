@@ -266,7 +266,7 @@ func _tick_creatures() -> void:
                     ability_damage = 24.0
                     ability_cooldown = 6.5
                     ability_radius = 6.0
-                    ability_name = "resonant_call"
+                    ability_name = "sonic_call"
                 "dilophosaurus":
                     ability_range = 12.0
                     ability_damage = 27.0
@@ -383,7 +383,7 @@ func _tick_creatures() -> void:
                     pet_damage = 32.0
                     pet_cooldown = 5.5
                     pet_radius = 6.0
-                    pet_ability_name = "resonant_call"
+                    pet_ability_name = "sonic_call"
                 "dilophosaurus":
                     pet_attack_range = 12.0
                     pet_damage = 36.0
