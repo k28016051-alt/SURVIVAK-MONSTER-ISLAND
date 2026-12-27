@@ -9,7 +9,7 @@ var _base_height: float = 0.6
 func _ready() -> void:
     body_entered.connect(_on_body_entered)
     call_deferred("_align_to_terrain")
-    var authority := get_tree().current_scene.get_node_or_null("WorldAuthority")
+    var authority := _get_scene_root().get_node_or_null("WorldAuthority")
     if authority != null and authority.has_signal("pickup_removed_received"):
         authority.pickup_removed_received.connect(_on_pickup_removed)
     var prop_script = load("res://Scripts/prop_visuals.gd")
@@ -37,7 +37,7 @@ func _on_body_entered(body: Node3D) -> void:
         return
     _taken = true
     if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
-        var authority := get_tree().current_scene.get_node_or_null("WorldAuthority")
+        var authority := _get_scene_root().get_node_or_null("WorldAuthority")
         if authority != null and not pickup_id.is_empty():
             authority.request_pickup.rpc_id(1, pickup_id)
         else:
@@ -50,3 +50,9 @@ func _on_body_entered(body: Node3D) -> void:
 func _on_pickup_removed(removed_id: String) -> void:
     if removed_id == pickup_id:
         queue_free()
+
+func _get_scene_root() -> Node:
+    var scene_root := get_tree().current_scene
+    if scene_root == null:
+        scene_root = get_tree().root.get_node_or_null("SURVIVAK")
+    return scene_root
