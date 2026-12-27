@@ -729,7 +729,10 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         existing.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
         existing.rotation.y = float(state.get("rotation_y", existing.rotation.y))
         var ability_name := str(state.get("last_ability", ""))
-        if not ability_name.is_empty() and ability_name != str(existing.get_meta("last_ability", "")):
+        var ability_count := int(state.get("ability_count", 0))
+        var seen_ability_count := int(existing.get_meta("ability_count_seen", 0))
+        if not ability_name.is_empty() and ability_count > seen_ability_count:
+            existing.set_meta("ability_count_seen", ability_count)
             existing.set_meta("last_ability", ability_name)
             if existing.has_method("play_ability"):
                 existing.call("play_ability", ability_name)
@@ -762,6 +765,8 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         material.albedo_color = Color(0.40, 0.27, 0.15)
         mesh.material_override = material
         visual.add_child(mesh)
+    if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"]:
+        visual.set_meta("ability_count_seen", int(state.get("ability_count", 0)))
     if kind in ["foundation", "wall", "door", "chest"]:
         visual.set_meta("building_level", int(state.get("building_level", 1)))
     var world := get_tree().current_scene.get_node_or_null("World")
