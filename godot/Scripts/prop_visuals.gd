@@ -41,6 +41,29 @@ static func _cylinder(parent: Node3D, pos: Vector3, height: float, top: float, b
     m.radial_segments = 8
     _mesh(parent, m, pos, color, Vector3.ONE, rot)
 
+static func create_resource_node(kind: String) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Harvestable_" + kind
+    if kind == "resource_tree":
+        _cylinder(root, Vector3(0.0, 1.65, 0.0), 3.3, 0.18, 0.34, Color(0.25, 0.13, 0.065))
+        _cylinder(root, Vector3(0.0, 2.45, 0.0), 1.55, 0.07, 0.15, Color(0.30, 0.17, 0.08), Vector3(0.0, 0.0, 0.65))
+        _cylinder(root, Vector3(-0.45, 2.7, 0.12), 1.35, 0.06, 0.13, Color(0.30, 0.17, 0.08), Vector3(0.0, 0.0, -0.55))
+        for index in 7:
+            var angle := TAU * float(index) / 7.0
+            var crown_color := Color(0.055, 0.25, 0.075).lightened(float(index % 3) * 0.055)
+            _sphere(root, Vector3(cos(angle) * 0.68, 3.65 + float(index % 2) * 0.28, sin(angle) * 0.62), Vector3(0.92, 0.82, 0.88), crown_color)
+        _sphere(root, Vector3(0.0, 4.1, 0.0), Vector3(0.82, 0.75, 0.82), Color(0.09, 0.32, 0.09))
+    else:
+        _sphere(root, Vector3(0.0, 0.52, 0.0), Vector3(1.0, 0.72, 0.86), Color(0.25, 0.28, 0.28))
+        _sphere(root, Vector3(-0.62, 0.32, 0.24), Vector3(0.48, 0.42, 0.38), Color(0.34, 0.36, 0.35))
+        _sphere(root, Vector3(0.58, 0.38, -0.18), Vector3(0.52, 0.50, 0.43), Color(0.19, 0.22, 0.23))
+        for index in 5:
+            var angle := TAU * float(index) / 5.0
+            var crystal := PrismMesh.new()
+            crystal.size = Vector3(0.22, 0.72 + float(index % 2) * 0.25, 0.22)
+            _mesh(root, crystal, Vector3(cos(angle) * 0.42, 0.88, sin(angle) * 0.42), Color(0.48, 0.55, 0.57))
+    return root
+
 static func create_resource(kind: String) -> Node3D:
     var root := Node3D.new()
     root.name = "Resource_" + kind
