@@ -33,6 +33,9 @@ jobs:
               "https://models.vinish.dev/dinosaurs/${model}.glb" \
               --output "godot/Assets/Imported/${model}.glb"
           done
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 \
+            "https://models.vinish.dev/wildlife/lion.glb" \
+            --output "godot/Assets/Imported/lion.glb"
           python3 - <<'PY'
           from pathlib import Path
           for path in sorted(Path("godot/Assets/Imported").glob("*.glb")):
