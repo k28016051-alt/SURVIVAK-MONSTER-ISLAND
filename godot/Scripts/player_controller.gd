@@ -595,7 +595,13 @@ func _refresh_inventory() -> void:
     if is_instance_valid(_inventory_panel) and _inventory_panel.visible:
         _refresh_inventory_grid()
 
+func _play_player_action(action: String) -> void:
+    var model := get_node_or_null("PlayerModel")
+    if model != null and model.has_method("play_action"):
+        model.call("play_action", action)
+
 func _attack_placeholder() -> void:
+    _play_player_action("attack")
     if multiplayer.multiplayer_peer == null and _authority != null:
         var offline_target := ""
         var offline_distance := 55.0 if equipped_weapon in ["bow", "pistol", "shotgun", "rifle", "rpg", "grenade", "c4"] else 4.5
@@ -628,6 +634,7 @@ func _attack_placeholder() -> void:
     print("SURVIVAK: выбрано оружие %s; для сетевого боя нужен авторизованный сервер." % equipped_weapon)
 
 func _interact_placeholder() -> void:
+    _play_player_action("interact")
     if multiplayer.multiplayer_peer == null and _authority != null:
         var offline_target := ""
         var offline_distance := 4.0
