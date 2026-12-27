@@ -84,6 +84,7 @@ static func _create_imported_model(kind: String) -> Node3D:
         root.queue_free()
         return null
     root.add_child(model)
+    _apply_imported_model_quality(model)
     root.rotation.y = PI
     # Источники моделей задают реальные размеры в метрах; сохраняем крупный масштаб динозавров.
     var model_scales := {
@@ -110,6 +111,15 @@ static func _create_imported_model(kind: String) -> Node3D:
         elif animation_player.get_animation_list().size() > 0:
             animation_player.play(animation_player.get_animation_list()[0])
     return root
+
+static func _apply_imported_model_quality(node: Node) -> void:
+    var is_mobile := OS.has_feature("mobile") or OS.get_name() == "Android"
+    for child in node.get_children():
+        if child is GeometryInstance3D:
+            var geometry := child as GeometryInstance3D
+            geometry.lod_bias = 1.25 if is_mobile else 1.0
+            geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        _apply_imported_model_quality(child)
 
 static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var part := MeshInstance3D.new()
