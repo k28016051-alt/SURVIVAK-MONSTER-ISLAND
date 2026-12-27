@@ -200,13 +200,17 @@ void fragment() {
     vec3 water_color = mix(shallow_color.rgb, deep_color.rgb, distance_tint);
     water_color += vec3(0.025, 0.052, 0.058) * bands * 0.26;
     float shore_foam = 1.0 - smoothstep(0.35, 2.4, abs(radial_distance - 93.0 + sin(TIME * 0.7 + radial_distance * 0.18) * 0.65));
-    float foam_noise = sin(world_position.x * 0.31 + TIME * 1.4) * cos(world_position.z * 0.27 - TIME) * 0.5 + 0.5;
-    water_color = mix(water_color, vec3(0.72, 0.86, 0.82), shore_foam * smoothstep(0.24, 0.78, foam_noise) * 0.70);
+    float foam_noise_a = sin(world_position.x * 0.31 + TIME * 1.4) * cos(world_position.z * 0.27 - TIME) * 0.5 + 0.5;
+    float foam_noise_b = sin(world_position.x * 0.73 - TIME * 0.8) * cos(world_position.z * 0.61 + TIME * 0.9) * 0.5 + 0.5;
+    float foam_pattern = foam_noise_a * 0.68 + foam_noise_b * 0.32;
+    float foam = shore_foam * smoothstep(0.30, 0.76, foam_pattern);
+    water_color = mix(water_color, vec3(0.72, 0.86, 0.82), foam * 0.70);
     float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.4);
-    ALBEDO = water_color + fresnel * vec3(0.10, 0.16, 0.18);
-    ROUGHNESS = 0.13;
-    METALLIC = 0.05;
-    SPECULAR = 0.88;
+    float ripple_glint = pow(max(0.0, sin(world_position.x * 0.42 + world_position.z * 0.31 + TIME * 1.7)), 12.0);
+    ALBEDO = water_color + fresnel * vec3(0.10, 0.16, 0.18) + ripple_glint * vec3(0.12, 0.20, 0.21) * (1.0 - fresnel);
+    ROUGHNESS = mix(0.10, 0.24, foam);
+    METALLIC = 0.035;
+    SPECULAR = 0.90;
     ALPHA = mix(0.82, 0.96, fresnel);
 }
 """
@@ -331,15 +335,27 @@ func _foliage_material(tint: Color) -> ShaderMaterial:
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform vec4 leaf_tint : source_color;
+varying float canopy_height;
+varying float leaf_phase;
 void vertex() {
-    float sway = sin(TIME * 1.52 + VERTEX.x * 1.9 + VERTEX.z * 1.35);
-    VERTEX.x += sway * 0.068 * max(VERTEX.y, 0.0);
-    VERTEX.z += cos(TIME * 1.32 + VERTEX.x * 1.5) * 0.041 * max(VERTEX.y, 0.0);
+    canopy_height = clamp(VERTEX.y / 2.0 + 0.5, 0.0, 1.0);
+    leaf_phase = VERTEX.x * 1.9 + VERTEX.z * 1.35;
+    float primary_wind = sin(TIME * 1.52 + leaf_phase);
+    float secondary_wind = sin(TIME * 2.31 + VERTEX.x * 3.7 - VERTEX.z * 2.2);
+    float bend = max(VERTEX.y, 0.0);
+    VERTEX.x += (primary_wind * 0.052 + secondary_wind * 0.014) * bend;
+    VERTEX.z += cos(TIME * 1.32 + leaf_phase * 0.82) * 0.038 * bend;
 }
 void fragment() {
-    float variation = 0.84 + 0.16 * sin(UV.x * 37.0 + UV.y * 23.0);
-    ALBEDO = leaf_tint.rgb * COLOR.rgb * variation;
-    ROUGHNESS = 0.95;
+    float broad_variation = 0.88 + 0.12 * sin(UV.x * 19.0 + UV.y * 13.0 + leaf_phase);
+    float fine_variation = 0.94 + 0.06 * sin(UV.x * 71.0 - UV.y * 53.0);
+    float leaf_vein = smoothstep(0.90, 1.0, 1.0 - abs(UV.x - 0.5) * 1.8);
+    vec3 shaded_leaf = leaf_tint.rgb * COLOR.rgb * broad_variation * fine_variation;
+    shaded_leaf *= mix(0.92, 1.08, canopy_height);
+    shaded_leaf += leaf_tint.rgb * leaf_vein * 0.045;
+    ALBEDO = shaded_leaf;
+    ROUGHNESS = 0.88 + fine_variation * 0.10;
+    SPECULAR = 0.18;
 }
 """
     var material := ShaderMaterial.new()
