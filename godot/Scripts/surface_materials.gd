@@ -9,9 +9,9 @@ static func _texture() -> NoiseTexture2D:
         var noise := FastNoiseLite.new()
         noise.seed = 918273
         noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-        noise.frequency = 0.065
+        noise.frequency = 0.075
         noise.fractal_type = FastNoiseLite.FRACTAL_FBM
-        noise.fractal_octaves = 5
+        noise.fractal_octaves = 6
         noise.fractal_gain = 0.52
         noise.fractal_lacunarity = 2.0
         _detail_texture = NoiseTexture2D.new()
@@ -25,7 +25,7 @@ static func _normal_map() -> NoiseTexture2D:
         var noise := FastNoiseLite.new()
         noise.seed = 192837
         noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-        noise.frequency = 0.11
+        noise.frequency = 0.13
         noise.fractal_type = FastNoiseLite.FRACTAL_FBM
         noise.fractal_octaves = 4
         noise.fractal_gain = 0.48
@@ -34,7 +34,7 @@ static func _normal_map() -> NoiseTexture2D:
         texture.width = 256
         texture.height = 256
         texture.as_normal_map = true
-        texture.bump_strength = 0.23
+        texture.bump_strength = 0.25
         _normal_texture = texture
     return _normal_texture
 
@@ -44,7 +44,7 @@ static func make(color: Color, roughness: float = 0.82, metallic: float = 0.0, t
     material.albedo_texture = _texture()
     material.normal_enabled = true
     material.normal_texture = _normal_map()
-    material.normal_scale = 0.52
+    material.normal_scale = 0.56
     material.roughness_texture = _texture()
     material.uv1_triplanar = true
     material.uv1_world_triplanar = true
