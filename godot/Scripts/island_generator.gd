@@ -31,6 +31,8 @@ func _ready() -> void:
     _create_cave_entrance()
     _create_underwater_reef()
     _create_survivor_road()
+    _create_starter_camp()
+    print("SURVIVAK WORLD READY: terrain, ocean, forest, rocks, ore, reef, road and starter camp created.")
 
 func _terrain_height(x: float, z: float) -> float:
     var distance := Vector2(x, z).length()
@@ -747,6 +749,160 @@ func _create_underwater_reef() -> void:
         coral.position = reef.position + Vector3(0, 1.0, 0)
         coral.material_override = _material(Color(0.68, 0.32, 0.22))
         add_child(coral)
+
+func _create_starter_camp() -> void:
+    # A guaranteed, visible first-play area directly ahead of the beach spawn.
+    var props = load("res://Scripts/prop_visuals.gd")
+    var camp_center := Vector2(-7.0, 27.0)
+    var ground_y := _terrain_height(camp_center.x, camp_center.y)
+    var camp := Node3D.new()
+    camp.name = "StarterSurvivorCamp"
+    camp.position = Vector3(camp_center.x, ground_y, camp_center.y)
+    add_child(camp)
+
+    # Raised timber platform and three-sided shelter, open toward the approach path.
+    var foundation: Node3D = props.create_building("foundation")
+    foundation.position = Vector3(0.0, 0.02, 0.0)
+    foundation.scale = Vector3(1.45, 1.0, 1.25)
+    camp.add_child(foundation)
+
+    for wall_data in [
+        {"position": Vector3(0.0, 0.0, -2.0), "rotation": 0.0},
+        {"position": Vector3(-2.8, 0.0, 0.0), "rotation": PI * 0.5},
+        {"position": Vector3(2.8, 0.0, 0.0), "rotation": PI * 0.5}
+    ]:
+        var wall: Node3D = props.create_building("wall")
+        wall.position = wall_data["position"]
+        wall.rotation.y = float(wall_data["rotation"])
+        wall.scale = Vector3(1.35, 1.0, 1.0)
+        camp.add_child(wall)
+
+    var roof := MeshInstance3D.new()
+    var roof_mesh := BoxMesh.new()
+    roof_mesh.size = Vector3(6.7, 0.32, 5.2)
+    roof.mesh = roof_mesh
+    roof.position = Vector3(0.0, 3.25, -0.75)
+    roof.rotation.z = -0.10
+    roof.material_override = _material(Color(0.25, 0.16, 0.085))
+    camp.add_child(roof)
+
+    var campfire: Node3D = props.create_building("campfire")
+    campfire.position = Vector3(0.0, 0.0, 3.6)
+    camp.add_child(campfire)
+
+    var workbench: Node3D = props.create_building("workbench")
+    workbench.position = Vector3(-4.2, 0.0, -0.1)
+    workbench.rotation.y = PI * 0.5
+    camp.add_child(workbench)
+
+    var chest: Node3D = props.create_building("chest")
+    chest.position = Vector3(4.0, 0.0, 2.0)
+    camp.add_child(chest)
+
+    for barrel_index in 3:
+        var barrel: Node3D = props.create_building("barrel")
+        barrel.position = Vector3(3.9 + float(barrel_index % 2) * 0.9, 0.0, -1.5 + float(barrel_index) * 0.85)
+        camp.add_child(barrel)
+
+    # Torch posts make the camp readable at dusk and from the spawn path.
+    for side in [-1.0, 1.0]:
+        var post := MeshInstance3D.new()
+        var post_mesh := CylinderMesh.new()
+        post_mesh.top_radius = 0.07
+        post_mesh.bottom_radius = 0.11
+        post_mesh.height = 2.4
+        post.mesh = post_mesh
+        post.position = Vector3(side * 4.7, 1.2, 3.1)
+        post.material_override = _material(Color(0.24, 0.13, 0.065))
+        camp.add_child(post)
+        var flame := MeshInstance3D.new()
+        var flame_mesh := SphereMesh.new()
+        flame_mesh.radius = 0.22
+        flame_mesh.height = 0.58
+        flame.mesh = flame_mesh
+        flame.position = Vector3(side * 4.7, 2.55, 3.1)
+        var flame_material := StandardMaterial3D.new()
+        flame_material.albedo_color = Color(1.0, 0.32, 0.045)
+        flame_material.emission_enabled = true
+        flame_material.emission = Color(1.0, 0.20, 0.025)
+        flame_material.emission_energy_multiplier = 2.4
+        flame.material_override = flame_material
+        camp.add_child(flame)
+        var light := OmniLight3D.new()
+        light.position = Vector3(side * 4.7, 2.7, 3.1)
+        light.light_color = Color(1.0, 0.48, 0.18)
+        light.light_energy = 1.35
+        light.omni_range = 9.0
+        camp.add_child(light)
+
+    # A signpost and perimeter stakes visually lead new players toward crafting.
+    var sign_post := MeshInstance3D.new()
+    var sign_mesh := CylinderMesh.new()
+    sign_mesh.top_radius = 0.10
+    sign_mesh.bottom_radius = 0.15
+    sign_mesh.height = 2.2
+    sign_post.mesh = sign_mesh
+    sign_post.position = Vector3(-5.4, 1.1, 5.0)
+    sign_post.material_override = _material(Color(0.25, 0.14, 0.07))
+    camp.add_child(sign_post)
+    var sign := MeshInstance3D.new()
+    var sign_mesh_board := BoxMesh.new()
+    sign_mesh_board.size = Vector3(2.1, 0.9, 0.12)
+    sign.mesh = sign_mesh_board
+    sign.position = Vector3(-5.4, 2.0, 5.0)
+    sign.material_override = _material(Color(0.48, 0.31, 0.14))
+    camp.add_child(sign)
+
+    # Distinct boulders and resource crates around the camp, not just distant decoration.
+    for rock_index in 9:
+        var angle := TAU * float(rock_index) / 9.0
+        var distance := 8.0 + float(rock_index % 3) * 1.2
+        var rock := MeshInstance3D.new()
+        var rock_mesh := SphereMesh.new()
+        rock_mesh.radial_segments = 9
+        rock_mesh.rings = 6
+        rock_mesh.radius = _rng.randf_range(0.45, 0.9)
+        rock_mesh.height = rock_mesh.radius * 0.82
+        rock.mesh = rock_mesh
+        var rx := camp_center.x + cos(angle) * distance
+        var rz := camp_center.y + sin(angle) * distance
+        rock.position = Vector3(rx, _terrain_height(rx, rz) + rock_mesh.radius * 0.35, rz)
+        rock.rotation.y = _rng.randf_range(0.0, TAU)
+        rock.material_override = _material(Color(0.31, 0.34, 0.33))
+        add_child(rock)
+
+    # Small grove frames the clearing; trunks and crowns use the same terrain height function.
+    for tree_index in 12:
+        var angle := TAU * float(tree_index) / 12.0
+        var distance := _rng.randf_range(11.5, 16.0)
+        var tx := camp_center.x + cos(angle) * distance
+        var tz := camp_center.y + sin(angle) * distance
+        var tree_height := _rng.randf_range(3.4, 5.0)
+        var trunk := MeshInstance3D.new()
+        var trunk_mesh := CylinderMesh.new()
+        trunk_mesh.top_radius = 0.16
+        trunk_mesh.bottom_radius = 0.30
+        trunk_mesh.height = tree_height
+        trunk_mesh.radial_segments = 9
+        trunk.mesh = trunk_mesh
+        var tree_y := _terrain_height(tx, tz)
+        trunk.position = Vector3(tx, tree_y + tree_height * 0.5, tz)
+        trunk.material_override = _material(Color(0.24, 0.13, 0.065))
+        add_child(trunk)
+        for crown_index in 5:
+            var crown := MeshInstance3D.new()
+            var crown_mesh := SphereMesh.new()
+            crown_mesh.radial_segments = 10
+            crown_mesh.rings = 7
+            crown_mesh.radius = _rng.randf_range(0.95, 1.45)
+            crown_mesh.height = crown_mesh.radius * 1.35
+            crown.mesh = crown_mesh
+            var crown_angle := TAU * float(crown_index) / 5.0
+            crown.position = Vector3(tx + cos(crown_angle) * 0.65, tree_y + tree_height * 0.82 + _rng.randf_range(-0.2, 0.6), tz + sin(crown_angle) * 0.65)
+            crown.material_override = _foliage_material(Color(0.065, _rng.randf_range(0.22, 0.34), 0.075))
+            add_child(crown)
+
+    print("SURVIVAK STARTER CAMP: shelter, workbench, chest, campfire, torches, rocks and 12 trees.")
 
 func _material(color: Color) -> StandardMaterial3D:
     return SurfaceMaterials.make(color, 0.9, 0.0, Vector3(3.5, 3.5, 3.5))
