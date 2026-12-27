@@ -16,6 +16,16 @@ var _bark_shader: Shader
 
 func _ready() -> void:
     _rng.seed = 734921
+    # CI screenshot mode keeps the same terrain/materials/player but trims distant props
+    # so software rendering can finish quickly. Android gameplay keeps full density.
+    var preview_mode := get_parent().get_parent().get_meta("preview_mode", false) if get_parent().get_parent() != null else false
+    if preview_mode:
+        tree_count = 34
+        rock_count = 24
+        rock_scatter_count = 80
+        coastal_boulder_count = 28
+        grass_instance_count = 360
+        hill_count = 16
     _create_ocean()
     _create_terrain()
     _create_beach()
