@@ -147,12 +147,33 @@ func _physics_process(delta: float) -> void:
     elif velocity.y < 0.0:
         velocity.y = 0.0
     move_and_slide()
+    _snap_to_procedural_terrain()
     if multiplayer.multiplayer_peer == null and _authority != null:
         _authority.update_player_state_server("offline_player", global_position, inventory)
     _network_send_elapsed += delta
     if _network_send_elapsed >= 0.05:
         _network_send_elapsed = 0.0
         _send_movement_to_server(input_vector)
+
+func _snap_to_procedural_terrain() -> void:
+    # Fallback grounding for mobile/Compatibility drivers if the generated trimesh
+    # collision is skipped during the first physics frames. Keeps the survivor above
+    # the real heightfield instead of letting the camera fall beneath the island.
+    var scene_root := get_tree().current_scene
+    if scene_root == null and get_parent() != null and get_parent().get_parent() != null:
+        scene_root = get_parent().get_parent().get_parent()
+    if scene_root == null:
+        return
+    var world := scene_root.get_node_or_null("World")
+    if world == null or not world.has_method("get_terrain_height"):
+        return
+    if Vector2(global_position.x, global_position.z).length() > 96.0:
+        return
+    var ground_y: float = float(world.call("get_terrain_height", global_position.x, global_position.z))
+    if velocity.y <= 0.0 and global_position.y < ground_y + 0.10:
+        global_position.y = ground_y + 0.10
+        velocity.y = 0.0
+
 
 func _send_movement_to_server(direction: Vector2) -> void:
     if multiplayer.multiplayer_peer == null or multiplayer.is_server() or _authority == null:
