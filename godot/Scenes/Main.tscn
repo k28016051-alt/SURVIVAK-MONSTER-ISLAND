@@ -25,15 +25,15 @@ background_mode = 2
 sky = SubResource("Sky_island")
 ambient_light_source = 3
 ambient_light_color = Color(0.78, 0.84, 0.9, 1)
-ambient_light_energy = 0.82
+ambient_light_energy = 0.90
 tonemap_mode = 2
 tonemap_exposure = 1.0
 fog_enabled = true
 fog_light_color = Color(0.55, 0.66, 0.69, 1)
-fog_density = 0.0010
+fog_density = 0.00085
 glow_enabled = true
-glow_intensity = 0.38
-glow_bloom = 0.08
+glow_intensity = 0.44
+glow_bloom = 0.10
 glow_hdr_threshold = 1.15
 
 [sub_resource type="PlaneMesh" id="GroundMesh"]
@@ -63,7 +63,7 @@ environment = SubResource("Environment_island")
 
 [node name="Sun" type="DirectionalLight3D" parent="World"]
 rotation_degrees = Vector3(-48, -32, 0)
-light_energy = 1.2
+light_energy = 1.28
 shadow_enabled = true
 
 [node name="Ground" type="StaticBody3D" parent="World"]
