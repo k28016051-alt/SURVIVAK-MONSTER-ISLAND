@@ -42,20 +42,20 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, scale_value: Vector3, color
     node.mesh = mesh
     node.position = pos
     node.scale = scale_value
-    node.material_override = SurfaceMaterials.make(color, 0.78, 0.0, Vector3(3.0, 3.0, 3.0))
+    node.material_override = SurfaceMaterials.make(color, 0.72, 0.0, Vector3(3.0, 3.0, 3.0))
     parent.add_child(node)
     return node
 
 func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var mesh := CapsuleMesh.new()
-    mesh.radial_segments = 20
-    mesh.rings = 14
+    mesh.radial_segments = 22
+    mesh.rings = 16
     return _part(parent, mesh, pos, size, color)
 
 func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var mesh := SphereMesh.new()
-    mesh.radial_segments = 16
-    mesh.rings = 10
+    mesh.radial_segments = 20
+    mesh.rings = 12
     return _part(parent, mesh, pos, size, color)
 
 func _box_detail(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
