@@ -77,9 +77,19 @@ static func create_resource_node(kind: String) -> Node3D:
         elif kind == "ore_coal":
             ore_base = Color(0.075, 0.085, 0.09)
             ore_shard = Color(0.18, 0.16, 0.14)
-        _sphere(root, Vector3(0.0, 0.52, 0.0), Vector3(1.0, 0.72, 0.86), ore_base)
-        _sphere(root, Vector3(-0.62, 0.32, 0.24), Vector3(0.48, 0.42, 0.38), ore_base.lightened(0.16))
-        _sphere(root, Vector3(0.58, 0.38, -0.18), Vector3(0.52, 0.50, 0.43), ore_base.darkened(0.16))
+        var RockVisuals = load("res://Scripts/rock_visuals.gd")
+        var main_rock := MeshInstance3D.new()
+        main_rock.mesh = RockVisuals.create_rock_mesh(0.92, 1.12, abs(kind.hash()) + 17)
+        main_rock.position = Vector3(0.0, 0.50, 0.0)
+        main_rock.material_override = RockVisuals.make_rock_material(ore_base)
+        root.add_child(main_rock)
+        for cluster_index in 3:
+            var cluster_rock := MeshInstance3D.new()
+            var cluster_radius := 0.34 + float(cluster_index % 2) * 0.10
+            cluster_rock.mesh = RockVisuals.create_rock_mesh(cluster_radius, cluster_radius * 1.25, cluster_index + 31)
+            cluster_rock.position = Vector3(-0.62 + float(cluster_index) * 0.60, 0.22 + float(cluster_index % 2) * 0.10, 0.24 if cluster_index % 2 == 0 else -0.22)
+            cluster_rock.material_override = RockVisuals.make_rock_material(ore_base.lightened(0.12))
+            root.add_child(cluster_rock)
         # Surface seams make the vein look embedded in rock rather than pasted onto it.
         for vein_index in 5:
             var vein_angle := TAU * float(vein_index) / 5.0 + 0.22
