@@ -61,7 +61,7 @@ func _ensure_player_visual() -> void:
     _survival_hud = CanvasLayer.new()
     _survival_hud.set_script(load("res://Scripts/survival_hud.gd"))
     add_child(_survival_hud)
-    _authority = get_tree().current_scene.get_node_or_null("WorldAuthority")
+    _authority = _get_scene_root().get_node_or_null("WorldAuthority")
     if _authority != null and multiplayer.multiplayer_peer == null and _authority.has_method("register_offline_player"):
         _authority.register_offline_player()
         inventory = _authority.player_inventories.get("offline_player", inventory).duplicate(true)
@@ -446,7 +446,7 @@ func _cycle_nearest_pet_command() -> void:
     var nearest_id := ""
     var nearest_distance := 18.0
     var nearest_state: Dictionary = {}
-    var local_owner := "offline_player" if multiplayer.multiplayer_peer == null else str(get_tree().current_scene.get("local_account_id"))
+    var local_owner := "offline_player" if multiplayer.multiplayer_peer == null else str(_get_scene_root().get("local_account_id"))
     for structure_id in _authority.structures.keys():
         var state: Dictionary = _authority.structures[structure_id]
         if not bool(state.get("tamed", false)):
@@ -743,7 +743,7 @@ func _place_local_building() -> void:
         _authority.request_place_building(build_kind, requested_position)
 
 func _on_remote_player_position(account_id: String, remote_position: Vector3) -> void:
-    var root := get_tree().current_scene
+    var root := _get_scene_root()
     var local_id := str(root.get("local_account_id"))
     if account_id == local_id or account_id.is_empty():
         return
@@ -855,7 +855,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
             _play_creature_death_pose(visual)
     if kind in ["foundation", "wall", "door", "chest"]:
         visual.set_meta("building_level", int(state.get("building_level", 1)))
-    var world := get_tree().current_scene.get_node_or_null("World")
+    var world := _get_scene_root().get_node_or_null("World")
     if world != null:
         world.add_child(visual)
         if pos is Array and pos.size() >= 3:
@@ -987,3 +987,10 @@ func _spawn_structure_hit_feedback(target: Node3D, damage: float, weapon_id: Str
     flash_tween.tween_property(flash, "scale", Vector3.ONE * 2.2, 0.22)
     flash_tween.tween_property(flash_material, "albedo_color", Color(tint.r, tint.g, tint.b, 0.0), 0.22)
     flash_tween.tween_callback(flash.queue_free).set_delay(0.26)
+
+
+func _get_scene_root() -> Node:
+    var scene_root := get_tree().current_scene
+    if scene_root == null:
+        scene_root = get_tree().root.get_node_or_null("SURVIVAK")
+    return scene_root
