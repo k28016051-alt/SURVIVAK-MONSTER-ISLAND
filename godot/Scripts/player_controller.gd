@@ -85,8 +85,8 @@ func _ensure_player_visual() -> void:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     _update_weapon_visual()
     mobile_controls.jump_pressed.connect(_jump)
-    mobile_controls.attack_pressed.connect(_attack_placeholder)
-    mobile_controls.interact_pressed.connect(_interact_placeholder)
+    mobile_controls.attack_pressed.connect(_on_attack_pressed)
+    mobile_controls.interact_pressed.connect(_on_interact_pressed)
     mobile_controls.build_pressed.connect(_place_local_building)
     mobile_controls.craft_pressed.connect(_craft_available_item)
     mobile_controls.inventory_pressed.connect(_toggle_inventory)
