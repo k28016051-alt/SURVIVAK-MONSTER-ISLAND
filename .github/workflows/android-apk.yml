@@ -94,8 +94,15 @@ jobs:
           cd godot
           godot --headless --verbose --export-debug "Android" build/android/SURVIVAK_MONSTER_ISLAND.apk
 
-      - name: Verify APK exists
-        run: test -s godot/build/android/SURVIVAK_MONSTER_ISLAND.apk
+      - name: Verify APK and report real bundled asset sizes
+        run: |
+          test -s godot/build/android/SURVIVAK_MONSTER_ISLAND.apk
+          echo "=== APK SIZE ==="
+          du -h godot/build/android/SURVIVAK_MONSTER_ISLAND.apk
+          echo "=== IMPORTED 3D ASSETS ==="
+          du -ah godot/Assets/Imported | sort -h
+          echo "=== TOTAL IMPORTED ASSET SIZE ==="
+          du -sh godot/Assets/Imported
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
