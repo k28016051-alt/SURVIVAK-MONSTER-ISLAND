@@ -74,12 +74,19 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
     _sphere(root, Vector3(0, 1.78, -0.78) * size, Vector3(0.42, 0.48, 0.62) * size, skin)
     _sphere(root, Vector3(0, 1.48, -0.03) * size, Vector3(0.54, 0.35, 0.92) * size, belly)
     _sphere(root, Vector3(0, 1.54, -1.02) * size, Vector3(0.31, 0.13, 0.48) * size, belly)
+    # Отдельные брюшные щитки создают слоистый силуэт кожи и живота.
+    for plate_index in 7:
+        var plate_z := -0.72 + float(plate_index) * 0.25
+        var plate_y := 1.22 + sin(float(plate_index) * 0.42) * 0.035
+        _sphere(root, Vector3(0.0, plate_y * size, plate_z * size), Vector3(0.37, 0.055, 0.14) * size, belly.lightened(float(plate_index % 2) * 0.045))
     _capsule(root, Vector3(0, 1.10, 1.0) * size, Vector3(0.25, 1.18, 0.26) * size, skin, Vector3(PI * 0.5, 0, 0))
     for side in [-1.0, 1.0]:
         _capsule(root, Vector3(side * 0.46, 0.52, 0.20) * size, Vector3(0.30, 0.60, 0.32) * size, skin)
         _capsule(root, Vector3(side * 0.38, 1.35, -0.52) * size, Vector3(0.18, 0.42, 0.18) * size, skin)
         _sphere(root, Vector3(side * 0.33, 1.92, -1.05) * size, Vector3(0.085, 0.09, 0.07) * size, Color(1.0, 0.76, 0.12))
         _sphere(root, Vector3(side * 0.33, 1.92, -1.10) * size, Vector3(0.032, 0.045, 0.03) * size, Color(0.02, 0.02, 0.015))
+        _capsule(root, Vector3(side * 0.33, 2.015, -1.04) * size, Vector3(0.13, 0.045, 0.07) * size, skin.darkened(0.16), Vector3(0, 0, side * -0.12))
+        _sphere(root, Vector3(side * 0.16, 1.62, -1.27) * size, Vector3(0.055, 0.035, 0.045) * size, skin.darkened(0.38))
         _sphere(root, Vector3(side * 0.17, 1.78, -1.28) * size, Vector3(0.035, 0.025, 0.025) * size, skin.darkened(0.55))
         for toe in 3:
             _cone(root, Vector3(side * (0.46 + float(toe - 1) * 0.12), 0.28, -0.02) * size, Vector3(0.055, 0.16, 0.055) * size, Color(0.72, 0.68, 0.55), Vector3(PI, 0, 0))
