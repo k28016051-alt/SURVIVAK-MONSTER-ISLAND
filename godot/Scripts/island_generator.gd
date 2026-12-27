@@ -173,9 +173,9 @@ uniform vec4 shallow_color : source_color = vec4(0.035, 0.29, 0.34, 0.88);
 varying vec3 world_position;
 void vertex() {
     vec3 p = VERTEX;
-    float wave_a = sin((p.x + TIME * 1.15) * 0.105) * 0.10;
-    float wave_b = cos((p.z - TIME * 0.82) * 0.13) * 0.075;
-    float wave_c = sin((p.x + p.z + TIME * 0.55) * 0.19) * 0.035;
+    float wave_a = sin((p.x + TIME * 1.15) * 0.105) * 0.115;
+    float wave_b = cos((p.z - TIME * 0.82) * 0.13) * 0.085;
+    float wave_c = sin((p.x + p.z + TIME * 0.55) * 0.19) * 0.045;
     VERTEX.y += wave_a + wave_b + wave_c;
     world_position = VERTEX;
 }
@@ -190,9 +190,9 @@ void fragment() {
     water_color = mix(water_color, vec3(0.62, 0.78, 0.72), shore_foam * smoothstep(0.28, 0.82, foam_noise) * 0.62);
     float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
     ALBEDO = water_color + fresnel * vec3(0.10, 0.16, 0.18);
-    ROUGHNESS = 0.20;
+    ROUGHNESS = 0.16;
     METALLIC = 0.05;
-    SPECULAR = 0.75;
+    SPECULAR = 0.82;
     ALPHA = mix(0.82, 0.96, fresnel);
 }
 """
