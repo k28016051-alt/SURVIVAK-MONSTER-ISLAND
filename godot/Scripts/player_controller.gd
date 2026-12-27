@@ -805,6 +805,8 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
             existing.set_meta("last_health", current_health)
             if _is_creature_kind(kind):
                 _update_creature_health_display(existing, kind, state, current_health)
+                if bool(state.get("dead", false)) and not bool(existing.get_meta("death_pose_played", false)):
+                    _play_creature_death_pose(existing)
         var ability_name := str(state.get("last_ability", ""))
         var ability_count := int(state.get("ability_count", 0))
         var seen_ability_count := int(existing.get_meta("ability_count_seen", 0))
@@ -848,6 +850,8 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         visual.set_meta("ability_count_seen", int(state.get("ability_count", 0)))
         visual.set_meta("last_health", float(state.get("health", -1.0)))
         _update_creature_health_display(visual, kind, state, float(state.get("health", -1.0)))
+        if bool(state.get("dead", false)):
+            _play_creature_death_pose(visual)
     if kind in ["foundation", "wall", "door", "chest"]:
         visual.set_meta("building_level", int(state.get("building_level", 1)))
     var world := get_tree().current_scene.get_node_or_null("World")
@@ -901,6 +905,22 @@ func _update_creature_health_display(creature: Node3D, kind: String, state: Dict
     label.text = "%s  %s  %d/%d" % [kind.to_upper(), bar, roundi(current_health), roundi(max_health)]
     label.modulate = Color(0.45, 1.0, 0.48) if ratio > 0.55 else (Color(1.0, 0.72, 0.20) if ratio > 0.25 else Color(1.0, 0.28, 0.20))
     label.visible = ratio < 0.999 or bool(state.get("in_combat", false))
+
+
+func _play_creature_death_pose(creature: Node3D) -> void:
+    if not is_instance_valid(creature) or bool(creature.get_meta("death_pose_played", false)):
+        return
+    creature.set_meta("death_pose_played", true)
+    var target_rotation := creature.rotation
+    target_rotation.z += 0.95
+    var fall_tween := creature.create_tween()
+    fall_tween.set_trans(Tween.TRANS_QUAD)
+    fall_tween.set_ease(Tween.EASE_OUT)
+    fall_tween.tween_property(creature, "rotation", target_rotation, 0.48)
+    var label := creature.get_node_or_null("CreatureHealthDisplay") as Label3D
+    if label != null:
+        label.text = "ПОБЕЖДЁН"
+        label.modulate = Color(1.0, 0.28, 0.20, 1.0)
 
 func _on_structure_removed(structure_id: String) -> void:
     var key := "structure_" + structure_id
