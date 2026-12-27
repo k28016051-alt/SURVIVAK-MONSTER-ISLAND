@@ -771,6 +771,41 @@ func request_use_consumable(item_id: String) -> void:
         survival_snapshot_received.emit(stats.duplicate(true))
 
 @rpc("any_peer", "call_remote", "reliable")
+func request_craft_item(item_id: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
+    if account_id.is_empty():
+        return
+    var recipes := {
+        "spear": {"cost": {"wood": 12, "fiber": 8}, "amount": 1},
+        "arrow": {"cost": {"wood": 2, "fiber": 1}, "amount": 5},
+        "pickaxe": {"cost": {"wood": 8, "stone": 12, "metal": 3}, "amount": 1},
+        "hatchet": {"cost": {"wood": 10, "stone": 8, "metal": 2}, "amount": 1},
+        "campfire": {"cost": {"wood": 18, "stone": 12}, "amount": 1},
+        "wood_armor": {"cost": {"wood": 15, "fiber": 20}, "amount": 1},
+        "metal_armor": {"cost": {"metal": 25, "fiber": 10}, "amount": 1}
+    }
+    if not recipes.has(item_id):
+        return
+    var recipe: Dictionary = recipes[item_id]
+    var inventory: Dictionary = player_inventories.get(account_id, {})
+    var costs: Dictionary = recipe["cost"]
+    for resource_id in costs.keys():
+        if int(inventory.get(resource_id, 0)) < int(costs[resource_id]):
+            return
+    for resource_id in costs.keys():
+        inventory[resource_id] = int(inventory.get(resource_id, 0)) - int(costs[resource_id])
+    inventory[item_id] = int(inventory.get(item_id, 0)) + int(recipe["amount"])
+    player_inventories[account_id] = inventory
+    if peer_id > 0:
+        inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    else:
+        inventory_snapshot_received.emit(inventory.duplicate(true))
+    _save_world()
+
+@rpc("any_peer", "call_remote", "reliable")
 func request_place_building(kind: String, position: Vector3) -> void:
     if not multiplayer.is_server():
         return
