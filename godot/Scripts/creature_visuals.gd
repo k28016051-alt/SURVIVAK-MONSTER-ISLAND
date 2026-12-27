@@ -18,6 +18,12 @@ static func create(kind: String) -> Node3D:
             _build_triceratops_details(root)
         "stegosaurus", "brachiosaurus", "ankylosaurus":
             _build_species(root, Color(0.28, 0.39, 0.22), 1.12, true)
+        "parasaurolophus":
+            _build_species(root, Color(0.34, 0.46, 0.28), 1.08, false)
+            _build_parasaurolophus_details(root)
+        "dilophosaurus":
+            _build_species(root, Color(0.16, 0.40, 0.28), 0.86, true)
+            _build_dilophosaurus_details(root)
         "spinosaurus":
             _build_species(root, Color(0.18, 0.34, 0.42), 1.25, true)
             _build_spino_sail(root)
@@ -57,9 +63,6 @@ static func _create_imported_model(kind: String) -> Node3D:
         "ankylosaurus": "res://Assets/Imported/ankylosaurus.glb",
         "pteranodon": "res://Assets/Imported/pteranodon.glb",
         "spinosaurus": "res://Assets/Imported/spinosaurus.glb",
-        "stegosaurus": "res://Assets/Imported/stegosaurus.glb",
-        "brachiosaurus": "res://Assets/Imported/brachiosaurus.glb",
-        "ankylosaurus": "res://Assets/Imported/ankylosaurus.glb",
         "parasaurolophus": "res://Assets/Imported/parasaurolophus.glb",
         "dilophosaurus": "res://Assets/Imported/dilophosaurus.glb",
         "lion": "res://Assets/Imported/lion.glb",
@@ -86,14 +89,11 @@ static func _create_imported_model(kind: String) -> Node3D:
         "dinosaur": 0.48,
         "raptor": 1.0,
         "triceratops": 0.52,
-        "stegosaurus": 0.48,
-        "brachiosaurus": 0.30,
-        "ankylosaurus": 0.58,
-        "pteranodon": 0.62,
-        "spinosaurus": 0.48,
         "stegosaurus": 0.52,
         "brachiosaurus": 0.30,
         "ankylosaurus": 0.50,
+        "pteranodon": 0.62,
+        "spinosaurus": 0.48,
         "parasaurolophus": 0.46,
         "dilophosaurus": 0.52,
         "lion": 1.15,
@@ -256,6 +256,18 @@ static func _sphere_emissive(parent: Node3D, pos: Vector3, size: Vector3, color:
     part.material_override = material
     parent.add_child(part)
     return part
+
+static func _build_parasaurolophus_details(root: Node3D) -> void:
+    var crest := CapsuleMesh.new()
+    crest.radial_segments = 20
+    crest.rings = 12
+    _add(root, crest, Vector3(0.0, 2.22, -1.35), Vector3(0.13, 0.62, 0.16), Color(0.92, 0.48, 0.12), Vector3(PI * 0.5, 0.0, 0.0))
+    _sphere(root, Vector3(0.0, 1.72, -1.20), Vector3(0.26, 0.12, 0.22), Color(0.28, 0.62, 0.38))
+
+static func _build_dilophosaurus_details(root: Node3D) -> void:
+    for side in [-1.0, 1.0]:
+        _cone(root, Vector3(side * 0.19, 2.18, -1.02), Vector3(0.12, 0.48, 0.10), Color(0.95, 0.72, 0.20), Vector3(0.0, 0.0, side * -0.22))
+        _sphere(root, Vector3(side * 0.30, 1.88, -0.82), Vector3(0.10, 0.12, 0.22), Color(0.90, 0.30, 0.12))
 
 static func _build_triceratops_details(root: Node3D) -> void:
     var horn := Color(0.88, 0.78, 0.55)
