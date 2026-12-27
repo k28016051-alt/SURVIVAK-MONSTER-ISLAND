@@ -274,8 +274,8 @@ func _spawn_local_player() -> void:
     # Стартовая площадка вынесена на пологую южную террасу острова.
     # Центральная вершина остаётся частью пейзажа, а не закрывает игрока и камеру.
     var spawn_x: float = 0.0
-    var spawn_z: float = 62.0
-    var spawn_height: float = 0.24
+    var spawn_z: float = 12.0
+    var spawn_height: float = 0.28
     var island := get_node_or_null("World")
     if island != null and island.has_method("get_terrain_height"):
         spawn_height += float(island.call("get_terrain_height", spawn_x, spawn_z))
@@ -283,7 +283,7 @@ func _spawn_local_player() -> void:
     player.velocity = Vector3.ZERO
     var camera_pivot := player.get_node_or_null("CameraPivot") as Node3D
     if camera_pivot != null:
-        camera_pivot.rotation.x = deg_to_rad(-14.0)
+        camera_pivot.rotation.x = deg_to_rad(-22.0)
     _local_player_spawned = true
     if OS.get_environment("SURVIVAK_CAPTURE_SCREENSHOTS") == "1" and not OS.has_feature("mobile"):
         _schedule_game_screenshots(player)
