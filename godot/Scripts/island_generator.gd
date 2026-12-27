@@ -36,6 +36,7 @@ func _ready() -> void:
     _create_cave_entrance()
     _create_underwater_reef()
     _create_imported_asset_pass()
+    _create_expansion_biomes()
     _create_survivor_road()
     _create_starter_camp()
     print("SURVIVAK WORLD READY: terrain, ocean, forest, rocks, ore, reef, road and starter camp created.")
@@ -185,7 +186,7 @@ void fragment() {
 func _create_ocean() -> void:
     var water := MeshInstance3D.new()
     var mesh := PlaneMesh.new()
-    mesh.size = Vector2(280, 280)
+    mesh.size = Vector2(620, 620)
     mesh.subdivide_width = 64
     mesh.subdivide_depth = 64
     water.mesh = mesh
@@ -1435,6 +1436,98 @@ func _create_imported_asset_pass() -> void:
     _spawn_imported_asset("res://Assets/Imported/Quaternius/medieval_village_pack/Barrel.glb", Vector3(5.5, _terrain_height(5.5, 3.0), 3.0), 0.85, 0.4)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/medieval_village_pack/Crate.glb", Vector3(7.0, _terrain_height(7.0, 4.0), 4.0), 0.95, 1.1)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/survival_pack/Tent.glb", Vector3(-5.0, _terrain_height(-5.0, 4.0), 4.0), 1.15, -0.5)
+
+
+func _create_biome_island(center: Vector2, radius: float, surface_color: Color, island_name: String) -> void:
+    # Compact satellite landmass: one mesh and one collider, suitable for mobile rendering.
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var cells := 28
+    for zi in cells:
+        for xi in cells:
+            var x0 := -radius + (2.0 * radius * float(xi) / float(cells))
+            var x1 := -radius + (2.0 * radius * float(xi + 1) / float(cells))
+            var z0 := -radius + (2.0 * radius * float(zi) / float(cells))
+            var z1 := -radius + (2.0 * radius * float(zi + 1) / float(cells))
+            var corners := [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1)]
+            var p := corners.map(func(v: Vector2) -> Vector3:
+                var d := v.length()
+                var edge := clampf(1.0 - d / radius, 0.0, 1.0)
+                var h := 0.35 + pow(edge, 0.72) * 4.8 + sin(v.x * 0.11) * cos(v.y * 0.09) * 0.22
+                return Vector3(v.x, h, v.y)
+            )
+            if corners[0].length() <= radius and corners[3].length() <= radius:
+                tool.add_vertex(p[0])
+                tool.add_vertex(p[2])
+                tool.add_vertex(p[1])
+                tool.add_vertex(p[2])
+                tool.add_vertex(p[3])
+                tool.add_vertex(p[1])
+    tool.generate_normals()
+    var mesh := tool.commit()
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = surface_color
+    mat.roughness = 0.96
+    mesh.surface_set_material(0, mat)
+    var body := StaticBody3D.new()
+    body.name = island_name
+    body.position = Vector3(center.x, -0.5, center.y)
+    var visual := MeshInstance3D.new()
+    visual.mesh = mesh
+    body.add_child(visual)
+    var collider := CollisionShape3D.new()
+    collider.shape = mesh.create_trimesh_shape()
+    body.add_child(collider)
+    add_child(body)
+
+func _create_expansion_biomes() -> void:
+    # Four additional expedition zones around the starter island.
+    var military := Vector2(158.0, 0.0)
+    var snow := Vector2(-158.0, 0.0)
+    var volcano := Vector2(0.0, 158.0)
+    var reef := Vector2(0.0, -158.0)
+    _create_biome_island(military, 38.0, Color(0.24, 0.27, 0.28), "MilitaryBaseIsland")
+    _create_biome_island(snow, 38.0, Color(0.72, 0.82, 0.88), "SnowBiomeIsland")
+    _create_biome_island(volcano, 38.0, Color(0.19, 0.12, 0.105), "VolcanicBiomeIsland")
+    _create_biome_island(reef, 38.0, Color(0.10, 0.31, 0.34), "DeepReefIsland")
+
+    # MILITARY BASE: barracks, hangar-like buildings, armored vehicles and supply props.
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building1_Large.glb", Vector3(military.x, 3.4, military.y), 2.0, 0.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building2_Large.glb", Vector3(military.x + 13.0, 2.7, military.y + 8.0), 1.55, 0.8)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/tank_pack/Tank.glb", Vector3(military.x - 11.0, 2.0, military.y + 12.0), 1.5, -0.6)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/tank_pack/Tank2.glb", Vector3(military.x + 10.0, 2.0, military.y - 10.0), 1.35, 2.2)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_Crate.glb", Vector3(military.x - 7.0, 2.4, military.y - 7.0), 1.4, 0.2)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_ContainerFull.glb", Vector3(military.x + 7.0, 2.4, military.y + 16.0), 1.7, 1.1)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/street_pack/Streetlight_Double.glb", Vector3(military.x - 17.0, 2.5, military.y), 1.4, 0.0)
+
+    # SNOW BIOME: snow-colored terrain, cold-climate wildlife and a cave entrance.
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Husky.glb", Vector3(snow.x - 9.0, 2.8, snow.y + 7.0), 1.7, 0.7)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Wolf.glb", Vector3(snow.x + 10.0, 2.9, snow.y - 8.0), 1.8, -1.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Rock3.glb", Vector3(snow.x, 3.0, snow.y - 18.0), 2.7, 0.2)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_ContainerFull.glb", Vector3(snow.x + 12.0, 2.5, snow.y + 12.0), 1.3, 0.4)
+
+    # VOLCANIC BIOME: dark rock formations, hostile creatures and rare crystal-like loot props.
+    for i in 5:
+        var a := TAU * float(i) / 5.0
+        var px := volcano.x + cos(a) * 19.0
+        var pz := volcano.y + sin(a) * 19.0
+        var rock_path := "res://Assets/Imported/Quaternius/modular_dungeon_pack/Rock%d.glb" % (_rng.randi_range(1, 5))
+        _spawn_imported_asset(rock_path, Vector3(px, 2.7, pz), _rng.randf_range(1.8, 3.0), a)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/easy_enemies_pack/Spider.glb", Vector3(volcano.x + 5.0, 3.0, volcano.y + 5.0), 2.8, 0.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Chest_gold.glb", Vector3(volcano.x - 8.0, 2.7, volcano.y - 7.0), 1.35, 0.4)
+
+    # UNDERWATER WORLD: schools of fish, sharks, rays, whales, and a wreck-like ship.
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Shark.glb", Vector3(reef.x + 10.0, -5.0, reef.y + 7.0), 2.1, 0.6)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Manta_ray.glb", Vector3(reef.x - 12.0, -8.0, reef.y - 5.0), 2.4, -0.8)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Whale.glb", Vector3(reef.x + 2.0, -13.0, reef.y + 18.0), 1.65, 1.2)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/cute_fish_pack/Anglerfish.glb", Vector3(reef.x - 18.0, -12.0, reef.y + 14.0), 1.9, 0.2)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/ships_pack/Lifeboat.glb", Vector3(reef.x + 4.0, -3.0, reef.y - 17.0), 1.8, 0.4)
+
+    # TRANSPORT AND BOSSES: ship access, oversized apex predator and cave guardian.
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/ships_pack/Boat.glb", Vector3(10.0, -0.9, 82.0), 1.8, PI)
+    _spawn_imported_asset("res://Assets/Imported/tyrannosaurus-rex.glb", Vector3(-28.0, _terrain_height(-28.0, -18.0), -18.0), 2.4, 1.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Chest_gold.glb", Vector3(volcano.x + 12.0, 2.7, volcano.y + 10.0), 1.5, 0.0)
+    print("SURVIVAK EXPANSION: military base, snow, volcano, underwater wildlife, ships, vehicles and boss landmarks added.")
 
 func _create_survivor_road() -> void:
     # Dirt-and-gravel route from the beach spawn to the first camp.
