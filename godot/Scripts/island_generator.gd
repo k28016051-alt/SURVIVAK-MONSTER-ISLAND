@@ -1502,12 +1502,28 @@ func _create_expansion_biomes() -> void:
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_Crate.glb", Vector3(military.x - 7.0, 2.4, military.y - 7.0), 1.4, 0.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_ContainerFull.glb", Vector3(military.x + 7.0, 2.4, military.y + 16.0), 1.7, 1.1)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/street_pack/Streetlight_Double.glb", Vector3(military.x - 17.0, 2.5, military.y), 1.4, 0.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Roof_Radar-transformed.glb", Vector3(military.x, 8.5, military.y), 1.3, 0.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Rover_1-transformed.glb", Vector3(military.x - 14.0, 2.7, military.y - 12.0), 1.5, 0.7)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Rover_2-transformed.glb", Vector3(military.x + 15.0, 2.7, military.y - 12.0), 1.4, -0.5)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/mech_pack/George.glb", Vector3(military.x + 18.0, 2.8, military.y + 16.0), 2.2, PI)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/cyberpunk_pack/Turret_GunDouble.glb", Vector3(military.x - 17.0, 3.0, military.y + 15.0), 1.25, 0.4)
 
     # SNOW BIOME: snow-colored terrain, cold-climate wildlife and a cave entrance.
     _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Husky.glb", Vector3(snow.x - 9.0, 2.8, snow.y + 7.0), 1.7, 0.7)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Wolf.glb", Vector3(snow.x + 10.0, 2.9, snow.y - 8.0), 1.8, -1.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Rock3.glb", Vector3(snow.x, 3.0, snow.y - 18.0), 2.7, 0.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_ContainerFull.glb", Vector3(snow.x + 12.0, 2.5, snow.y + 12.0), 1.3, 0.4)
+    for i in 5:
+        var tree_path := "res://Assets/Imported/Quaternius/nature_pack/PineTree_Snow_%d.glb" % (i + 1)
+        var tree_angle := TAU * float(i) / 5.0
+        var tree_pos := Vector3(snow.x + cos(tree_angle) * 23.0, 2.0, snow.y + sin(tree_angle) * 23.0)
+        _spawn_imported_asset(tree_path, tree_pos, 1.8, tree_angle)
+    for i in 4:
+        var snow_rock_path := "res://Assets/Imported/Quaternius/nature_pack/Rock_Snow_%d.glb" % (i + 1)
+        var rock_angle := TAU * float(i) / 4.0 + 0.3
+        _spawn_imported_asset(snow_rock_path, Vector3(snow.x + cos(rock_angle) * 15.0, 2.4, snow.y + sin(rock_angle) * 15.0), 1.4, rock_angle)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Enemy_Large-transformed.glb", Vector3(snow.x, 4.0, snow.y + 17.0), 2.0, 0.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/rpg_items_pack/Snowflake3.glb", Vector3(snow.x - 5.0, 5.0, snow.y - 2.0), 1.8, 0.0)
 
     # VOLCANIC BIOME: dark rock formations, hostile creatures and rare crystal-like loot props.
     for i in 5:
@@ -1518,6 +1534,15 @@ func _create_expansion_biomes() -> void:
         _spawn_imported_asset(rock_path, Vector3(px, 2.7, pz), _rng.randf_range(1.8, 3.0), a)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/easy_enemies_pack/Spider.glb", Vector3(volcano.x + 5.0, 3.0, volcano.y + 5.0), 2.8, 0.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Chest_gold.glb", Vector3(volcano.x - 8.0, 2.7, volcano.y - 7.0), 1.35, 0.4)
+    for i in 3:
+        var lava_path := "res://Assets/Imported/Quaternius/ultimate_space_pack/Tree_Lava_%d-transformed.glb" % (i + 1)
+        var lava_angle := TAU * float(i) / 3.0
+        _spawn_imported_asset(lava_path, Vector3(volcano.x + cos(lava_angle) * 23.0, 2.4, volcano.y + sin(lava_angle) * 23.0), 2.0, lava_angle)
+    for i in 5:
+        var crystal_path := "res://Assets/Imported/Quaternius/rpg_items_pack/Crystal%d.glb" % (i + 1)
+        var crystal_angle := TAU * float(i) / 5.0
+        _spawn_imported_asset(crystal_path, Vector3(volcano.x + cos(crystal_angle) * 11.0, 3.0, volcano.y + sin(crystal_angle) * 11.0), 1.6, crystal_angle)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Enemy_Flying-transformed.glb", Vector3(volcano.x, 8.0, volcano.y), 2.8, 0.0)
 
     # UNDERWATER WORLD: schools of fish, sharks, rays, whales, and a wreck-like ship.
     _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Shark.glb", Vector3(reef.x + 10.0, -5.0, reef.y + 7.0), 2.1, 0.6)
@@ -1525,6 +1550,8 @@ func _create_expansion_biomes() -> void:
     _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Whale.glb", Vector3(reef.x + 2.0, -13.0, reef.y + 18.0), 1.65, 1.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/cute_fish_pack/Anglerfish.glb", Vector3(reef.x - 18.0, -12.0, reef.y + 14.0), 1.9, 0.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/ships_pack/Lifeboat.glb", Vector3(reef.x + 4.0, -3.0, reef.y - 17.0), 1.8, 0.4)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Dolphin.glb", Vector3(reef.x + 17.0, -6.0, reef.y - 10.0), 1.6, 1.4)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Whale.glb", Vector3(reef.x - 2.0, -17.0, reef.y + 20.0), 2.2, -0.4)
 
     # TRANSPORT AND BOSSES: ship access, oversized apex predator and cave guardian.
     _spawn_imported_asset("res://Assets/Imported/Quaternius/ships_pack/Boat.glb", Vector3(10.0, -0.9, 82.0), 1.8, PI)
