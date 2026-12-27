@@ -663,7 +663,7 @@ func _save_world() -> void:
         profiles_file.close()
 
 func _align_saved_structure_positions() -> void:
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel"]
     # Starter wildlife was previously placed behind the central ridge, outside the
     # player's first view. Move only the untouched wild starter set into the visible
     # coastal valley; player-owned/tamed creatures and player buildings are preserved.
@@ -836,7 +836,7 @@ func request_place_building(kind: String, position: Vector3) -> void:
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
-    if account_id.is_empty() or not ["foundation", "wall", "door", "chest", "campfire"].has(kind):
+    if account_id.is_empty() or not ["foundation", "wall", "door", "chest", "campfire", "workbench", "barrel"].has(kind):
         return
     if not player_positions.has(account_id):
         return
@@ -848,7 +848,9 @@ func request_place_building(kind: String, position: Vector3) -> void:
         "wall": {"wood": 20, "fiber": 5},
         "door": {"wood": 25, "fiber": 8},
         "chest": {"wood": 30, "fiber": 10},
-        "campfire": {"wood": 18, "stone": 12}
+        "campfire": {"wood": 18, "stone": 12},
+        "workbench": {"wood": 35, "stone": 12, "fiber": 10},
+        "barrel": {"wood": 18, "metal": 2}
     }
     var inventory: Dictionary = player_inventories.get(account_id, {})
     var cost: Dictionary = build_costs[kind]
@@ -864,7 +866,10 @@ func request_place_building(kind: String, position: Vector3) -> void:
     entry["health"] = 500.0
     entry["building_level"] = 1
     structures[structure_id] = entry
-    inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    if peer_id > 0:
+        inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+    else:
+        inventory_snapshot_received.emit(inventory.duplicate(true))
     _publish_structure(structure_id)
 
 @rpc("any_peer", "call_remote", "reliable")
