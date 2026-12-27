@@ -607,7 +607,7 @@ func _play_player_action(action: String) -> void:
     if model != null and model.has_method("play_action"):
         model.call("play_action", action)
 
-func _attack_placeholder() -> void:
+func _on_attack_pressed() -> void:
     var action_name := "harvest" if equipped_weapon in ["pickaxe", "hatchet"] else "attack"
     _play_player_action(action_name)
     if multiplayer.multiplayer_peer == null and _authority != null:
@@ -641,7 +641,7 @@ func _attack_placeholder() -> void:
         return
     print("SURVIVAK: выбрано оружие %s; для сетевого боя нужен авторизованный сервер." % equipped_weapon)
 
-func _interact_placeholder() -> void:
+func _on_interact_pressed() -> void:
     _play_player_action("interact")
     if multiplayer.multiplayer_peer == null and _authority != null:
         var offline_target := ""
