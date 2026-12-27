@@ -1534,6 +1534,7 @@ func _create_expansion_biomes() -> void:
     _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building1_Large.glb", Vector3(military.x, 3.4, military.y), 2.0, 0.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building2_Large.glb", Vector3(military.x + 13.0, 2.7, military.y + 8.0), 1.55, 0.8)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/tank_pack/Tank.glb", Vector3(military.x - 11.0, 2.0, military.y + 12.0), 1.5, -0.6)
+    _play_spatial_world_sound("diesel_truck", Vector3(military.x - 11.0, 2.0, military.y + 12.0), -16.0, 32.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/tank_pack/Tank2.glb", Vector3(military.x + 10.0, 2.0, military.y - 10.0), 1.35, 2.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_Crate.glb", Vector3(military.x - 7.0, 2.4, military.y - 7.0), 1.4, 0.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_ContainerFull.glb", Vector3(military.x + 7.0, 2.4, military.y + 16.0), 1.7, 1.1)
@@ -1549,6 +1550,7 @@ func _create_expansion_biomes() -> void:
     # SNOW BIOME: snow-colored terrain, cold-climate wildlife and a cave entrance.
     _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Husky.glb", Vector3(snow.x - 9.0, 2.8, snow.y + 7.0), 1.7, 0.7)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Wolf.glb", Vector3(snow.x + 10.0, 2.9, snow.y - 8.0), 1.8, -1.0)
+    _play_spatial_world_sound("wolf_howl", Vector3(snow.x + 10.0, 3.0, snow.y - 8.0), -12.0, 55.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Rock3.glb", Vector3(snow.x, 3.0, snow.y - 18.0), 2.7, 0.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_ContainerFull.glb", Vector3(snow.x + 12.0, 2.5, snow.y + 12.0), 1.3, 0.4)
     for i in 5:
@@ -1571,6 +1573,8 @@ func _create_expansion_biomes() -> void:
         var rock_path := "res://Assets/Imported/Quaternius/modular_dungeon_pack/Rock%d.glb" % (_rng.randi_range(1, 5))
         _spawn_imported_asset(rock_path, Vector3(px, 2.7, pz), _rng.randf_range(1.8, 3.0), a)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/easy_enemies_pack/Spider.glb", Vector3(volcano.x + 5.0, 3.0, volcano.y + 5.0), 2.8, 0.0)
+    _play_spatial_world_sound("beast_roar", Vector3(volcano.x + 5.0, 3.0, volcano.y + 5.0), -9.0, 65.0)
+    _play_spatial_world_sound("fire_blast", Vector3(volcano.x, 3.0, volcano.y), -14.0, 40.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Chest_gold.glb", Vector3(volcano.x - 8.0, 2.7, volcano.y - 7.0), 1.35, 0.4)
     for i in 3:
         var lava_path := "res://Assets/Imported/Quaternius/ultimate_space_pack/Tree_Lava_%d-transformed.glb" % (i + 1)
@@ -1582,14 +1586,17 @@ func _create_expansion_biomes() -> void:
         _spawn_imported_asset(crystal_path, Vector3(volcano.x + cos(crystal_angle) * 11.0, 3.0, volcano.y + sin(crystal_angle) * 11.0), 1.6, crystal_angle)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Enemy_Flying-transformed.glb", Vector3(volcano.x, 8.0, volcano.y), 2.8, 0.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/mech_pack/Mike.glb", Vector3(volcano.x - 18.0, 3.0, volcano.y + 12.0), 2.3, 0.8)
+    _play_spatial_world_sound("stone_golem", Vector3(volcano.x - 18.0, 3.0, volcano.y + 12.0), -11.0, 50.0)
 
     # UNDERWATER WORLD: schools of fish, sharks, rays, whales, and a wreck-like ship.
     _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Shark.glb", Vector3(reef.x + 10.0, -5.0, reef.y + 7.0), 2.1, 0.6)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Manta_ray.glb", Vector3(reef.x - 12.0, -8.0, reef.y - 5.0), 2.4, -0.8)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Whale.glb", Vector3(reef.x + 2.0, -13.0, reef.y + 18.0), 1.65, 1.2)
+    _play_spatial_world_sound("whale_song", Vector3(reef.x + 2.0, -13.0, reef.y + 18.0), -12.0, 75.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/cute_fish_pack/Anglerfish.glb", Vector3(reef.x - 18.0, -12.0, reef.y + 14.0), 1.9, 0.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/ships_pack/Lifeboat.glb", Vector3(reef.x + 4.0, -3.0, reef.y - 17.0), 1.8, 0.4)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Dolphin.glb", Vector3(reef.x + 17.0, -6.0, reef.y - 10.0), 1.6, 1.4)
+    _play_spatial_world_sound("dolphin_clicks", Vector3(reef.x + 17.0, -6.0, reef.y - 10.0), -15.0, 36.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/fish_pack/Whale.glb", Vector3(reef.x - 2.0, -17.0, reef.y + 20.0), 2.2, -0.4)
 
     # TRANSPORT AND BOSSES: ship access, oversized apex predator and cave guardian.
@@ -1597,6 +1604,24 @@ func _create_expansion_biomes() -> void:
     _spawn_imported_asset("res://Assets/Imported/tyrannosaurus-rex.glb", Vector3(-28.0, _terrain_height(-28.0, -18.0), -18.0), 2.4, 1.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Chest_gold.glb", Vector3(volcano.x + 12.0, 2.7, volcano.y + 10.0), 1.5, 0.0)
     print("SURVIVAK EXPANSION: military base, snow, volcano, underwater wildlife, ships, vehicles and boss landmarks added.")
+
+func _play_spatial_world_sound(file_name: String, world_position: Vector3, volume_db: float = -10.0, max_distance: float = 42.0, looped: bool = false) -> void:
+    var audio_path := "res://Assets/Audio/FoleyKit/%s.wav" % file_name
+    if not ResourceLoader.exists(audio_path):
+        return
+    var stream := load(audio_path) as AudioStreamWAV
+    if stream == null:
+        return
+    if looped:
+        stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    var player := AudioStreamPlayer3D.new()
+    player.name = "WorldSound_" + file_name
+    player.stream = stream
+    player.volume_db = volume_db
+    player.max_distance = max_distance
+    player.position = world_position
+    add_child(player)
+    player.play()
 
 func _start_world_audio() -> void:
     # CC0 synthesized ambience. Missing audio files safely fall back to silence.
