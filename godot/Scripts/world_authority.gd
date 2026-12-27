@@ -305,7 +305,7 @@ func register_structure_server(structure_id: String, kind: String, position: Vec
         owner_account_id: String, lock_code: String = "") -> void:
     if not _is_authority() or structure_id.is_empty() or structure_id.length() > 80:
         return
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "ore_iron", "ore_crystal", "ore_sulfur"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur"]
     if ground_aligned_kinds.has(kind):
         position.y = _terrain_surface_height(position.x, position.z)
     var entry := {
@@ -810,7 +810,8 @@ func request_craft_item(item_id: String) -> void:
         "bow": {"cost": {"wood": 18, "fiber": 14}, "amount": 1},
         "club": {"cost": {"wood": 14, "fiber": 4}, "amount": 1},
         "workbench": {"cost": {"wood": 35, "stone": 12, "fiber": 10}, "amount": 1},
-        "barrel": {"cost": {"wood": 18, "metal": 2}, "amount": 1}
+        "barrel": {"cost": {"wood": 18, "metal": 2}, "amount": 1},
+        "road": {"cost": {"wood": 6, "stone": 10}, "amount": 1}
     }
     if not recipes.has(item_id):
         return
@@ -836,7 +837,7 @@ func request_place_building(kind: String, position: Vector3) -> void:
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
-    if account_id.is_empty() or not ["foundation", "wall", "door", "chest", "campfire", "workbench", "barrel"].has(kind):
+    if account_id.is_empty() or not ["foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road"].has(kind):
         return
     if not player_positions.has(account_id):
         return
@@ -850,7 +851,8 @@ func request_place_building(kind: String, position: Vector3) -> void:
         "chest": {"wood": 30, "fiber": 10},
         "campfire": {"wood": 18, "stone": 12},
         "workbench": {"wood": 35, "stone": 12, "fiber": 10},
-        "barrel": {"wood": 18, "metal": 2}
+        "barrel": {"wood": 18, "metal": 2},
+        "road": {"wood": 6, "stone": 10}
     }
     var inventory: Dictionary = player_inventories.get(account_id, {})
     var cost: Dictionary = build_costs[kind]
