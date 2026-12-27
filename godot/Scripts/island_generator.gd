@@ -262,11 +262,11 @@ func _create_trees() -> void:
         var distance := sqrt(_rng.randf()) * island_radius * 0.72
         var x := cos(angle) * distance
         var z := sin(angle) * distance
-        var height := _rng.randf_range(2.4, 3.8)
+        var height := _rng.randf_range(2.7, 4.1)
         var trunk := MeshInstance3D.new()
         var trunk_mesh := CylinderMesh.new()
-        trunk_mesh.top_radius = 0.13
-        trunk_mesh.bottom_radius = 0.28
+        trunk_mesh.top_radius = 0.15
+        trunk_mesh.bottom_radius = 0.31
         trunk_mesh.height = height
         trunk_mesh.radial_segments = 10
         trunk.mesh = trunk_mesh
@@ -275,7 +275,7 @@ func _create_trees() -> void:
         trunk.material_override = _material(Color(0.25, 0.13, 0.07))
         add_child(trunk)
         # Наклонные ветви соединяют ствол с кроной и ломают силуэт простого цилиндра.
-        for branch_index in 3:
+        for branch_index in 4:
             var branch := MeshInstance3D.new()
             var branch_mesh := CylinderMesh.new()
             branch_mesh.top_radius = 0.045
@@ -294,7 +294,7 @@ func _create_trees() -> void:
             var tier_y := ground_y + height * 0.62 + float(tier) * 0.68
             var tier_radius := _rng.randf_range(1.05, 1.48) * (1.0 - float(tier) * 0.12)
             # Несколько отдельных лиственных масс создают менее шарообразную крону.
-            for cluster_index in 3:
+            for cluster_index in 4:
                 var crown := MeshInstance3D.new()
                 var crown_mesh := SphereMesh.new()
                 crown_mesh.radial_segments = 11
@@ -302,7 +302,7 @@ func _create_trees() -> void:
                 crown_mesh.radius = tier_radius * _rng.randf_range(0.66, 0.88)
                 crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.82, 1.18)
                 crown.mesh = crown_mesh
-                var cluster_angle := TAU * float(cluster_index) / 3.0 + _rng.randf_range(-0.3, 0.3)
+                var cluster_angle := TAU * float(cluster_index) / 4.0 + _rng.randf_range(-0.3, 0.3)
                 var cluster_offset := Vector3(cos(cluster_angle) * tier_radius * 0.34, _rng.randf_range(-0.16, 0.16), sin(cluster_angle) * tier_radius * 0.34)
                 crown.position = Vector3(x, tier_y, z) + cluster_offset
                 crown.rotation.y = _rng.randf_range(0.0, TAU)
