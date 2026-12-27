@@ -54,6 +54,8 @@ func play_ability(ability_name: String) -> void:
         preferred = "Bite"
     elif "sky_dive" in normalized or "bank" in normalized:
         preferred = "Bank"
+    elif "stomp" in normalized or "tail" in normalized or "swing" in normalized or "charge" in normalized:
+        preferred = "Attack"
     elif "call" in normalized:
         preferred = "Call"
     if _animation_player.has_animation(preferred):
