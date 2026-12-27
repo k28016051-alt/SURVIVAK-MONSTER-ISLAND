@@ -11,9 +11,18 @@ func _capture_preview() -> void:
         return
     var scene_instance := main_scene.instantiate()
     root.add_child(scene_instance)
+    # Mark the manually attached root as the active scene. Runtime scripts use
+    # SceneTree.current_scene to find WorldAuthority and the world root.
+    current_scene = scene_instance
     # Give the procedural island, player, lighting and UI time to initialize.
     for frame_index in 180:
         await process_frame
+    var player := scene_instance.get_node_or_null("World/Players/LocalPlayer") as CharacterBody3D
+    if player != null:
+        var camera := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+        print("PREVIEW PLAYER POSITION: ", player.global_position)
+        if camera != null:
+            print("PREVIEW CAMERA POSITION: ", camera.global_position, " current=", camera.current)
     var image := root.get_viewport().get_texture().get_image()
     if image.is_empty():
         push_error("Rendered preview image is empty.")
