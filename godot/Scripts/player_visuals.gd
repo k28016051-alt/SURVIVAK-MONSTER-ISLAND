@@ -11,8 +11,6 @@ var _torso: MeshInstance3D
 var _head: MeshInstance3D
 var _torso_scale: Vector3 = Vector3.ONE
 var _walk_blend := 0.0
-var _head_home := Vector3.ZERO
-var _torso_home := Vector3.ZERO
 
 func _ready() -> void:
     visible = true
