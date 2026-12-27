@@ -16,6 +16,8 @@ static func create(kind: String) -> Node3D:
         "triceratops":
             _build_species(root, Color(0.46, 0.34, 0.19), 1.05, false)
             _build_triceratops_details(root)
+        "stegosaurus", "brachiosaurus", "ankylosaurus":
+            _build_species(root, Color(0.28, 0.39, 0.22), 1.12, true)
         "spinosaurus":
             _build_species(root, Color(0.18, 0.34, 0.42), 1.25, true)
             _build_spino_sail(root)
@@ -50,6 +52,9 @@ static func _create_imported_model(kind: String) -> Node3D:
         "dinosaur": "res://Assets/Imported/tyrannosaurus-rex.glb",
         "raptor": "res://Assets/Imported/velociraptor.glb",
         "triceratops": "res://Assets/Imported/triceratops.glb",
+        "stegosaurus": "res://Assets/Imported/stegosaurus.glb",
+        "brachiosaurus": "res://Assets/Imported/brachiosaurus.glb",
+        "ankylosaurus": "res://Assets/Imported/ankylosaurus.glb",
         "pteranodon": "res://Assets/Imported/pteranodon.glb",
         "lion": "res://Assets/Imported/lion.glb",
     }
@@ -75,6 +80,9 @@ static func _create_imported_model(kind: String) -> Node3D:
         "dinosaur": 0.48,
         "raptor": 1.0,
         "triceratops": 0.52,
+        "stegosaurus": 0.48,
+        "brachiosaurus": 0.30,
+        "ankylosaurus": 0.58,
         "pteranodon": 0.62,
         "lion": 1.15,
     }
