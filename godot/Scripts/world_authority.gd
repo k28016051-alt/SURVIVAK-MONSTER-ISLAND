@@ -150,8 +150,6 @@ func _process(delta: float) -> void:
 
 
 func _tick_creatures() -> void:
-    if player_positions.is_empty():
-        return
     var player_ids := player_positions.keys()
     for creature_id in structures.keys():
         var entry: Dictionary = structures[creature_id]
@@ -171,12 +169,17 @@ func _tick_creatures() -> void:
             if distance < target_distance:
                 target_distance = distance
                 target_id = str(account_id)
-        if target_id.is_empty():
-            continue
-        var target_position := _to_vector3(player_positions[target_id])
+        var target_position := Vector3.ZERO
+        if not target_id.is_empty():
+            target_position = _to_vector3(player_positions[target_id])
         var command := str(entry.get("pet_command", "follow"))
         var should_move := false
         var speed := 1.8
+        var desired_position := position
+        var patrol_home := _to_vector3(entry.get("patrol_home", [position.x, position.y, position.z]))
+        if patrol_home.length_squared() < 0.01:
+            patrol_home = position
+            entry["patrol_home"] = [position.x, position.y, position.z]
         if tamed:
             if owner == target_id and command == "follow" and target_distance > 3.2:
                 should_move = true
@@ -184,15 +187,61 @@ func _tick_creatures() -> void:
             elif owner == target_id and command == "defend" and target_distance > 5.0:
                 should_move = true
                 speed = 2.8
-        elif target_distance < (16.0 if kind == "leviathan" else (12.0 if kind == "godzilla" else 9.0)):
-            should_move = true
-            speed = 3.2 if kind == "leviathan" else (2.4 if kind == "godzilla" else 3.1)
+        elif not target_id.is_empty():
+            var herbivore := kind in ["triceratops", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus"]
+            var predator := kind in ["dinosaur", "raptor", "spinosaurus", "dilophosaurus", "lion", "bear", "godzilla", "leviathan", "boss_dragon", "boss_titan"]
+            if herbivore and target_distance < 7.0:
+                # Herbivores inspect, then flee a nearby player instead of standing in place.
+                desired_position = position + (position - target_position).normalized() * 1.4
+                should_move = true
+                speed = 4.1
+            elif predator:
+                var detection_range := 16.0
+                if kind in ["boss_dragon", "boss_titan", "godzilla", "leviathan"]:
+                    detection_range = 24.0
+                elif kind in ["raptor", "dilophosaurus"]:
+                    detection_range = 12.0
+                if target_distance < detection_range:
+                    desired_position = target_position
+                    should_move = true
+                    speed = 3.8 if kind in ["raptor", "dilophosaurus", "lion"] else 3.1
+        if not tamed:
+            if kind == "pteranodon":
+                var patrol_target := _to_vector3(entry.get("patrol_target", [patrol_home.x + 8.0, patrol_home.y + 8.0, patrol_home.z]))
+                if patrol_target.distance_squared_to(position) < 12.0:
+                    var patrol_angle := Time.get_ticks_msec() * 0.00018 + hash(creature_id) * 0.001
+                    patrol_target = patrol_home + Vector3(cos(patrol_angle) * 14.0, 7.0 + sin(patrol_angle * 0.7) * 3.0, sin(patrol_angle) * 14.0)
+                    entry["patrol_target"] = [patrol_target.x, patrol_home.y + 7.0, patrol_target.z]
+                if not target_id.is_empty() and target_distance < 14.0:
+                    desired_position = target_position + Vector3(0.0, 5.0, 0.0)
+                    should_move = true
+                    speed = 5.2
+                elif not should_move:
+                    desired_position = patrol_target
+                    should_move = true
+                    speed = 3.2
+            elif not should_move:
+                var patrol_target := _to_vector3(entry.get("patrol_target", [patrol_home.x, patrol_home.y, patrol_home.z]))
+                if patrol_target.distance_squared_to(position) < 9.0:
+                    var seed: float = float(hash(creature_id)) * 0.0001
+                    var patrol_angle := Time.get_ticks_msec() * 0.00008 + seed
+                    patrol_target = patrol_home + Vector3(cos(patrol_angle) * 7.5, 0.0, sin(patrol_angle) * 7.5)
+                    entry["patrol_target"] = [patrol_target.x, patrol_target.y, patrol_target.z]
+                desired_position = patrol_target
+                should_move = true
+                speed = 1.35
         if should_move:
-            var direction := target_position - position
+            var direction := desired_position - position
             direction.y = 0.0
+            if kind == "pteranodon":
+                direction = desired_position - position
             if direction.length() > 0.1:
                 position += direction.normalized() * speed * 0.4
                 entry["rotation_y"] = atan2(-direction.x, -direction.z)
+            if kind != "pteranodon" and kind != "leviathan":
+                position.y = _terrain_surface_height(position.x, position.z)
+            if position.distance_squared_to(patrol_home) > 900.0:
+                position = patrol_home
         if not tamed and target_distance < (5.0 if kind == "godzilla" else 2.2):
             var now := Time.get_ticks_msec() / 1000.0
             var last_attack := float(entry.get("last_attack", 0.0))

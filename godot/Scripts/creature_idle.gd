@@ -17,6 +17,7 @@ var _movement_speed: float = 0.0
 var _animation_player: AnimationPlayer
 var _last_position := Vector3.ZERO
 var _movement_check_elapsed := 0.0
+var _creature_state := "Idle"
 
 func _ready() -> void:
     _last_position = global_position
@@ -81,6 +82,29 @@ func play_ability(ability_name: String) -> void:
         if _animation_player.has_animation(animation_name):
             _animation_player.play(animation_name)
             return
+
+func set_creature_state(next_state: String) -> void:
+    _creature_state = next_state
+    if _animation_player == null:
+        return
+    var mapped := next_state
+    if mapped == "Walk":
+        mapped = "Walk"
+    elif mapped == "Run":
+        mapped = "Run"
+    elif mapped == "Attack":
+        mapped = "Attack"
+    elif mapped == "Hit":
+        mapped = "Hit"
+    elif mapped == "Death":
+        mapped = "Death"
+    else:
+        mapped = "Idle"
+    if _animation_player.has_animation(mapped):
+        if mapped == "Idle" or mapped == "Walk" or mapped == "Run":
+            _animation_player.play(mapped)
+        elif not _animation_player.is_playing() or _animation_player.current_animation != mapped:
+            _animation_player.play(mapped)
 
 func _spawn_ability_pulse(ability_name: String) -> void:
     var normalized := ability_name.to_lower()

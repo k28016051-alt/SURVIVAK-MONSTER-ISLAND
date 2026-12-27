@@ -9,6 +9,8 @@ static func create(kind: String) -> Node3D:
         return imported_model
     var root := Node3D.new()
     root.name = kind.capitalize() + "Model"
+    root.set_meta("creature_kind", kind)
+    root.set_meta("procedural_detail_level", "mobile")
     root.set_script(preload("res://Scripts/creature_idle.gd"))
     match kind:
         "raptor":
@@ -78,6 +80,8 @@ static func _create_imported_model(kind: String) -> Node3D:
         return null
     var root := Node3D.new()
     root.name = kind.capitalize() + "ImportedModel"
+    root.set_meta("creature_kind", kind)
+    root.set_meta("imported_licensed_model", true)
     root.set_script(preload("res://Scripts/creature_idle.gd"))
     var model := packed_model.instantiate() as Node3D
     if model == null:

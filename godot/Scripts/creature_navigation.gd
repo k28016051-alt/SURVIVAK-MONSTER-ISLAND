@@ -87,6 +87,8 @@ func _set_state(next_state: String) -> void:
     if _state == next_state:
         return
     _state = next_state
+    if _visual != null and _visual.has_method("set_creature_state"):
+        _visual.call("set_creature_state", next_state)
     var tree := get_node_or_null("AnimationTree") as AnimationTree
     if tree != null and tree.active:
         var playback := tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
