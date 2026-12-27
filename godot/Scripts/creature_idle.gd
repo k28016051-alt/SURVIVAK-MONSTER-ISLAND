@@ -235,3 +235,71 @@ func _process(delta: float) -> void:
     for i in _wing_parts.size():
         var part := _wing_parts[i]
         part.rotation = _wing_rotations[i] + Vector3(0.0, 0.0, sin(_clock * 2.1 + float(i) * 0.3) * 0.055)
+
+
+## Реакция существа на попадание и лёгкий мобильный эффект удара.
+func play_hit(damage: float = 0.0) -> void:
+    var hit_root := Node3D.new()
+    hit_root.name = "HitFeedback"
+    hit_root.position = Vector3(0.0, 1.15, -0.72)
+    add_child(hit_root)
+    var particle_color := Color(0.82, 0.16, 0.10, 0.95)
+    var count := 7 if damage >= 60.0 else 5
+    for index in count:
+        var particle := MeshInstance3D.new()
+        var sphere := SphereMesh.new()
+        sphere.radius = 0.045 if index % 2 == 0 else 0.032
+        sphere.height = sphere.radius * 2.0
+        sphere.radial_segments = 8
+        sphere.rings = 5
+        particle.mesh = sphere
+        var material := StandardMaterial3D.new()
+        material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        material.albedo_color = particle_color if index % 3 != 0 else Color(1.0, 0.58, 0.18, 0.95)
+        material.emission_enabled = true
+        material.emission = material.albedo_color
+        material.emission_energy_multiplier = 0.7
+        particle.material_override = material
+        particle.position = Vector3(randf_range(-0.22, 0.22), randf_range(-0.12, 0.22), randf_range(-0.12, 0.12))
+        hit_root.add_child(particle)
+        var destination := particle.position + Vector3(randf_range(-0.48, 0.48), randf_range(0.18, 0.62), randf_range(-0.25, 0.25))
+        var tween := create_tween()
+        tween.set_parallel(true)
+        tween.tween_property(particle, "position", destination, 0.28)
+        tween.tween_property(material, "albedo_color", Color(particle_color.r, particle_color.g, particle_color.b, 0.0), 0.28)
+        tween.tween_callback(particle.queue_free).set_delay(0.30)
+    var impact_ring := MeshInstance3D.new()
+    var ring_mesh := TorusMesh.new()
+    ring_mesh.inner_radius = 0.12
+    ring_mesh.outer_radius = 0.18
+    ring_mesh.ring_segments = 12
+    ring_mesh.rings = 6
+    impact_ring.mesh = ring_mesh
+    impact_ring.rotation.x = deg_to_rad(90.0)
+    impact_ring.scale = Vector3.ONE * 0.45
+    var ring_material := StandardMaterial3D.new()
+    ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    ring_material.albedo_color = Color(1.0, 0.48, 0.16, 0.82)
+    ring_material.emission_enabled = true
+    ring_material.emission = Color(1.0, 0.22, 0.06)
+    ring_material.emission_energy_multiplier = 1.1
+    impact_ring.material_override = ring_material
+    hit_root.add_child(impact_ring)
+    var ring_tween := create_tween()
+    ring_tween.set_parallel(true)
+    ring_tween.tween_property(impact_ring, "scale", Vector3.ONE * 2.0, 0.24)
+    ring_tween.tween_property(ring_material, "albedo_color", Color(1.0, 0.48, 0.16, 0.0), 0.24)
+    ring_tween.tween_callback(hit_root.queue_free).set_delay(0.30)
+    if _breathing_part != null:
+        var base_scale := _breathing_scale
+        var hit_scale := Vector3(base_scale.x * 1.07, base_scale.y * 0.94, base_scale.z * 1.07)
+        var body_tween := create_tween()
+        body_tween.tween_property(_breathing_part, "scale", hit_scale, 0.055)
+        body_tween.tween_property(_breathing_part, "scale", base_scale, 0.18)
+    if _head_part != null:
+        var base_rotation := _head_rotation
+        var head_tween := create_tween()
+        head_tween.tween_property(_head_part, "rotation", base_rotation + Vector3(0.10, 0.0, 0.08), 0.06)
+        head_tween.tween_property(_head_part, "rotation", base_rotation, 0.20)
