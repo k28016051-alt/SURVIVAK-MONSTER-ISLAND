@@ -115,13 +115,13 @@ void vertex() {
     terrain_height = VERTEX.y;
 }
 void fragment() {
-    float broad = fbm(terrain_position * 0.035);
-    float detail = fbm(terrain_position * 0.19);
-    float micro = noise2(terrain_position * 1.7);
-    float grain = noise2(terrain_position * 5.2);
+    float broad = fbm(terrain_position * 0.029);
+    float detail = fbm(terrain_position * 0.235);
+    float micro = noise2(terrain_position * 2.0);
+    float grain = noise2(terrain_position * 6.0);
     float slope = 1.0 - clamp(NORMAL.y, 0.0, 1.0);
     float elevation = smoothstep(2.0, 8.5, terrain_height);
-    float rock_mask = smoothstep(0.27, 0.66, slope + broad * 0.18);
+    float rock_mask = smoothstep(0.24, 0.62, slope + broad * 0.22);
     float grass_mask = smoothstep(0.20, 0.72, detail + broad * 0.20);
     vec3 deep_grass = vec3(0.045, 0.135, 0.045);
     vec3 sun_grass = vec3(0.19, 0.31, 0.085);
