@@ -26,13 +26,16 @@ var _creature_elapsed := 0.0
 const PLAYER_MOVE_SPEED := 5.5
 const PLAYER_INPUT_TIMEOUT := 0.35
 
+func _is_authority() -> bool:
+    return multiplayer.is_server() or multiplayer.multiplayer_peer == null
+
 func _ready() -> void:
-    if multiplayer.is_server():
+    if _is_authority():
         _load_world()
         initialize_server()
 
 func initialize_server() -> void:
-    if multiplayer.is_server():
+    if _is_authority():
         _load_world()
         if not structures.has("training_dinosaur"):
             register_structure_server("training_dinosaur", "dinosaur", Vector3(2.0, 0.0, 2.0), "wild")
@@ -99,7 +102,7 @@ func initialize_server() -> void:
             world_pickups = {"wood_a": {"item": "wood", "amount": 15, "position": [3.0, 0.6, 2.0]}, "stone_a": {"item": "stone", "amount": 10, "position": [-4.0, 0.6, 3.0]}, "wood_b": {"item": "wood", "amount": 20, "position": [7.0, 0.6, -5.0]}, "meat_a": {"item": "meat", "amount": 3, "position": [-7.0, 0.6, -4.0]}, "water_a": {"item": "water", "amount": 3, "position": [5.0, 0.6, 8.0]}}
 
 func _process(delta: float) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     _process_server_movement(delta)
     _creature_elapsed += delta
@@ -257,7 +260,7 @@ func _process_server_movement(delta: float) -> void:
 
 @rpc("any_peer", "call_remote", "unreliable")
 func submit_movement_input(direction: Vector2) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -273,7 +276,7 @@ func player_state_changed(account_id: String, position: Vector3) -> void:
     player_position_snapshot_received.emit(account_id, position)
 
 func register_player_server(account_id: String) -> void:
-    if not multiplayer.is_server() or account_id.is_empty():
+    if not _is_authority() or account_id.is_empty():
         return
     if not player_positions.has(account_id):
         player_positions[account_id] = [0.0, 0.0, 0.0]
@@ -283,7 +286,7 @@ func register_player_server(account_id: String) -> void:
         survival_stats[account_id] = {"health": 100.0, "hunger": 100.0, "thirst": 100.0}
 
 func update_player_state_server(account_id: String, position: Vector3, inventory: Dictionary) -> void:
-    if not multiplayer.is_server() or account_id.is_empty():
+    if not _is_authority() or account_id.is_empty():
         return
     player_positions[account_id] = [position.x, position.y, position.z]
     player_inventories[account_id] = inventory.duplicate(true)
@@ -299,7 +302,7 @@ func _terrain_surface_height(x: float, z: float) -> float:
 
 func register_structure_server(structure_id: String, kind: String, position: Vector3,
         owner_account_id: String, lock_code: String = "") -> void:
-    if not multiplayer.is_server() or structure_id.is_empty() or structure_id.length() > 80:
+    if not _is_authority() or structure_id.is_empty() or structure_id.length() > 80:
         return
     var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "ore_iron", "ore_crystal", "ore_sulfur"]
     if ground_aligned_kinds.has(kind):
@@ -325,7 +328,7 @@ func register_structure_server(structure_id: String, kind: String, position: Vec
 
 func authorize_structure_player_server(structure_id: String, owner_account_id: String,
         invited_account_id: String, allow: bool) -> bool:
-    if not multiplayer.is_server() or not structures.has(structure_id):
+    if not _is_authority() or not structures.has(structure_id):
         return false
     var entry: Dictionary = structures[structure_id]
     if str(entry.get("owner", "")) != owner_account_id or invited_account_id.is_empty():
@@ -342,7 +345,7 @@ func authorize_structure_player_server(structure_id: String, owner_account_id: S
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_chest_transfer(structure_id: String, resource_id: String, amount: int, deposit: bool) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -378,7 +381,7 @@ func request_chest_transfer(structure_id: String, resource_id: String, amount: i
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_cupboard_transfer(structure_id: String, resource_id: String, amount: int, deposit: bool) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -414,7 +417,7 @@ func request_cupboard_transfer(structure_id: String, resource_id: String, amount
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_door_unlock(structure_id: String, code: String) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -432,7 +435,7 @@ func request_door_unlock(structure_id: String, code: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_door_toggle(structure_id: String) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -449,7 +452,7 @@ func request_door_toggle(structure_id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_dinosaur_feed(structure_id: String) -> void:
-    if not multiplayer.is_server() or not structures.has(structure_id):
+    if not _is_authority() or not structures.has(structure_id):
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
@@ -480,7 +483,7 @@ func request_dinosaur_feed(structure_id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_hatch_godzilla_egg() -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
@@ -517,7 +520,7 @@ func request_hatch_godzilla_egg() -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_pet_command(structure_id: String, command: String) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -544,7 +547,7 @@ func inventory_snapshot(inventory: Dictionary) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_initial_snapshot() -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -555,7 +558,7 @@ func request_initial_snapshot() -> void:
     survival_snapshot.rpc_id(peer_id, survival_stats.get(account_id, {}).duplicate(true))
 
 func send_world_snapshot(peer_id: int) -> void:
-    if not multiplayer.is_server() or peer_id <= 0:
+    if not _is_authority() or peer_id <= 0:
         return
     for structure_id in structures.keys():
         structure_state_changed.rpc_id(peer_id, str(structure_id), structures[structure_id].duplicate(true))
@@ -618,7 +621,7 @@ func _publish_structure(structure_id: String) -> void:
         _save_world()
 
 func reset_for_monthly_wipe() -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     structures.clear()
     player_positions.clear()
@@ -635,11 +638,11 @@ func monthly_wipe_notice() -> void:
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
-        if multiplayer.is_server():
+        if _is_authority():
             _save_world()
 
 func save_now() -> void:
-    if multiplayer.is_server():
+    if _is_authority():
         _save_world()
 
 func _save_world() -> void:
@@ -726,7 +729,7 @@ func register_offline_player() -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_pickup(pickup_id: String) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -746,7 +749,7 @@ func request_pickup(pickup_id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_use_consumable(item_id: String) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
@@ -772,7 +775,7 @@ func request_use_consumable(item_id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_craft_item(item_id: String) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
@@ -807,7 +810,7 @@ func request_craft_item(item_id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_place_building(kind: String, position: Vector3) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -844,7 +847,7 @@ func request_place_building(kind: String, position: Vector3) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_upgrade_building(structure_id: String) -> void:
-    if not multiplayer.is_server() or not structures.has(structure_id):
+    if not _is_authority() or not structures.has(structure_id):
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
@@ -883,7 +886,7 @@ func request_upgrade_building(structure_id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_weapon_attack(target_id: String, weapon_id: String) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
@@ -957,7 +960,7 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_melee_attack(target_id: String) -> void:
-    if not multiplayer.is_server():
+    if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
     var account_id := _account_for_peer(peer_id)
