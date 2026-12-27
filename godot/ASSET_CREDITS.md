@@ -8,6 +8,7 @@ The Android build downloads these GLB models from Vinish.Dev:
 - Velociraptor — https://vinish.dev/free-3d-models/dinosaurs
 - Triceratops — https://vinish.dev/free-3d-models/dinosaurs
 - Pteranodon — https://vinish.dev/free-3d-models/dinosaurs
+- Lion — https://vinish.dev/free-3d-models/wildlife
 
 **License:** Creative Commons Attribution 4.0 International (CC BY 4.0).
 
