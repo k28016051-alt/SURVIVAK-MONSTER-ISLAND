@@ -251,6 +251,22 @@ static func create_building(kind: String, building_level: int = 1) -> Node3D:
                 ember_mat.emission_energy_multiplier = 0.8
         _:
             _box(root, Vector3(0, 0.5, 0), Vector3(2.0, 1.0, 0.3), wood)
+    # Дополнительная фактура: торцы досок, стыки, крепёж и каменная кладка.
+    if kind in ["foundation", "wall", "door"]:
+        for board_index in 5:
+            var board_y := 0.28 + float(board_index) * 0.47
+            for side in [-1.0, 1.0]:
+                _box(root, Vector3(side * 1.05, board_y, -0.125), Vector3(0.42, 0.025, 0.018), wood.lightened(0.12))
+        for bolt_x in [-1.30, 1.30]:
+            for bolt_y in [0.42, 0.92, 1.42, 1.92]:
+                _sphere(root, Vector3(bolt_x, bolt_y, -0.205), Vector3(0.035, 0.035, 0.025), Color(0.20, 0.23, 0.24))
+    if kind == "foundation" or kind == "wall":
+        for course in 4:
+            var course_y := 0.22 + float(course) * 0.18
+            for block_index in 5:
+                var block_x := -1.20 + float(block_index) * 0.60
+                if (course + block_index) % 2 == 0:
+                    _box(root, Vector3(block_x, course_y, 0.16), Vector3(0.54, 0.14, 0.20), stone.darkened(0.08))
     # Visible upgrade tiers: wood -> stone -> metal.
     var tier := clampi(building_level, 1, 3)
     if tier >= 2 and kind in ["foundation", "wall", "door", "chest"]:
