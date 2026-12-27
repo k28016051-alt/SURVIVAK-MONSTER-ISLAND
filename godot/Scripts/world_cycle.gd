@@ -40,16 +40,20 @@ func _process(delta: float) -> void:
 
 func _apply_cycle() -> void:
     var daylight := clampf(sin((_time_of_day - 0.25) * TAU) * 0.5 + 0.5, 0.045, 1.0)
+    var weather_strength := clampf(_weather_density / 0.0075, 0.0, 1.0)
+    var storm_dim := 1.0 - weather_strength * 0.28
     if is_instance_valid(_sun):
         _sun.rotation_degrees.x = -90.0 * daylight + 8.0
         _sun.rotation_degrees.y = -32.0 + _time_of_day * 360.0
-        _sun.light_energy = lerpf(0.08, 1.38, daylight)
+        _sun.light_energy = lerpf(0.08, 1.38, daylight) * storm_dim
         var horizon_warmth := clampf(1.0 - absf(daylight - 0.42) * 2.4, 0.0, 1.0)
         var daylight_color := Color(1.0, 0.82, 0.60).lerp(Color(1.0, 0.94, 0.82), daylight)
-        _sun.light_color = Color(0.42, 0.52, 0.78).lerp(daylight_color, daylight).lerp(Color(1.0, 0.49, 0.25), horizon_warmth * 0.34)
+        var base_sun_color := Color(0.42, 0.52, 0.78).lerp(daylight_color, daylight).lerp(Color(1.0, 0.49, 0.25), horizon_warmth * 0.34)
+        _sun.light_color = base_sun_color.lerp(Color(0.55, 0.64, 0.78), weather_strength * 0.38)
     if _environment == null:
         return
-    _environment.ambient_light_energy = lerpf(0.16, 0.92, daylight)
+    _environment.ambient_light_energy = lerpf(0.16, 0.92, daylight) * storm_dim
+    _environment.ambient_light_color = Color(0.58, 0.66, 0.72).lerp(Color(0.38, 0.47, 0.62), weather_strength * 0.42)
     _environment.background_color = Color(0.018, 0.032, 0.082).lerp(Color(0.52, 0.72, 0.86), daylight)
     # Обновляем реальный купол неба, чтобы рассвет и ночь меняли весь горизонт.
     if _environment.sky != null:
