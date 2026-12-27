@@ -102,14 +102,14 @@ static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color:
 
 static func _sphere(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
     var mesh := SphereMesh.new()
-    mesh.radial_segments = 30
-    mesh.rings = 20
+    mesh.radial_segments = 36
+    mesh.rings = 24
     _add(parent, mesh, pos, size, color)
 
 static func _capsule(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
     var mesh := CapsuleMesh.new()
-    mesh.radial_segments = 20
-    mesh.rings = 12
+    mesh.radial_segments = 24
+    mesh.rings = 16
     _add(parent, mesh, pos, size, color, rot)
 
 static func _cone(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
