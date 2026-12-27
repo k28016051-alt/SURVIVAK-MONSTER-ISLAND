@@ -41,13 +41,16 @@ func _ensure_player_visual() -> void:
         model.set_script(load("res://Scripts/player_visuals.gd"))
         add_child(model)
     model.visible = true
+    model.top_level = false
     model.position = Vector3.ZERO
     model.scale = Vector3.ONE
     model.process_mode = Node.PROCESS_MODE_INHERIT
     # Capsule — резервный видимый силуэт, если процедурная модель не создала детали.
     var fallback := get_node_or_null("BodyMesh") as MeshInstance3D
     if fallback != null:
-        fallback.visible = model.get_child_count() == 0
+        fallback.visible = model.get_node_or_null("SurvivorTorso") == null
+        if fallback.visible:
+            push_warning("SURVIVAK: showing emergency player capsule because the survivor torso is missing.")
     print("SURVIVAK PLAYER VISUAL: model=%s parts=%d fallback=%s" % [
         model.name, model.get_child_count(), str(fallback != null and fallback.visible)
     ])
