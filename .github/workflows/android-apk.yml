@@ -23,7 +23,29 @@ jobs:
         with:
           lfs: true
 
-      - name: Verify bundled 3D assets without external download dependencies
+      - name: Download real CC0 3D asset packs
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_DIR="$(mktemp -d)"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/trebeljahr/quaternius-showcase.git "$SOURCE_DIR/quaternius"
+          git -C "$SOURCE_DIR/quaternius" sparse-checkout set public/glb/nature_pack public/glb/simple_nature_pack public/glb/dinosaurs_pack public/glb/survival_pack public/glb/modular_men public/glb/modular_women public/glb/medieval_village_pack public/glb/crops_pack public/glb/modular_sci_fi_guns_pack
+          git -C "$SOURCE_DIR/quaternius" checkout
+          mkdir -p godot/Assets/Imported/Quaternius
+          for pack in nature_pack simple_nature_pack dinosaurs_pack survival_pack modular_men modular_women medieval_village_pack crops_pack modular_sci_fi_guns_pack; do
+            cp -a "$SOURCE_DIR/quaternius/public/glb/$pack" "godot/Assets/Imported/Quaternius/$pack"
+          done
+          # Bind the animated CC0 dinosaur models to the filenames already used by the game.
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Trex.glb" godot/Assets/Imported/tyrannosaurus-rex.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Velociraptor.glb" godot/Assets/Imported/velociraptor.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Triceratops.glb" godot/Assets/Imported/triceratops.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Stegosaurus.glb" godot/Assets/Imported/stegosaurus.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Apatosaurus.glb" godot/Assets/Imported/brachiosaurus.glb
+          cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Parasaurolophus.glb" godot/Assets/Imported/parasaurolophus.glb
+          curl -fsSL https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/LICENSES.md -o godot/Assets/Imported/Quaternius/LICENSES.md
+          echo "Downloaded CC0 Quaternius packs; license/source register saved alongside assets."
+
+      - name: Verify downloaded and bundled 3D assets
         shell: bash
         run: |
           mkdir -p godot/Assets/Imported
