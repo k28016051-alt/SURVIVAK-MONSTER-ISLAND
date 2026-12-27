@@ -271,9 +271,11 @@ func _spawn_local_player() -> void:
     # вертикальный отступ здесь не нужен.
     # Стартовая площадка находится глубже на острове, а не у кромки океана.
     # Так камера сразу показывает сушу и игрока, а не одну водную плоскость.
+    # Стартовая площадка вынесена на пологую южную террасу острова.
+    # Центральная вершина остаётся частью пейзажа, а не закрывает игрока и камеру.
     var spawn_x: float = 0.0
-    var spawn_z: float = 0.0
-    var spawn_height: float = 0.16
+    var spawn_z: float = 62.0
+    var spawn_height: float = 0.24
     var island := get_node_or_null("World")
     if island != null and island.has_method("get_terrain_height"):
         spawn_height += float(island.call("get_terrain_height", spawn_x, spawn_z))
