@@ -189,6 +189,12 @@ func _create_inventory_hud() -> void:
     close.text = "✕"
     close.pressed.connect(_toggle_inventory)
     header.add_child(close)
+    var credits := Label.new()
+    credits.text = "3D-модели динозавров и животных: vinish.dev — CC BY 4.0"
+    credits.add_theme_font_size_override("font_size", 10)
+    credits.add_theme_color_override("font_color", Color(0.62, 0.72, 0.75))
+    credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    root.add_child(credits)
     var body := HBoxContainer.new()
     body.size_flags_vertical = Control.SIZE_EXPAND_FILL
     body.add_theme_constant_override("separation", 12)
