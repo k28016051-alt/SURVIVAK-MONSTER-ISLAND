@@ -278,6 +278,85 @@ func _tick_creatures() -> void:
                             survival_snapshot.rpc_id(ability_peer, ability_stats.duplicate(true))
                         elif multiplayer.multiplayer_peer == null and victim_id == "offline_player":
                             survival_snapshot_received.emit(ability_stats.duplicate(true))
+        # Приручённые хищники получают отдельный боевой ИИ по команде «Атаковать» или «Защищать».
+        if tamed and command in ["attack", "defend"] and owner == target_id:
+            var pet_target_id := ""
+            var pet_target_distance := 99999.0
+            var pet_attack_range := 3.8
+            var pet_damage := 24.0
+            var pet_cooldown := 2.8
+            match kind:
+                "raptor":
+                    pet_attack_range = 5.5
+                    pet_damage = 34.0
+                    pet_cooldown = 2.0
+                "triceratops":
+                    pet_attack_range = 6.5
+                    pet_damage = 46.0
+                    pet_cooldown = 4.0
+                "spinosaurus":
+                    pet_attack_range = 6.0
+                    pet_damage = 52.0
+                    pet_cooldown = 3.8
+                "pteranodon":
+                    pet_attack_range = 8.0
+                    pet_damage = 30.0
+                    pet_cooldown = 3.0
+                "godzilla", "boss_titan":
+                    pet_attack_range = 12.0
+                    pet_damage = 95.0
+                    pet_cooldown = 5.5
+                "boss_dragon":
+                    pet_attack_range = 14.0
+                    pet_damage = 82.0
+                    pet_cooldown = 5.0
+                "leviathan":
+                    pet_attack_range = 8.0
+                    pet_damage = 58.0
+                    pet_cooldown = 4.0
+                "bear", "lion":
+                    pet_attack_range = 4.8
+                    pet_damage = 30.0
+                    pet_cooldown = 2.5
+                "baby_godzilla":
+                    pet_attack_range = 4.0
+                    pet_damage = 18.0
+                    pet_cooldown = 3.0
+            var pet_now := Time.get_ticks_msec() / 1000.0
+            for enemy_id in structures.keys():
+                if str(enemy_id) == str(creature_id):
+                    continue
+                var enemy: Dictionary = structures[enemy_id]
+                var enemy_kind := str(enemy.get("kind", ""))
+                if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"].has(enemy_kind):
+                    continue
+                if bool(enemy.get("tamed", false)) or str(enemy.get("owner", "wild")) != "wild":
+                    continue
+                var enemy_distance := position.distance_to(_to_vector3(enemy.get("position", [0.0, 0.0, 0.0])))
+                if enemy_distance < pet_target_distance:
+                    pet_target_distance = enemy_distance
+                    pet_target_id = str(enemy_id)
+            if not pet_target_id.is_empty() and pet_target_distance <= pet_attack_range:
+                var pet_cooldown_key := str(creature_id) + ":pet_attack"
+                if pet_now >= float(entry.get("pet_attack_ready_at", 0.0)):
+                    var enemy_entry: Dictionary = structures[pet_target_id]
+                    enemy_entry["health"] = float(enemy_entry.get("health", 100.0)) - pet_damage
+                    entry["pet_attack_ready_at"] = pet_now + pet_cooldown
+                    entry["last_ability"] = "pet_" + kind + "_strike"
+                    entry["ability_count"] = int(entry.get("ability_count", 0)) + 1
+                    if float(enemy_entry["health"]) <= 0.0:
+                        structures.erase(pet_target_id)
+                        if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+                            structure_removed.rpc(pet_target_id)
+                        elif multiplayer.multiplayer_peer == null:
+                            structure_removed_received.emit(pet_target_id)
+                    else:
+                        structures[pet_target_id] = enemy_entry
+                        _publish_structure(pet_target_id)
+                    entry["rotation_y"] = atan2(
+                        -(_to_vector3(enemy_entry.get("position", [0.0, 0.0, 0.0])).x - position.x),
+                        -(_to_vector3(enemy_entry.get("position", [0.0, 0.0, 0.0])).z - position.z)
+                    )
         entry["position"] = [position.x, position.y, position.z]
         structures[creature_id] = entry
         if multiplayer.multiplayer_peer != null and multiplayer.is_server():
