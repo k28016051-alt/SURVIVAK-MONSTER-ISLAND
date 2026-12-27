@@ -1476,7 +1476,7 @@ func _ambientcg_surface_material(texture_id: String, tint: Color) -> StandardMat
     material.uv1_scale = Vector3(5.0, 5.0, 1.0)
     return material
 
-func _create_biome_island(center: Vector2, radius: float, surface_color: Color, texture_id: String, island_name: String) -> void:
+func _create_biome_island(center: Vector2, radius: float, surface_color: Color, texture_id: String, island_name: String, base_height: float = -0.5) -> void:
     # Compact satellite landmass: one mesh and one collider, suitable for mobile rendering.
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1510,7 +1510,7 @@ func _create_biome_island(center: Vector2, radius: float, surface_color: Color, 
     mesh.surface_set_material(0, mat)
     var body := StaticBody3D.new()
     body.name = island_name
-    body.position = Vector3(center.x, -0.5, center.y)
+    body.position = Vector3(center.x, base_height, center.y)
     var visual := MeshInstance3D.new()
     visual.mesh = mesh
     body.add_child(visual)
@@ -1528,14 +1528,14 @@ func _create_expansion_biomes() -> void:
     _create_biome_island(military, 38.0, Color(0.24, 0.27, 0.28), "Ground002", "MilitaryBaseIsland")
     _create_biome_island(snow, 38.0, Color(0.72, 0.82, 0.88), "Snow012", "SnowBiomeIsland")
     _create_biome_island(volcano, 38.0, Color(0.19, 0.12, 0.105), "Gravel023", "VolcanicBiomeIsland")
-    _create_biome_island(reef, 38.0, Color(0.10, 0.31, 0.34), "Ground078", "DeepReefIsland")
+    _create_biome_island(reef, 38.0, Color(0.10, 0.31, 0.34), "Ground078", "DeepReefIsland", -20.0)
 
     # MILITARY BASE: barracks, hangar-like buildings, armored vehicles and supply props.
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building1_Large.glb", Vector3(military.x, 3.4, military.y), 2.0, 0.0)
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building2_Large.glb", Vector3(military.x + 13.0, 2.7, military.y + 8.0), 1.55, 0.8)
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/tank_pack/Tank.glb", Vector3(military.x - 11.0, 2.0, military.y + 12.0), 1.5, -0.6)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building1_Large.glb", Vector3(military.x, 5.2, military.y), 2.0, 0.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building2_Large.glb", Vector3(military.x + 13.0, 3.7, military.y + 8.0), 1.55, 0.8)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/tank_pack/Tank.glb", Vector3(military.x - 11.0, 3.5, military.y + 12.0), 1.5, -0.6)
     _play_spatial_world_sound("diesel_truck", Vector3(military.x - 11.0, 2.0, military.y + 12.0), -16.0, 32.0)
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/tank_pack/Tank2.glb", Vector3(military.x + 10.0, 2.0, military.y - 10.0), 1.35, 2.2)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/tank_pack/Tank2.glb", Vector3(military.x + 10.0, 3.8, military.y - 10.0), 1.35, 2.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_Crate.glb", Vector3(military.x - 7.0, 2.4, military.y - 7.0), 1.4, 0.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_ContainerFull.glb", Vector3(military.x + 7.0, 2.4, military.y + 16.0), 1.7, 1.1)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/street_pack/Streetlight_Double.glb", Vector3(military.x - 17.0, 2.5, military.y), 1.4, 0.0)
@@ -1548,10 +1548,10 @@ func _create_expansion_biomes() -> void:
     _spawn_imported_asset("res://Assets/Imported/Quaternius/medieval_village_pack/Cart.glb", Vector3(military.x - 1.0, 2.8, military.y + 22.0), 1.4, PI * 0.5)
 
     # SNOW BIOME: snow-colored terrain, cold-climate wildlife and a cave entrance.
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Husky.glb", Vector3(snow.x - 9.0, 2.8, snow.y + 7.0), 1.7, 0.7)
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Wolf.glb", Vector3(snow.x + 10.0, 2.9, snow.y - 8.0), 1.8, -1.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Husky.glb", Vector3(snow.x - 9.0, 4.3, snow.y + 7.0), 1.7, 0.7)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/animals_pack/Wolf.glb", Vector3(snow.x + 10.0, 4.0, snow.y - 8.0), 1.8, -1.0)
     _play_spatial_world_sound("wolf_howl", Vector3(snow.x + 10.0, 3.0, snow.y - 8.0), -12.0, 55.0)
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Rock3.glb", Vector3(snow.x, 3.0, snow.y - 18.0), 2.7, 0.2)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Rock3.glb", Vector3(snow.x, 3.5, snow.y - 18.0), 2.7, 0.2)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_sci_fi/Props_ContainerFull.glb", Vector3(snow.x + 12.0, 2.5, snow.y + 12.0), 1.3, 0.4)
     for i in 5:
         var tree_path := "res://Assets/Imported/Quaternius/nature_pack/PineTree_Snow_%d.glb" % (i + 1)
@@ -1572,10 +1572,10 @@ func _create_expansion_biomes() -> void:
         var pz := volcano.y + sin(a) * 19.0
         var rock_path := "res://Assets/Imported/Quaternius/modular_dungeon_pack/Rock%d.glb" % (_rng.randi_range(1, 5))
         _spawn_imported_asset(rock_path, Vector3(px, 2.7, pz), _rng.randf_range(1.8, 3.0), a)
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/easy_enemies_pack/Spider.glb", Vector3(volcano.x + 5.0, 3.0, volcano.y + 5.0), 2.8, 0.0)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/easy_enemies_pack/Spider.glb", Vector3(volcano.x + 5.0, 4.7, volcano.y + 5.0), 2.8, 0.0)
     _play_spatial_world_sound("beast_roar", Vector3(volcano.x + 5.0, 3.0, volcano.y + 5.0), -9.0, 65.0)
     _play_spatial_world_sound("fire_blast", Vector3(volcano.x, 3.0, volcano.y), -14.0, 40.0)
-    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Chest_gold.glb", Vector3(volcano.x - 8.0, 2.7, volcano.y - 7.0), 1.35, 0.4)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Chest_gold.glb", Vector3(volcano.x - 8.0, 4.5, volcano.y - 7.0), 1.35, 0.4)
     for i in 3:
         var lava_path := "res://Assets/Imported/Quaternius/ultimate_space_pack/Tree_Lava_%d-transformed.glb" % (i + 1)
         var lava_angle := TAU * float(i) / 3.0
@@ -1583,7 +1583,7 @@ func _create_expansion_biomes() -> void:
     for i in 5:
         var crystal_path := "res://Assets/Imported/Quaternius/rpg_items_pack/Crystal%d.glb" % (i + 1)
         var crystal_angle := TAU * float(i) / 5.0
-        _spawn_imported_asset(crystal_path, Vector3(volcano.x + cos(crystal_angle) * 11.0, 3.0, volcano.y + sin(crystal_angle) * 11.0), 1.6, crystal_angle)
+        _spawn_imported_asset(crystal_path, Vector3(volcano.x + cos(crystal_angle) * 11.0, 4.5, volcano.y + sin(crystal_angle) * 11.0), 1.6, crystal_angle)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/ultimate_space_pack/Enemy_Flying-transformed.glb", Vector3(volcano.x, 8.0, volcano.y), 2.8, 0.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/mech_pack/Mike.glb", Vector3(volcano.x - 18.0, 3.0, volcano.y + 12.0), 2.3, 0.8)
     _play_spatial_world_sound("stone_golem", Vector3(volcano.x - 18.0, 3.0, volcano.y + 12.0), -11.0, 50.0)
