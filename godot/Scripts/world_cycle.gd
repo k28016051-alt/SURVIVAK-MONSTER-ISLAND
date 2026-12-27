@@ -2,7 +2,7 @@ extends Node
 ## Лёгкий цикл дня/ночи и смена погодной дымки без тяжёлых частиц.
 @export var day_length_seconds := 720.0
 @export var weather_change_seconds := 180.0
-var _time_of_day := 0.36
+var _time_of_day := 0.43
 var _weather_elapsed := 0.0
 var _weather_index := 0
 var _weather_density := 0.0
@@ -94,14 +94,14 @@ func _apply_cycle() -> void:
     if is_instance_valid(_sun):
         _sun.rotation_degrees.x = -90.0 * daylight + 8.0
         _sun.rotation_degrees.y = -32.0 + _time_of_day * 360.0
-        _sun.light_energy = lerpf(0.08, 1.38, daylight) * storm_dim
+        _sun.light_energy = lerpf(0.42, 1.72, daylight) * storm_dim
         var horizon_warmth := clampf(1.0 - absf(daylight - 0.42) * 2.4, 0.0, 1.0)
         var daylight_color := Color(1.0, 0.82, 0.60).lerp(Color(1.0, 0.94, 0.82), daylight)
         var base_sun_color := Color(0.42, 0.52, 0.78).lerp(daylight_color, daylight).lerp(Color(1.0, 0.49, 0.25), horizon_warmth * 0.34)
         _sun.light_color = base_sun_color.lerp(Color(0.55, 0.64, 0.78), weather_strength * 0.38)
     if _environment == null:
         return
-    _environment.ambient_light_energy = lerpf(0.16, 0.92, daylight) * storm_dim
+    _environment.ambient_light_energy = lerpf(0.72, 1.38, daylight) * storm_dim
     _environment.ambient_light_color = Color(0.58, 0.66, 0.72).lerp(Color(0.38, 0.47, 0.62), weather_strength * 0.42)
     _environment.background_color = Color(0.018, 0.032, 0.082).lerp(Color(0.52, 0.72, 0.86), daylight)
     # Обновляем реальный купол неба, чтобы рассвет и ночь меняли весь горизонт.
