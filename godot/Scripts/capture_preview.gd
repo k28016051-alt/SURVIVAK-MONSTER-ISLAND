@@ -32,11 +32,11 @@ func _capture_preview() -> void:
         # ownership conflicts during headless preview capture.
         var preview_camera := Camera3D.new()
         preview_camera.name = "PreviewPlayerCamera"
-        preview_camera.fov = 52.0
+        preview_camera.fov = 44.0
         preview_camera.near = 0.05
         scene_instance.add_child(preview_camera)
-        preview_camera.global_position = player.global_position + Vector3(0.0, 2.15, 5.2)
-        preview_camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+        preview_camera.global_position = player.global_position + Vector3(0.0, 4.0, -8.0)
+        preview_camera.look_at(player.global_position + Vector3(0.0, 1.05, 0.0), Vector3.UP)
         preview_camera.make_current()
         for frame_index in 12:
             await process_frame
@@ -45,6 +45,8 @@ func _capture_preview() -> void:
         print("PREVIEW CAMERA POSITION: ", preview_camera.global_position, " current=", preview_camera.current)
     else:
         push_error("PREVIEW: World/Players/LocalPlayer was not found; refusing player preview.")
+        quit(1)
+        return
     var image := root.get_viewport().get_texture().get_image()
     if image.is_empty():
         push_error("Rendered preview image is empty.")
