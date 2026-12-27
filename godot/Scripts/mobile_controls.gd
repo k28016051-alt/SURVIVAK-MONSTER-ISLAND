@@ -21,6 +21,7 @@ var _inventory_fingers: Array[int] = []
 var _screen_size := Vector2(1280, 720)
 const JOYSTICK_RADIUS := 88.0
 const DEAD_ZONE := 12.0
+const CAMERA_DRAG_MIN_X_RATIO := 0.52
 
 func _ready() -> void:
     _screen_size = get_viewport().get_visible_rect().size
@@ -49,7 +50,7 @@ func _handle_touch(index: int, pos: Vector2, pressed: bool) -> void:
             _update_joystick(pos, joy_center)
             get_viewport().set_input_as_handled()
             return
-        if pos.x > _screen_size.x * 0.52:
+        if pos.x > _screen_size.x * CAMERA_DRAG_MIN_X_RATIO:
             if _inside_button(pos, 0):
                 _jump_fingers.append(index)
                 jump_pressed.emit()
@@ -68,7 +69,8 @@ func _handle_touch(index: int, pos: Vector2, pressed: bool) -> void:
             elif _inside_button(pos, 5):
                 _inventory_fingers.append(index)
                 inventory_pressed.emit()
-            else:
+            elif _look_finger == -1:
+                # Второй палец может вращать камеру, пока первый удерживает джойстик.
                 _look_finger = index
                 _look_last = pos
             get_viewport().set_input_as_handled()
@@ -91,7 +93,9 @@ func _handle_drag(index: int, pos: Vector2) -> void:
         _update_joystick(pos, Vector2(150.0, _screen_size.y - 155.0))
         get_viewport().set_input_as_handled()
     elif index == _look_finger:
-        look_delta += (pos - _look_last)
+        var drag_delta := pos - _look_last
+        # Не теряем управление камерой при одновременном удержании джойстика.
+        look_delta += drag_delta.limit_length(90.0)
         _look_last = pos
         get_viewport().set_input_as_handled()
 
