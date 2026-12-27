@@ -62,8 +62,3 @@ func _apply_cycle() -> void:
     _environment.fog_enabled = _weather_density > 0.00008
     _environment.fog_light_color = _weather_tint
     _environment.fog_density = _weather_density
-    elif _weather_index == 2:
-        _environment.fog_light_color = Color(0.24, 0.29, 0.34)
-        _environment.fog_density = 0.0075
-    else:
-        _environment.fog_density = 0.0
