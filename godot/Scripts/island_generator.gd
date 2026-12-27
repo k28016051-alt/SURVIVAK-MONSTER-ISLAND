@@ -408,11 +408,12 @@ varying float leaf_phase;
 void vertex() {
     canopy_height = clamp(VERTEX.y / 2.0 + 0.5, 0.0, 1.0);
     leaf_phase = VERTEX.x * 1.9 + VERTEX.z * 1.35;
+    float gust = sin(TIME * 0.31 + leaf_phase * 0.12) * 0.5 + 0.5;
     float primary_wind = sin(TIME * 1.52 + leaf_phase);
     float secondary_wind = sin(TIME * 2.31 + VERTEX.x * 3.7 - VERTEX.z * 2.2);
     float bend = max(VERTEX.y, 0.0);
-    VERTEX.x += (primary_wind * 0.052 + secondary_wind * 0.014) * bend;
-    VERTEX.z += cos(TIME * 1.32 + leaf_phase * 0.82) * 0.038 * bend;
+    VERTEX.x += (primary_wind * 0.052 + secondary_wind * 0.014) * bend * (0.72 + gust * 0.48);
+    VERTEX.z += cos(TIME * 1.32 + leaf_phase * 0.82) * 0.038 * bend * (0.78 + gust * 0.38);
 }
 void fragment() {
     float broad_variation = 0.88 + 0.12 * sin(UV.x * 19.0 + UV.y * 13.0 + leaf_phase);
@@ -666,24 +667,24 @@ func _create_fallen_logs() -> void:
 
 func _create_palms() -> void:
     # Несколько пальм у побережья дают острову узнаваемый тропический силуэт.
-    for i in 4:
-        var angle := TAU * float(i) / 4.0 + 0.35
-        var palm_x := cos(angle) * 66.0
+    for i in 6:
+        var angle := TAU * float(i) / 6.0 + 0.35
+        var palm_x := cos(angle) * _rng.randf_range(63.0, 70.0)
         var palm_z := sin(angle) * 66.0
         var center := Vector3(palm_x, _terrain_height(palm_x, palm_z), palm_z)
         var trunk := MeshInstance3D.new()
         var trunk_mesh := CylinderMesh.new()
         trunk_mesh.top_radius = 0.12
         trunk_mesh.bottom_radius = 0.22
-        trunk_mesh.height = 5.2
-        trunk_mesh.radial_segments = 7
+        trunk_mesh.height = _rng.randf_range(4.7, 5.8)
+        trunk_mesh.radial_segments = 8
         trunk.mesh = trunk_mesh
         trunk.position = center + Vector3(0.0, 2.45, 0.0)
         trunk.rotation.z = cos(angle) * 0.10
         trunk.rotation.x = sin(angle) * 0.10
         trunk.material_override = _material(Color(0.38, 0.25, 0.12))
         add_child(trunk)
-        for leaf in 7:
+        for leaf in 8:
             var frond := MeshInstance3D.new()
             var leaf_mesh := CylinderMesh.new()
             leaf_mesh.top_radius = 0.0
@@ -691,11 +692,23 @@ func _create_palms() -> void:
             leaf_mesh.height = 3.8
             leaf_mesh.bottom_radius = 0.34
             frond.mesh = leaf_mesh
-            var a := TAU * float(leaf) / 7.0
-            frond.position = center + Vector3(cos(a) * 1.05, 5.05, sin(a) * 1.05)
-            frond.rotation = Vector3(0.42, -a, PI * 0.42)
-            frond.material_override = _material(Color(0.10, 0.34, 0.14))
+            var a := TAU * float(leaf) / 8.0
+            frond.position = center + Vector3(cos(a) * 1.05, trunk_mesh.height - 0.15, sin(a) * 1.05)
+            frond.rotation = Vector3(0.36 + _rng.randf_range(-0.12, 0.12), -a, PI * 0.42 + _rng.randf_range(-0.10, 0.10))
+            frond.material_override = _foliage_material(Color(0.075, _rng.randf_range(0.27, 0.38), 0.11))
             add_child(frond)
+        # Небольшие кокосы у основания веера листьев.
+        for coconut_index in 3:
+            var coconut_angle := TAU * float(coconut_index) / 3.0 + angle
+            var coconut := MeshInstance3D.new()
+            var coconut_mesh := SphereMesh.new()
+            coconut_mesh.radial_segments = 8
+            coconut_mesh.rings = 5
+            coconut_mesh.radius = 0.19
+            coconut.mesh = coconut_mesh
+            coconut.position = center + Vector3(cos(coconut_angle) * 0.34, trunk_mesh.height - 0.42, sin(coconut_angle) * 0.34)
+            coconut.material_override = _material(Color(0.28, 0.16, 0.075))
+            add_child(coconut)
 
 func _create_rocks() -> void:
     # Угловатые валуны с разной высотой и скошенными гранями вместо одинаковых гладких сфер.
@@ -859,8 +872,8 @@ func _create_coastal_boulders() -> void:
     add_child(boulders)
 
 func _create_underwater_reef() -> void:
-    for i in 14:
-        var angle := TAU * float(i) / 14.0
+    for i in 18:
+        var angle := TAU * float(i) / 18.0
         var distance := _rng.randf_range(87.0, 105.0)
         var reef := MeshInstance3D.new()
         var mesh := SphereMesh.new()
@@ -877,12 +890,27 @@ func _create_underwater_reef() -> void:
         var coral_mesh := CylinderMesh.new()
         coral_mesh.top_radius = 0.0
         coral_mesh.radial_segments = 5
-        coral_mesh.height = 1.8
-        coral_mesh.bottom_radius = 0.65
+        coral_mesh.height = _rng.randf_range(1.25, 2.0)
+        coral_mesh.bottom_radius = _rng.randf_range(0.42, 0.62)
         coral.mesh = coral_mesh
-        coral.position = reef.position + Vector3(0, 1.0, 0)
+        coral.position = reef.position + Vector3(0, 0.9, 0)
+        coral.rotation.z = _rng.randf_range(-0.12, 0.12)
         coral.material_override = _material(Color(0.68, 0.32, 0.22))
         add_child(coral)
+        # Три небольших боковых коралловых ветви создают сложный рифовый силуэт.
+        for branch_index in 3:
+            var branch := MeshInstance3D.new()
+            var branch_mesh := CylinderMesh.new()
+            branch_mesh.top_radius = 0.0
+            branch_mesh.bottom_radius = 0.22
+            branch_mesh.height = _rng.randf_range(0.75, 1.15)
+            branch_mesh.radial_segments = 5
+            branch.mesh = branch_mesh
+            var branch_angle := TAU * float(branch_index) / 3.0 + angle
+            branch.position = reef.position + Vector3(cos(branch_angle) * 0.72, 0.62, sin(branch_angle) * 0.72)
+            branch.rotation = Vector3(cos(branch_angle) * 0.42, 0.0, sin(branch_angle) * -0.42)
+            branch.material_override = _material(Color(0.72, 0.39, 0.25) if branch_index % 2 == 0 else Color(0.30, 0.52, 0.43))
+            add_child(branch)
 
 func _create_starter_camp() -> void:
     # A guaranteed, visible first-play area directly ahead of the beach spawn.
