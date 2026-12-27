@@ -34,7 +34,7 @@ func _ready() -> void:
     _ensure_player_visual()
     camera.current = true
     # Start with a slight downward third-person angle so the survivor and terrain stay in frame.
-    camera_pivot.rotation.x = deg_to_rad(-12.0)
+    camera_pivot.rotation.x = deg_to_rad(18.0)
 
 func _ensure_player_visual() -> void:
     # Не оставляем игрока невидимым, даже если сцена была собрана без PlayerModel.
@@ -47,7 +47,7 @@ func _ensure_player_visual() -> void:
     model.visible = true
     model.top_level = false
     model.position = Vector3.ZERO
-    model.scale = Vector3.ONE
+    model.scale = Vector3.ONE * 1.12
     model.process_mode = Node.PROCESS_MODE_INHERIT
     # Capsule — резервный видимый силуэт, если процедурная модель не создала детали.
     var fallback := get_node_or_null("BodyMesh") as MeshInstance3D
