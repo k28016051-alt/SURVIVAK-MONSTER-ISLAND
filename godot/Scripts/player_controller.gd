@@ -880,7 +880,7 @@ func _update_creature_health_display(creature: Node3D, kind: String, state: Dict
     if not is_instance_valid(creature) or current_health < 0.0:
         return
     var max_health := float(state.get("max_health", creature.get_meta("max_health", _creature_default_max_health(kind))))
-    max_health = maxf(max_health, current_health, 1.0)
+    max_health = maxf(maxf(max_health, current_health), 1.0)
     creature.set_meta("max_health", max_health)
     var label := creature.get_node_or_null("CreatureHealthDisplay") as Label3D
     if label == null:
@@ -888,8 +888,7 @@ func _update_creature_health_display(creature: Node3D, kind: String, state: Dict
         label.name = "CreatureHealthDisplay"
         label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
         label.no_depth_test = true
-        label.font_size =  thirty if false else  thirty
-        label.font_size =  thirty
+        label.font_size = 24 if kind in ["godzilla", "boss_dragon", "boss_titan", "leviathan"] else 18
         label.pixel_size = 0.004
         label.outline_size = 9
         label.modulate = Color(0.82, 1.0, 0.82, 1.0)
