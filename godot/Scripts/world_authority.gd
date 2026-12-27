@@ -68,7 +68,7 @@ func initialize_server() -> void:
             ["wild_pteranodon", "pteranodon", Vector3(-42.0, 8.0, -30.0), 1100.0],
             ["wild_stegosaurus", "stegosaurus", Vector3(-12.0, 0.0, 50.0), 2100.0],
             ["wild_brachiosaurus", "brachiosaurus", Vector3(48.0, 0.0, 52.0), 3200.0],
-            ["wild_ankylosaurus", "parasaurolophus", "dilophosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", Vector3(-42.0, 0.0, 48.0), 2600.0],
+            ["wild_ankylosaurus", "ankylosaurus", Vector3(-42.0, 0.0, 48.0), 2600.0],
             ["wild_parasaurolophus", "parasaurolophus", Vector3(62.0, 0.0, 38.0), 2300.0],
             ["wild_dilophosaurus", "dilophosaurus", Vector3(-55.0, 0.0, 28.0), 1900.0],
             ["boss_dragon", "boss_dragon", Vector3(58.0, 0.0, -48.0), 9000.0],
@@ -253,7 +253,7 @@ func _tick_creatures() -> void:
                     ability_cooldown = 6.0
                     ability_radius = 4.5
                     ability_name = "stomp"
-                "ankylosaurus", "parasaurolophus", "dilophosaurus":
+                "ankylosaurus":
                     ability_range = 6.0
                     ability_damage = 38.0
                     ability_cooldown = 5.5
@@ -358,7 +358,7 @@ func _tick_creatures() -> void:
                     pet_cooldown = 5.0
                     pet_radius = 4.5
                     pet_ability_name = "stomp"
-                "ankylosaurus", "parasaurolophus", "dilophosaurus":
+                "ankylosaurus":
                     pet_attack_range = 6.0
                     pet_damage = 50.0
                     pet_cooldown = 4.5
