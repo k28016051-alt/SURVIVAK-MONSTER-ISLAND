@@ -270,7 +270,7 @@ func _spawn_local_player() -> void:
     # Корень CharacterBody3D находится на уровне ступней, поэтому большой
     # вертикальный отступ здесь не нужен.
     var spawn_x: float = 0.0
-    var spawn_z: float = 38.0
+    var spawn_z: float = 65.0
     var spawn_height: float = 0.08
     var island := get_node_or_null("World")
     if island != null and island.has_method("get_terrain_height"):
