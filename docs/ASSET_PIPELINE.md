@@ -91,3 +91,11 @@ The current upgrade RPC increases structure health and stores its level. It does
 4. Static posed dinosaurs are suitable only for distant background/statues until rigged and animated; they are not drop-in substitutes for animated creatures.
 5. For Android, create LODs, simplify collision, atlas materials, resize textures to 1K/2K and test frame time on Adreno 610. Avoid loading every creature at full detail simultaneously.
 6. No Godzilla trademarked character/model is assumed free. Build an original kaiju design or use a model with explicit commercial rights; do not import a ripped movie/game asset.
+
+
+## Coastal camp and 200 MB target
+
+- A terrain-following dirt road now links the beach spawn to the first camp; gravel shoulders and four roadside barrels mark the route.
+- A starter workbench is registered near the beach camp. Its procedural model includes legs, a timber top and metal tool details.
+- Crafting recipes include bow, club, workbench and barrel in addition to the existing survival tools, ammunition, campfire and armor.
+- Keep Android content near 200 MB where practical with 1K textures, mesh compression, LODs and shared materials. This is a target, not a hard cap: exceed it only when a higher-quality model materially improves the game and APK/device-memory checks justify it. Current additions are procedural and add negligible asset-file size.
