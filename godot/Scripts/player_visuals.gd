@@ -101,6 +101,12 @@ func _make_survivor() -> void:
     var pack := BoxMesh.new()
     pack.size = Vector3(0.42, 0.56, 0.22)
     _part(self, pack, Vector3(0, 1.20, 0.30), Vector3.ONE, Color(0.34, 0.25, 0.12))
+    for pack_seam in 3:
+        var seam_height := 1.02 + float(pack_seam) * 0.17
+        _box_detail(self, Vector3(0, seam_height, 0.418), Vector3(0.34, 0.025, 0.018), Color(0.48, 0.36, 0.20))
+    for side in [-1.0, 1.0]:
+        _box_detail(self, Vector3(side * 0.235, 1.17, 0.36), Vector3(0.045, 0.12, 0.10), Color(0.16, 0.13, 0.08))
+        _sphere(self, Vector3(side * 0.235, 1.17, 0.414), Vector3(0.025, 0.025, 0.015), Color(0.68, 0.55, 0.29))
     # Ремень и нагрудный карман
     var pocket := BoxMesh.new()
     pocket.size = Vector3(0.24, 0.22, 0.08)
@@ -146,6 +152,10 @@ func _make_survivor() -> void:
         knee.radial_segments = 12
         knee.rings = 8
         _part(leg, knee, Vector3(0, -0.18, -0.14), Vector3(0.16, 0.15, 0.06), Color(0.23, 0.27, 0.26))
+        _box_detail(leg, Vector3(0, -0.35, -0.19), Vector3(0.23, 0.045, 0.045), Color(0.42, 0.34, 0.21))
+        _box_detail(leg, Vector3(0, -0.43, -0.19), Vector3(0.20, 0.035, 0.045), Color(0.12, 0.15, 0.13))
+        for boot_eyelet in 3:
+            _sphere(leg, Vector3((float(boot_eyelet) - 1.0) * 0.065, -0.48, -0.235), Vector3(0.018, 0.018, 0.012), Color(0.58, 0.49, 0.31))
     _left_arm = Node3D.new()
     _left_arm.position = Vector3(-0.48, 1.36, 0)
     add_child(_left_arm)
