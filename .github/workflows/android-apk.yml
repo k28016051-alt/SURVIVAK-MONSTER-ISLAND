@@ -49,7 +49,7 @@ jobs:
 
           # CC0 2K PBR ground/snow/gravel materials from ambientCG.
           TEXTURE_DIR="$SOURCE_DIR/ambientcg"
-          mkdir -p godot/Assets/Textures/AmbientCG
+          mkdir -p "$TEXTURE_DIR" godot/Assets/Textures/AmbientCG
           for texture in Ground002 Snow012 Gravel023 Ground078 Snow015; do
             curl -fL --retry 3 "https://ambientcg.com/get?file=${texture}_2K-JPG.zip" -o "$TEXTURE_DIR/${texture}.zip"
             mkdir -p "godot/Assets/Textures/AmbientCG/${texture}"
