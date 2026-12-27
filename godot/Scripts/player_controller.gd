@@ -192,7 +192,7 @@ func _create_inventory_hud() -> void:
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     left.add_child(scroll)
     _inventory_grid = GridContainer.new()
-    _inventory_grid.columns = 2 if get_viewport_rect().size.x < 650.0 else 4
+    _inventory_grid.columns = 2 if get_viewport().get_visible_rect().size.x < 650.0 else 4
     _inventory_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _inventory_grid.add_theme_constant_override("h_separation", 6)
     _inventory_grid.add_theme_constant_override("v_separation", 6)
@@ -287,7 +287,7 @@ func _refresh_inventory_grid() -> void:
     for item_id in item_names.keys():
         var amount := int(inventory.get(item_id, 0))
         var slot := Button.new()
-        var slot_width := 72.0 if get_viewport_rect().size.x < 650.0 else 82.0
+        var slot_width := 72.0 if get_viewport().get_visible_rect().size.x < 650.0 else 82.0
         slot.custom_minimum_size = Vector2(slot_width, 62)
         slot.text = "%s\n× %d" % [item_names[item_id], amount]
         slot.add_theme_font_size_override("font_size", 11)
