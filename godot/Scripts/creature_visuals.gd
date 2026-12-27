@@ -24,8 +24,10 @@ static func create(kind: String) -> Node3D:
             _build_wings(root)
         "boss_dragon":
             _build_species(root, Color(0.34, 0.12, 0.10), 1.85, true)
+            _build_dragon_details(root)
         "boss_titan":
             _build_godzilla(root, false)
+            _build_titan_details(root)
             root.scale = Vector3.ONE * 1.7
         "bear":
             _build_bear(root)
@@ -180,6 +182,58 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
     if size > 1.5:
         for side in [-1.0, 1.0]:
             _sphere(root, Vector3(side * 0.25, 1.82, -1.20) * size, Vector3(0.13, 0.10, 0.12) * size, Color(0.92, 0.15, 0.04))
+
+static func _build_dragon_details(root: Node3D) -> void:
+    var hide := Color(0.30, 0.075, 0.055)
+    var membrane := Color(0.20, 0.055, 0.045)
+    var horn := Color(0.78, 0.48, 0.22)
+    # Large bat-like wings with visible leading-edge spars.
+    for side in [-1.0, 1.0]:
+        var wing := PrismMesh.new()
+        wing.size = Vector3(3.2, 0.16, 2.45)
+        _add(root, wing, Vector3(side * 1.55, 1.95, 0.02), Vector3(1.0, 1.0, 1.0), membrane, Vector3(0.0, 0.0, side * -0.22))
+        _capsule(root, Vector3(side * 2.55, 2.05, 0.05), Vector3(0.10, 0.10, 1.75), horn, Vector3(0.0, 0.0, PI * 0.5))
+        for finger in 3:
+            _capsule(root, Vector3(side * (1.35 + float(finger) * 0.48), 1.94 - float(finger) * 0.13, -0.15 - float(finger) * 0.24), Vector3(0.055, 0.055, 1.15 - float(finger) * 0.18), hide, Vector3(0.0, 0.0, side * -0.35))
+        _cone(root, Vector3(side * 0.34, 2.22, -1.18), Vector3(0.13, 0.58, 0.13), horn, Vector3(PI * 0.5, 0.0, side * -0.24))
+        _cone(root, Vector3(side * 0.58, 2.12, -0.88), Vector3(0.10, 0.38, 0.10), horn, Vector3(PI * 0.5, 0.0, side * -0.38))
+    # Glowing throat core for the boss silhouette.
+    var core := _sphere_emissive(root, Vector3(0.0, 1.48, -0.55), Vector3(0.28, 0.32, 0.20), Color(1.0, 0.20, 0.035), 1.4)
+    core.name = "DragonInfernoCore"
+    for i in 7:
+        _cone(root, Vector3(0.0, 1.82 - float(i) * 0.06, 0.65 + float(i) * 0.26), Vector3(0.22 - float(i) * 0.018, 0.46 - float(i) * 0.035, 0.20), horn.darkened(0.12))
+
+static func _build_titan_details(root: Node3D) -> void:
+    var armor := Color(0.16, 0.34, 0.38)
+    var crystal := Color(0.12, 0.72, 0.92)
+    for side in [-1.0, 1.0]:
+        for plate_index in 4:
+            _sphere(root, Vector3(side * (0.90 + float(plate_index) * 0.035), 2.35 + float(plate_index) * 0.36, -0.58 + float(plate_index) * 0.31), Vector3(0.22, 0.28, 0.32), armor.lightened(float(plate_index) * 0.035))
+        _cone(root, Vector3(side * 1.18, 2.92, -0.42), Vector3(0.18, 0.62, 0.18), crystal, Vector3(0.0, 0.0, side * -0.28))
+    for i in 9:
+        var z := -0.72 + float(i) * 0.43
+        var y := 3.52 - absf(float(i) - 2.0) * 0.12
+        var spike := _cone(root, Vector3(0.0, y, z), Vector3(0.30 - float(i) * 0.015, 0.70 - float(i) * 0.035, 0.28), crystal, Vector3(0.0, 0.0, PI * 0.5))
+        spike.name = "TitanCrystalPlate"
+    _sphere_emissive(root, Vector3(0.0, 2.45, -1.02), Vector3(0.32, 0.44, 0.16), Color(0.08, 0.72, 1.0), 1.1)
+
+static func _sphere_emissive(parent: Node3D, pos: Vector3, size: Vector3, color: Color, energy: float) -> MeshInstance3D:
+    var mesh := SphereMesh.new()
+    mesh.radial_segments = 24
+    mesh.rings = 16
+    var part := MeshInstance3D.new()
+    part.mesh = mesh
+    part.position = pos
+    part.scale = size
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.emission_enabled = true
+    material.emission = color
+    material.emission_energy_multiplier = energy
+    material.roughness = 0.28
+    part.material_override = material
+    parent.add_child(part)
+    return part
 
 static func _build_triceratops_details(root: Node3D) -> void:
     var horn := Color(0.88, 0.78, 0.55)
