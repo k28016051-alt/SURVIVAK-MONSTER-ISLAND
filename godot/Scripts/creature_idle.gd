@@ -9,6 +9,11 @@ var _wing_parts: Array[MeshInstance3D] = []
 var _wing_rotations: Array[Vector3] = []
 var _breathing_part: MeshInstance3D
 var _breathing_scale: Vector3 = Vector3.ONE
+var _head_part: MeshInstance3D
+var _head_rotation := Vector3.ZERO
+var _leg_parts: Array[MeshInstance3D] = []
+var _leg_rotations: Array[Vector3] = []
+var _movement_speed: float = 0.0
 var _animation_player: AnimationPlayer
 var _last_position := Vector3.ZERO
 var _movement_check_elapsed := 0.0
@@ -23,6 +28,7 @@ func _ready() -> void:
             if _animation_player.has_animation("Idle"):
                 _animation_player.play("Idle")
     var largest_body: float = 0.0
+    var largest_head: float = 0.0
     for child in get_children():
         if not child is MeshInstance3D:
             continue
@@ -31,6 +37,14 @@ func _ready() -> void:
         if p.z > 0.78:
             _tail_parts.append(part)
             _tail_rotations.append(part.rotation)
+        if absf(p.x) > 0.30 and absf(p.x) < 0.75 and p.y < 0.85 and p.y > 0.18:
+            _leg_parts.append(part)
+            _leg_rotations.append(part.rotation)
+        if p.z < -0.78 and p.y > 1.45 and absf(p.x) < 0.22:
+            var head_volume: float = part.scale.x * part.scale.y * part.scale.z
+            if head_volume > largest_head:
+                largest_head = head_volume
+                _head_part = part
         if absf(p.x) > 1.2 and p.y > 1.25:
             _wing_parts.append(part)
             _wing_rotations.append(part.rotation)
@@ -41,6 +55,8 @@ func _ready() -> void:
                 _breathing_part = part
     if _breathing_part != null:
         _breathing_scale = _breathing_part.scale
+    if _head_part != null:
+        _head_rotation = _head_part.rotation
 
 func play_ability(ability_name: String) -> void:
     _spawn_ability_pulse(ability_name)
@@ -149,7 +165,8 @@ func _process(delta: float) -> void:
     _movement_check_elapsed += delta
     if _animation_player != null and _movement_check_elapsed >= 0.4:
         var moved_distance := global_position.distance_to(_last_position)
-        var movement_speed := moved_distance / maxf(_movement_check_elapsed, 0.001)
+        _movement_speed = moved_distance / maxf(_movement_check_elapsed, 0.001)
+        var movement_speed := _movement_speed
         var next_animation := ("Flap" if movement_speed > 0.15 else "Glide") if _animation_player.has_animation("Flap") and _animation_player.has_animation("Glide") else ("Run" if movement_speed > 2.7 else ("Walk" if movement_speed > 0.15 else "Idle"))
         var ability_animation_active := str(_animation_player.current_animation) in ["Roar", "Attack", "Bite", "Call", "Bank"]
         if not ability_animation_active and _animation_player.has_animation(next_animation) and _animation_player.current_animation != next_animation:
@@ -159,9 +176,18 @@ func _process(delta: float) -> void:
     if _breathing_part != null:
         var breath: float = 1.0 + sin(_clock * 1.8) * 0.012
         _breathing_part.scale = Vector3(_breathing_scale.x * breath, _breathing_scale.y * (2.0 - breath), _breathing_scale.z * breath)
+    var activity := clampf(_movement_speed / 3.5, 0.0, 1.0)
+    if _head_part != null:
+        _head_part.rotation = _head_rotation + Vector3(sin(_clock * 0.72) * 0.018, sin(_clock * 0.58) * 0.035, sin(_clock * 0.9) * 0.012)
     for i in _tail_parts.size():
         var part := _tail_parts[i]
-        part.rotation = _tail_rotations[i] + Vector3(0.0, sin(_clock * 1.7 - float(i) * 0.22) * 0.12, sin(_clock * 1.25 - float(i) * 0.18) * 0.035)
+        var tail_sway := 0.12 + activity * 0.09
+        part.rotation = _tail_rotations[i] + Vector3(0.0, sin(_clock * (1.7 + activity) - float(i) * 0.22) * tail_sway, sin(_clock * 1.25 - float(i) * 0.18) * (0.035 + activity * 0.025))
+    for i in _leg_parts.size():
+        var leg := _leg_parts[i]
+        var side_phase := 0.0 if leg.position.x < 0.0 else PI
+        var stride := sin(_clock * 7.0 + side_phase) * 0.24 * activity
+        leg.rotation = _leg_rotations[i] + Vector3(stride, 0.0, 0.0)
     for i in _wing_parts.size():
         var part := _wing_parts[i]
         part.rotation = _wing_rotations[i] + Vector3(0.0, 0.0, sin(_clock * 2.1 + float(i) * 0.3) * 0.055)
