@@ -154,9 +154,15 @@ jobs:
           echo "=== APK SIZE ==="
           du -h godot/build/android/SURVIVAK_MONSTER_ISLAND.apk
           echo "=== IMPORTED 3D ASSETS ==="
-          du -ah godot/Assets/Imported | sort -h
-          echo "=== TOTAL IMPORTED ASSET SIZE ==="
+          du -ah godot/Assets/Imported | sort -h | tail -n 40
+          echo "=== TOTAL IMPORTED 3D ASSET SIZE ==="
           du -sh godot/Assets/Imported
+          echo "=== PBR TEXTURES ==="
+          find godot/Assets/Textures/AmbientCG -type f | wc -l
+          du -sh godot/Assets/Textures/AmbientCG
+          echo "=== AUDIO ASSETS ==="
+          find godot/Assets/Audio/Kenney -type f \( -iname '*.ogg' -o -iname '*.wav' \) | wc -l
+          du -sh godot/Assets/Audio/Kenney
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
