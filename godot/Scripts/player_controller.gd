@@ -19,6 +19,7 @@ var _inventory_grid: GridContainer
 var _inventory_detail: Label
 var _inventory_preview_root: Node3D
 var _inventory_preview_mesh: MeshInstance3D
+var _inventory_preview_root: Node3D
 var _inventory_selected := "pickaxe"
 var _survival_hud: CanvasLayer
 var _remote_avatars: Dictionary = {}
@@ -299,54 +300,31 @@ func _refresh_inventory_grid() -> void:
 func _select_inventory_item(item_id: String, display_name: String) -> void:
     _inventory_selected = item_id
     if is_instance_valid(_inventory_detail):
-        _inventory_detail.text = "%s\nВ наличии: %d" % [display_name, int(inventory.get(item_id, 0))]
+        _inventory_detail.text = "%s\\nВ наличии: %d" % [display_name, int(inventory.get(item_id, 0))]
     if not is_instance_valid(_inventory_preview_mesh):
         return
-    var mesh: PrimitiveMesh
-    if item_id in ["wood", "fiber", "arrow"]:
-        var box := BoxMesh.new()
-        box.size = Vector3(0.65, 0.18, 0.35)
-        mesh = box
-    elif item_id in ["stone", "metal", "hq_metal", "crystal", "sulfur"]:
-        var sphere := SphereMesh.new()
-        sphere.radius = 0.48
-        sphere.height = 0.9
-        mesh = sphere
-    elif item_id in ["meat"]:
-        var capsule := CapsuleMesh.new()
-        capsule.radius = 0.28
-        capsule.height = 0.85
-        mesh = capsule
-    elif item_id in ["water"]:
-        var cylinder := CylinderMesh.new()
-        cylinder.top_radius = 0.25
-        cylinder.bottom_radius = 0.25
-        cylinder.height = 0.8
-        mesh = cylinder
-    elif item_id in ["pickaxe", "hatchet", "spear", "club", "bow"]:
-        var shaft := CylinderMesh.new()
-        shaft.top_radius = 0.045
-        shaft.bottom_radius = 0.055
-        shaft.height = 1.35
-        mesh = shaft
+    if is_instance_valid(_inventory_preview_root):
+        _inventory_preview_root.queue_free()
+    _inventory_preview_root = Node3D.new()
+    _inventory_preview_root.name = "DetailedItemPreview"
+    var prop_script = load("res://Scripts/prop_visuals.gd")
+    var preview: Node3D
+    if item_id in ["pickaxe", "hatchet"]:
+        preview = prop_script.create_tool(item_id)
+    elif item_id in ["spear", "club", "bow", "pistol", "shotgun", "rifle", "rpg", "grenade", "c4"]:
+        preview = prop_script.create_weapon(item_id)
+    elif item_id in ["wood_armor", "metal_armor"]:
+        preview = prop_script.create_armor("metal" if item_id == "metal_armor" else "wood")
     else:
-        var armor_box := BoxMesh.new()
-        armor_box.size = Vector3(0.75, 0.9, 0.35)
-        mesh = armor_box
-    _inventory_preview_mesh.mesh = mesh
-    var material := StandardMaterial3D.new()
-    var colors := {
-        "wood":Color(0.42,0.24,0.11), "stone":Color(0.43,0.47,0.49),
-        "fiber":Color(0.58,0.48,0.28), "metal":Color(0.55,0.64,0.7),
-        "hq_metal":Color(0.35,0.82,0.9), "crystal":Color(0.25,0.85,0.95),
-        "sulfur":Color(0.9,0.72,0.18), "meat":Color(0.65,0.18,0.16),
-        "water":Color(0.15,0.48,0.9)
-    }
-    material.albedo_color = colors.get(item_id, Color(0.42,0.58,0.48))
-    material.metallic = 0.68 if item_id in ["metal", "hq_metal", "pickaxe", "hatchet"] else 0.08
-    material.roughness = 0.32
-    _inventory_preview_mesh.material_override = material
-    _inventory_preview_mesh.rotation = Vector3(deg_to_rad(15.0), 0.0, deg_to_rad(-12.0))
+        preview = prop_script.create_resource(item_id)
+    _inventory_preview_root.add_child(preview)
+    var preview_world := _inventory_preview_mesh.get_parent()
+    if preview_world != null:
+        preview_world.add_child(_inventory_preview_root)
+    _inventory_preview_mesh.visible = false
+    _inventory_preview_root.scale = Vector3.ONE * 0.82
+    _inventory_preview_root.position = Vector3(0.0, -0.05, 0.0)
+    _inventory_preview_root.rotation = Vector3(deg_to_rad(15.0), 0.0, deg_to_rad(-12.0))
 
 func _equip_selected_inventory_item() -> void:
     var item_id := _inventory_selected
