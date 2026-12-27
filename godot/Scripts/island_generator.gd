@@ -4,12 +4,12 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 const RockVisuals = preload("res://Scripts/rock_visuals.gd")
 ## Мобильный процедурный остров: холмы, берег, джунгли, скалы, пещерный вход и мелководный риф.
 @export var island_radius := 92.0
-@export var hill_count := 18
-@export var tree_count := 64
-@export var rock_count := 38
-@export var rock_scatter_count := 168
-@export var coastal_boulder_count := 48
-@export var grass_instance_count := 700
+@export var hill_count := 24
+@export var tree_count := 88
+@export var rock_count := 52
+@export var rock_scatter_count := 220
+@export var coastal_boulder_count := 64
+@export var grass_instance_count := 1200
 var _rng := RandomNumberGenerator.new()
 var _foliage_shader: Shader
 var _bark_shader: Shader
@@ -449,7 +449,7 @@ func _create_trees() -> void:
             var tier_y := ground_y + height * tier_height_factor
             var tier_radius := _rng.randf_range(1.18, 1.72) * (1.0 - float(tier) * (0.10 if canopy_style == 2 else 0.15))
             # Перекрывающиеся овальные массы формируют неровный, естественный силуэт.
-            for cluster_index in 4:
+            for cluster_index in 5:
                 var crown := MeshInstance3D.new()
                 var crown_mesh := SphereMesh.new()
                 crown_mesh.radial_segments = 12
@@ -466,7 +466,7 @@ func _create_trees() -> void:
                 crown.material_override = _foliage_material(foliage_color.lightened(float(tier) * 0.045 + float(cluster_index) * 0.012))
                 add_child(crown)
         # Небольшие отдельные листовые массы закрывают пустоты между основными ярусами.
-        for leaf_index in 5:
+        for leaf_index in 7:
             var leaf := MeshInstance3D.new()
             var leaf_mesh := SphereMesh.new()
             leaf_mesh.radial_segments = 8
