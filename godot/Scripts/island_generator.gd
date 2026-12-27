@@ -87,17 +87,19 @@ func _create_terrain() -> void:
             var c := Vector3(x0, _terrain_height(x0, z1), z1)
             var d := Vector3(x1, _terrain_height(x1, z1), z1)
             surface.set_uv(Vector2(float(x_index) / cells, float(z_index) / cells))
+            # Counter-clockwise winding viewed from above; the previous order
+            # pointed normals downward and back-face culling hid the entire island.
             surface.add_vertex(a)
-            surface.set_uv(Vector2(float(x_index + 1) / cells, float(z_index) / cells))
-            surface.add_vertex(c)
             surface.set_uv(Vector2(float(x_index) / cells, float(z_index + 1) / cells))
             surface.add_vertex(b)
             surface.set_uv(Vector2(float(x_index + 1) / cells, float(z_index) / cells))
             surface.add_vertex(c)
+            surface.set_uv(Vector2(float(x_index + 1) / cells, float(z_index) / cells))
+            surface.add_vertex(c)
+            surface.set_uv(Vector2(float(x_index) / cells, float(z_index + 1) / cells))
+            surface.add_vertex(b)
             surface.set_uv(Vector2(float(x_index + 1) / cells, float(z_index + 1) / cells))
             surface.add_vertex(d)
-            surface.set_uv(Vector2(float(x_index) / cells, float(z_index + 1) / cells))
-            surface.add_vertex(b)
     # Объединяем совпадающие вершины перед расчётом нормалей: рельеф становится гладким,
     # а индексированная сетка занимает меньше памяти на мобильных устройствах.
     surface.index()
