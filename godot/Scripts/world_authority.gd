@@ -1391,6 +1391,8 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
     var damage := float(spec["damage"])
     if str(entry.get("kind", "")) == "godzilla" and weapon_id not in ["rpg", "rifle"]:
         damage *= 0.25
+    entry["last_damage"] = damage
+    entry["last_weapon"] = weapon_id
     entry["health"] = float(entry.get("health", 100.0)) - damage
     if float(entry["health"]) <= 0.0:
         if is_ore or is_tree or is_rock:
