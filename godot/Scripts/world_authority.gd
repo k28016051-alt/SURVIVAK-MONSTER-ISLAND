@@ -258,9 +258,10 @@ func _tick_creatures() -> void:
             if ability_range > 0.0 and target_distance <= ability_range and now_ability >= ability_ready:
                 var victims: Array[String] = []
                 if ability_radius > 0.0:
+                    # Area damage is centered on the selected target, so the primary victim is always hit.
                     for candidate_id in player_ids:
                         var candidate_position := _to_vector3(player_positions[candidate_id])
-                        if position.distance_to(candidate_position) <= ability_radius:
+                        if target_position.distance_to(candidate_position) <= ability_radius:
                             victims.append(str(candidate_id))
                 else:
                     victims.append(target_id)
