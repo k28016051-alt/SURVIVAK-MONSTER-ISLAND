@@ -1,0 +1,58 @@
+name: Render current game screenshots
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/render-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-preview:
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install software renderer and virtual display
+        run: |
+          apt-get update
+          apt-get install -y xvfb libgl1-mesa-dri
+      - name: Download free animated creature models
+        run: |
+          mkdir -p godot/Assets/Imported
+          for model in tyrannosaurus-rex velociraptor triceratops stegosaurus brachiosaurus ankylosaurus parasaurolophus pteranodon; do
+            curl --fail --location --retry 2 --connect-timeout 20 \
+              "https://models.vinish.dev/dinosaurs/${model}.glb" \
+              --output "godot/Assets/Imported/${model}.glb"
+          done
+          for model in spinosaurus dilophosaurus; do
+            curl --fail --location --retry 2 --connect-timeout 20 \
+              "https://models.vinish.dev/meat-eating-dinosaurs/${model}.glb" \
+              --output "godot/Assets/Imported/${model}.glb" || rm -f "godot/Assets/Imported/${model}.glb"
+          done
+          curl --fail --location --retry 2 --connect-timeout 20 \
+            "https://models.vinish.dev/wildlife/lion.glb" \
+            --output "godot/Assets/Imported/lion.glb"
+      - name: Import project assets
+        run: godot --headless --editor --path godot --import
+      - name: Render gameplay screenshot
+        run: |
+          mkdir -p preview
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --script res://Scripts/capture_preview.gd --rendering-method gl_compatibility --resolution 1280x720
+          test -s preview/survivak-current.png
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: SURVIVAK-GAME-SCREENSHOTS
+          path: preview/survivak-current.png
+          if-no-files-found: error
+          retention-days: 14
