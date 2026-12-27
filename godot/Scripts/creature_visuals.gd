@@ -4,6 +4,9 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 ## Детализированные процедурные 3D-модели существ для мобильного рендерера.
 
 static func create(kind: String) -> Node3D:
+    var imported_model := _create_imported_model(kind)
+    if imported_model != null:
+        return imported_model
     var root := Node3D.new()
     root.name = kind.capitalize() + "Model"
     root.set_script(preload("res://Scripts/creature_idle.gd"))
@@ -38,6 +41,53 @@ static func create(kind: String) -> Node3D:
             _build_godzilla(root, true)
         "godzilla_egg":
             _build_egg(root)
+    return root
+
+static func _create_imported_model(kind: String) -> Node3D:
+    var model_paths := {
+        "dinosaur": "res://Assets/Imported/tyrannosaurus-rex.glb",
+        "raptor": "res://Assets/Imported/velociraptor.glb",
+        "triceratops": "res://Assets/Imported/triceratops.glb",
+        "pteranodon": "res://Assets/Imported/pteranodon.glb",
+        "spinosaurus": "res://Assets/Imported/spinosaurus.glb",
+        "baby_godzilla": "res://Assets/Imported/baby-tyrannosaurus-rex.glb"
+    }
+    if not model_paths.has(kind):
+        return null
+    var model_path := str(model_paths[kind])
+    if not ResourceLoader.exists(model_path):
+        return null
+    var packed_model := load(model_path) as PackedScene
+    if packed_model == null:
+        push_warning("SURVIVAK: imported creature model could not be loaded: " + model_path)
+        return null
+    var root := Node3D.new()
+    root.name = kind.capitalize() + "ImportedModel"
+    root.set_script(preload("res://Scripts/creature_idle.gd"))
+    var model := packed_model.instantiate() as Node3D
+    if model == null:
+        root.queue_free()
+        return null
+    root.add_child(model)
+    root.rotation.y = PI
+    var model_scales := {
+        "dinosaur": 0.48,
+        "raptor": 1.0,
+        "triceratops": 0.52,
+        "pteranodon": 0.62,
+        "spinosaurus": 0.42,
+        "baby_godzilla": 0.48
+    }
+    root.scale = Vector3.ONE * float(model_scales.get(kind, 1.0))
+    var animation_players := model.find_children("*", "AnimationPlayer", true, false)
+    for animation_node in animation_players:
+        var animation_player := animation_node as AnimationPlayer
+        if animation_player == null:
+            continue
+        if animation_player.has_animation("Idle"):
+            animation_player.play("Idle")
+        elif animation_player.get_animation_list().size() > 0:
+            animation_player.play(animation_player.get_animation_list()[0])
     return root
 
 static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
