@@ -77,11 +77,11 @@ static func create_resource_node(kind: String) -> Node3D:
         elif kind == "ore_coal":
             ore_base = Color(0.075, 0.085, 0.09)
             ore_shard = Color(0.18, 0.16, 0.14)
-        var RockVisuals = load("res://Scripts/rock_visuals.gd")
+        var rock_visuals = load("res://Scripts/rock_visuals.gd")
         var main_rock := MeshInstance3D.new()
-        main_rock.mesh = RockVisuals.create_rock_mesh(0.92, 1.12, abs(kind.hash()) + 17)
+        main_rock.mesh = rock_visuals.create_rock_mesh(0.92, 1.12, abs(kind.hash()) + 17)
         main_rock.position = Vector3(0.0, 0.50, 0.0)
-        main_rock.material_override = RockVisuals.make_rock_material(ore_base)
+        main_rock.material_override = rock_visuals.make_rock_material(ore_base)
         root.add_child(main_rock)
         for cluster_index in 3:
             var cluster_rock := MeshInstance3D.new()
