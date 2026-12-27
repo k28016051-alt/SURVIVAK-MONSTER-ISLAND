@@ -17,8 +17,8 @@ static func _texture() -> NoiseTexture2D:
         noise.fractal_lacunarity = 2.08
         _detail_texture = NoiseTexture2D.new()
         _detail_texture.noise = noise
-        _detail_texture.width = 256
-        _detail_texture.height = 256
+        _detail_texture.width = 512
+        _detail_texture.height = 512
         _detail_texture.seamless = true
         _detail_texture.generate_mipmaps = true
     return _detail_texture
@@ -35,8 +35,8 @@ static func _roughness_map() -> NoiseTexture2D:
         noise.fractal_lacunarity = 2.15
         var texture := NoiseTexture2D.new()
         texture.noise = noise
-        texture.width = 256
-        texture.height = 256
+        texture.width = 512
+        texture.height = 512
         texture.seamless = true
         texture.generate_mipmaps = true
         _roughness_texture = texture
