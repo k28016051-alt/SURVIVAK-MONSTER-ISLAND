@@ -715,11 +715,11 @@ func _create_rock_scatter() -> void:
     # Единый MultiMesh добавляет сотни мелких камней без сотен отдельных draw calls.
     var scatter := MultiMeshInstance3D.new()
     scatter.name = "TerrainPebbleScatter"
-    var pebble_mesh := CylinderMesh.new()
-    pebble_mesh.top_radius = 0.58
-    pebble_mesh.bottom_radius = 1.0
-    pebble_mesh.height = 1.15
-    pebble_mesh.radial_segments = 8
+    var pebble_mesh := SphereMesh.new()
+    pebble_mesh.radius = 1.0
+    pebble_mesh.height = 0.78
+    pebble_mesh.radial_segments = 7
+    pebble_mesh.rings = 4
     scatter.multimesh = MultiMesh.new()
     scatter.multimesh.transform_format = MultiMesh.TRANSFORM_3D
     scatter.multimesh.mesh = pebble_mesh
@@ -820,11 +820,11 @@ func _create_coastal_boulders() -> void:
     # Большие валуны формируют неровную береговую линию и переход к мелководью.
     var boulders := MultiMeshInstance3D.new()
     boulders.name = "CoastalBoulderField"
-    var mesh := CylinderMesh.new()
-    mesh.top_radius = 0.62
-    mesh.bottom_radius = 1.0
-    mesh.height = 1.18
+    var mesh := SphereMesh.new()
+    mesh.radius = 1.0
+    mesh.height = 0.82
     mesh.radial_segments = 8
+    mesh.rings = 5
     boulders.multimesh = MultiMesh.new()
     boulders.multimesh.transform_format = MultiMesh.TRANSFORM_3D
     boulders.multimesh.use_colors = true
