@@ -563,6 +563,7 @@ void fragment() {
     shaded_leaf *= mix(0.92, 1.08, canopy_height);
     shaded_leaf += leaf_tint.rgb * leaf_vein * 0.045;
     ALBEDO = shaded_leaf;
+    EMISSION = shaded_leaf * 0.16;
     ROUGHNESS = 0.88 + fine_variation * 0.10;
     SPECULAR = 0.18;
 }
