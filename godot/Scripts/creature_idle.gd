@@ -45,7 +45,7 @@ func _ready() -> void:
 func play_ability(_ability_name: String) -> void:
     if _animation_player == null:
         return
-    for animation_name in ["Roar", "Attack", "Bite", "Call"]:
+    for animation_name in ["Roar", "Attack", "Bite", "Call", "Bank"]:
         if _animation_player.has_animation(animation_name):
             _animation_player.play(animation_name)
             return
@@ -53,7 +53,7 @@ func play_ability(_ability_name: String) -> void:
 func _on_animation_finished(animation_name: StringName) -> void:
     if _animation_player == null:
         return
-    if str(animation_name) in ["Roar", "Attack", "Bite", "Call"]:
+    if str(animation_name) in ["Roar", "Attack", "Bite", "Call", "Bank"]:
         if _animation_player.has_animation("Idle"):
             _animation_player.play("Idle")
 
@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
     if _animation_player != null and _movement_check_elapsed >= 0.4:
         var moved_distance := global_position.distance_to(_last_position)
         var movement_speed := moved_distance / maxf(_movement_check_elapsed, 0.001)
-        var next_animation := "Run" if movement_speed > 2.7 else ("Walk" if movement_speed > 0.15 else "Idle")
+        var next_animation := ("Flap" if movement_speed > 0.15 else "Glide") if _animation_player.has_animation("Flap") and _animation_player.has_animation("Glide") else ("Run" if movement_speed > 2.7 else ("Walk" if movement_speed > 0.15 else "Idle"))
         var ability_animation_active := str(_animation_player.current_animation) in ["Roar", "Attack", "Bite", "Call"]
         if not ability_animation_active and _animation_player.has_animation(next_animation) and _animation_player.current_animation != next_animation:
             _animation_player.play(next_animation)
