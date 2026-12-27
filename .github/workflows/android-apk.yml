@@ -27,6 +27,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          apt-get update
+          apt-get install -y curl unzip
           SOURCE_DIR="$(mktemp -d)"
           git clone --depth 1 --filter=blob:none --sparse https://github.com/trebeljahr/quaternius-showcase.git "$SOURCE_DIR/quaternius"
           git -C "$SOURCE_DIR/quaternius" sparse-checkout set public/glb/nature_pack public/glb/simple_nature_pack public/glb/dinosaurs_pack public/glb/survival_pack public/glb/modular_men public/glb/modular_women public/glb/medieval_village_pack public/glb/crops_pack public/glb/modular_sci_fi_guns_pack public/glb/animals_pack public/glb/buildings_pack_2 public/glb/buildings_pack_3 public/glb/cute_fish_pack public/glb/easy_enemies_pack public/glb/fish_pack public/glb/house_interior_pack public/glb/ships_pack public/glb/tank_pack public/glb/street_pack public/glb/modular_dungeon_pack public/glb/modular_sci_fi public/glb/modular_dungeon_1 public/glb/modular_medieval_buildings_pack public/glb/real_time_strategy_pack public/glb/mech_pack public/glb/cyberpunk_pack public/glb/rpg_items_pack public/glb/spaceships_pack public/glb/ultimate_space_pack
@@ -44,7 +46,47 @@ jobs:
           cp "$SOURCE_DIR/quaternius/public/glb/dinosaurs_pack/Parasaurolophus.glb" godot/Assets/Imported/parasaurolophus.glb
           git -C "$SOURCE_DIR/quaternius" show HEAD:LICENSES.md > godot/Assets/Imported/Quaternius/LICENSES.md
           git -C "$SOURCE_DIR/quaternius" show HEAD:LICENSE > godot/Assets/Imported/Quaternius/SHOWCASE_LICENSE.txt
-          echo "Downloaded CC0 Quaternius packs; license/source register saved alongside assets."
+
+          # CC0 2K PBR ground/snow/gravel materials from ambientCG.
+          TEXTURE_DIR="$SOURCE_DIR/ambientcg"
+          mkdir -p godot/Assets/Textures/AmbientCG
+          for texture in Ground002 Snow012 Gravel023 Ground078 Snow015; do
+            curl -fL --retry 3 "https://ambientcg.com/get?file=${texture}_2K-JPG.zip" -o "$TEXTURE_DIR/${texture}.zip"
+            mkdir -p "godot/Assets/Textures/AmbientCG/${texture}"
+            unzip -q "$TEXTURE_DIR/${texture}.zip" -d "godot/Assets/Textures/AmbientCG/${texture}"
+          done
+          cat > godot/Assets/Textures/AmbientCG/ASSET_SOURCES.md <<'EOF'
+          ambientCG PBR textures — CC0 1.0, commercial use permitted.
+          Ground002: https://ambientcg.com/view?id=Ground002
+          Snow012: https://ambientcg.com/view?id=Snow012
+          Gravel023: https://ambientcg.com/view?id=Gravel023
+          Ground078: https://ambientcg.com/view?id=Ground078
+          Snow015: https://ambientcg.com/view?id=Snow015
+          EOF
+
+          # Kenney CC0 audio packs: impacts, sci-fi ambience and UI sounds.
+          AUDIO_DIR="$SOURCE_DIR/kenney"
+          mkdir -p "$AUDIO_DIR" godot/Assets/Audio/Kenney
+          curl -fL --retry 3 "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip" -o "$AUDIO_DIR/impact.zip"
+          curl -fL --retry 3 "https://kenney.nl/media/pages/assets/sci-fi-sounds/6b296f9ecf-1677589334/kenney_sci-fi-sounds.zip" -o "$AUDIO_DIR/scifi.zip"
+          curl -fL --retry 3 "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip" -o "$AUDIO_DIR/interface.zip"
+          for archive in "$AUDIO_DIR"/*.zip; do
+            folder="$AUDIO_DIR/$(basename "$archive" .zip)"
+            mkdir -p "$folder"
+            unzip -q "$archive" -d "$folder"
+            while IFS= read -r -d '' audio_file; do
+              relative="${audio_file#"$folder"/}"
+              mkdir -p "godot/Assets/Audio/Kenney/$(dirname "$relative")"
+              cp "$audio_file" "godot/Assets/Audio/Kenney/$relative"
+            done < <(find "$folder" -type f \( -iname '*.ogg' -o -iname '*.wav' \) -print0)
+          done
+          cat > godot/Assets/Audio/Kenney/ASSET_SOURCES.md <<'EOF'
+          Kenney audio packs — CC0 1.0.
+          Impact Sounds: https://kenney.nl/assets/impact-sounds
+          Sci-Fi Sounds: https://kenney.nl/assets/sci-fi-sounds
+          Interface Sounds: https://kenney.nl/assets/interface-sounds
+          EOF
+          echo "Downloaded CC0 Quaternius models, ambientCG 2K PBR textures and Kenney audio packs."
 
       - name: Verify downloaded and bundled 3D assets
         shell: bash
