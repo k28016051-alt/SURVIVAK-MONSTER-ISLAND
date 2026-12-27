@@ -651,7 +651,7 @@ func request_pet_command(structure_id: String, command: String) -> void:
     if not _is_authority():
         return
     var peer_id := multiplayer.get_remote_sender_id()
-    var account_id := _account_for_peer(peer_id)
+    var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
     if not _can_interact(peer_id, account_id, structure_id, PET_COMMAND_RANGE):
         return
     if not ["follow", "stay", "defend", "gather", "attack"].has(command):
