@@ -792,6 +792,15 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     if is_instance_valid(existing) and pos is Array and pos.size() >= 3:
         existing.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
         existing.rotation.y = float(state.get("rotation_y", existing.rotation.y))
+        var current_health := float(state.get("health", existing.get_meta("last_health", -1.0)))
+        var previous_health := float(existing.get_meta("last_health", current_health))
+        if current_health >= 0.0 and previous_health >= 0.0 and current_health < previous_health - 0.1:
+            if existing.has_method("play_hit"):
+                existing.call("play_hit", previous_health - current_health)
+            elif existing.has_method("set_creature_state"):
+                existing.call("set_creature_state", "Hit")
+        if current_health >= 0.0:
+            existing.set_meta("last_health", current_health)
         var ability_name := str(state.get("last_ability", ""))
         var ability_count := int(state.get("ability_count", 0))
         var seen_ability_count := int(existing.get_meta("ability_count_seen", 0))
@@ -833,6 +842,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         visual.add_child(mesh)
     if kind in ["godzilla", "baby_godzilla", "bear", "dinosaur", "lion", "leviathan", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan"]:
         visual.set_meta("ability_count_seen", int(state.get("ability_count", 0)))
+        visual.set_meta("last_health", float(state.get("health", -1.0)))
     if kind in ["foundation", "wall", "door", "chest"]:
         visual.set_meta("building_level", int(state.get("building_level", 1)))
     var world := get_tree().current_scene.get_node_or_null("World")
