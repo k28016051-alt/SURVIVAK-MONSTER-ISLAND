@@ -13,6 +13,13 @@ var _authority: Node
 var _network_send_elapsed := 0.0
 var inventory: Dictionary = {"wood": 80, "stone": 50, "fiber": 30, "metal": 10, "meat": 5, "water": 3}
 var _inventory_label: Label
+var _inventory_layer: CanvasLayer
+var _inventory_panel: PanelContainer
+var _inventory_grid: GridContainer
+var _inventory_detail: Label
+var _inventory_preview_root: Node3D
+var _inventory_preview_mesh: MeshInstance3D
+var _inventory_selected := "pickaxe"
 var _survival_hud: CanvasLayer
 var _remote_avatars: Dictionary = {}
 var equipped_weapon := "club"
@@ -52,6 +59,7 @@ func _ready() -> void:
     mobile_controls.interact_pressed.connect(_interact_placeholder)
     mobile_controls.build_pressed.connect(_place_local_building)
     mobile_controls.craft_pressed.connect(_craft_available_item)
+    mobile_controls.inventory_pressed.connect(_toggle_inventory)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -64,6 +72,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _jump()
     if event is InputEventKey and event.pressed and event.keycode == KEY_C:
         _craft_available_item()
+    if event is InputEventKey and event.pressed and event.keycode == KEY_I:
+        _toggle_inventory()
     if event is InputEventKey and event.pressed:
         var weapon_keys := {KEY_1: "club", KEY_2: "spear", KEY_3: "bow", KEY_4: "pistol", KEY_5: "shotgun", KEY_6: "rifle", KEY_7: "rpg"}
         if weapon_keys.has(event.keycode):
@@ -118,14 +128,241 @@ func receive_pickup(resource_id: String, amount: int) -> void:
 
 func _create_inventory_hud() -> void:
     var layer := CanvasLayer.new()
+    layer.name = "InventoryHUD"
     add_child(layer)
+    _inventory_layer = layer
     _inventory_label = Label.new()
     _inventory_label.position = Vector2(18, 54)
     _inventory_label.add_theme_font_size_override("font_size", 17)
     _inventory_label.add_theme_color_override("font_color", Color.WHITE)
     layer.add_child(_inventory_label)
-    _create_weapon_hud()
+    var toggle := Button.new()
+    toggle.text = "РЮКЗАК  [I]"
+    toggle.position = Vector2(18, 12)
+    toggle.custom_minimum_size = Vector2(142, 36)
+    toggle.pressed.connect(_toggle_inventory)
+    layer.add_child(toggle)
+    _inventory_panel = PanelContainer.new()
+    _inventory_panel.position = Vector2(150, 70)
+    _inventory_panel.custom_minimum_size = Vector2(690, 470)
+    _inventory_panel.visible = false
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.035, 0.055, 0.065, 0.96)
+    panel_style.border_color = Color(0.25, 0.72, 0.58, 0.9)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(12)
+    panel_style.content_margin_left = 14
+    panel_style.content_margin_right = 14
+    panel_style.content_margin_top = 12
+    panel_style.content_margin_bottom = 12
+    _inventory_panel.add_theme_stylebox_override("panel", panel_style)
+    layer.add_child(_inventory_panel)
+    var root := VBoxContainer.new()
+    root.add_theme_constant_override("separation", 8)
+    _inventory_panel.add_child(root)
+    var header := HBoxContainer.new()
+    root.add_child(header)
+    var title := Label.new()
+    title.text = "SURVIVAK  /  ИНВЕНТАРЬ"
+    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    title.add_theme_font_size_override("font_size", 20)
+    title.add_theme_color_override("font_color", Color(0.45, 0.95, 0.76))
+    header.add_child(title)
+    var close := Button.new()
+    close.text = "✕"
+    close.pressed.connect(_toggle_inventory)
+    header.add_child(close)
+    var body := HBoxContainer.new()
+    body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    body.add_theme_constant_override("separation", 12)
+    root.add_child(body)
+    var left := VBoxContainer.new()
+    left.custom_minimum_size = Vector2(380, 0)
+    left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    body.add_child(left)
+    var section := Label.new()
+    section.text = "ПРЕДМЕТЫ  •  СЛОТЫ"
+    section.add_theme_font_size_override("font_size", 13)
+    section.add_theme_color_override("font_color", Color(0.65, 0.78, 0.82))
+    left.add_child(section)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    left.add_child(scroll)
+    _inventory_grid = GridContainer.new()
+    _inventory_grid.columns = 4
+    _inventory_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _inventory_grid.add_theme_constant_override("h_separation", 6)
+    _inventory_grid.add_theme_constant_override("v_separation", 6)
+    scroll.add_child(_inventory_grid)
+    var right := VBoxContainer.new()
+    right.custom_minimum_size = Vector2(240, 0)
+    right.add_theme_constant_override("separation", 8)
+    body.add_child(right)
+    var preview_frame := PanelContainer.new()
+    preview_frame.custom_minimum_size = Vector2(230, 245)
+    right.add_child(preview_frame)
+    var preview_style := StyleBoxFlat.new()
+    preview_style.bg_color = Color(0.07, 0.11, 0.13, 1.0)
+    preview_style.set_corner_radius_all(8)
+    preview_frame.add_theme_stylebox_override("panel", preview_style)
+    var viewport_box := SubViewportContainer.new()
+    viewport_box.stretch = true
+    viewport_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    viewport_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    preview_frame.add_child(viewport_box)
+    var sub_view := SubViewport.new()
+    sub_view.size = Vector2i(256, 256)
+    sub_view.transparent_bg = false
+    sub_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    sub_view.own_world_3d = true
+    viewport_box.add_child(sub_view)
+    var preview_world := Node3D.new()
+    preview_world.name = "PreviewWorld"
+    sub_view.add_child(preview_world)
+    var preview_camera := Camera3D.new()
+    preview_camera.position = Vector3(0.0, 0.5, 3.2)
+    preview_camera.current = true
+    preview_world.add_child(preview_camera)
+    var preview_light := DirectionalLight3D.new()
+    preview_light.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
+    preview_light.light_energy = 1.4
+    preview_world.add_child(preview_light)
+    var fill_light := OmniLight3D.new()
+    fill_light.position = Vector3(-1.5, 1.0, 1.5)
+    fill_light.light_energy = 0.55
+    preview_world.add_child(fill_light)
+    _inventory_preview_root = preview_world
+    _inventory_preview_mesh = MeshInstance3D.new()
+    _inventory_preview_mesh.name = "ItemPreview"
+    preview_world.add_child(_inventory_preview_mesh)
+    _inventory_detail = Label.new()
+    _inventory_detail.text = "Выбери предмет"
+    _inventory_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _inventory_detail.custom_minimum_size = Vector2(230, 48)
+    _inventory_detail.add_theme_color_override("font_color", Color(0.9, 0.95, 0.94))
+    right.add_child(_inventory_detail)
+    var actions := HBoxContainer.new()
+    right.add_child(actions)
+    var equip := Button.new()
+    equip.text = "ЭКИПИРОВАТЬ"
+    equip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    equip.pressed.connect(_equip_selected_inventory_item)
+    actions.add_child(equip)
+    var craft := Button.new()
+    craft.text = "СОЗДАТЬ"
+    craft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    craft.pressed.connect(_craft_selected_inventory_item)
+    actions.add_child(craft)
     _refresh_inventory()
+    _refresh_inventory_grid()
+
+func _toggle_inventory() -> void:
+    if not is_instance_valid(_inventory_panel):
+        return
+    _inventory_panel.visible = not _inventory_panel.visible
+    if _inventory_panel.visible:
+        _refresh_inventory_grid()
+        if not OS.has_feature("mobile"):
+            Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _refresh_inventory_grid() -> void:
+    if not is_instance_valid(_inventory_grid):
+        return
+    for child in _inventory_grid.get_children():
+        child.queue_free()
+    var item_names := {
+        "wood":"Дерево", "stone":"Камень", "fiber":"Волокно", "metal":"Металл",
+        "hq_metal":"Сплав", "crystal":"Кристалл", "sulfur":"Сера", "meat":"Мясо",
+        "water":"Вода", "pickaxe":"Кирка", "hatchet":"Топор", "spear":"Копьё",
+        "arrow":"Стрелы", "campfire":"Костёр", "wood_armor":"Деревянная броня",
+        "metal_armor":"Металлическая броня", "club":"Дубина", "bow":"Лук",
+        "pistol":"Пистолет", "shotgun":"Дробовик", "rifle":"Винтовка",
+        "rpg":"РПГ", "grenade":"Граната", "c4":"Заряд C4"
+    }
+    for item_id in item_names.keys():
+        var amount := int(inventory.get(item_id, 0))
+        var slot := Button.new()
+        slot.custom_minimum_size = Vector2(82, 66)
+        slot.text = "%s\n× %d" % [item_names[item_id], amount]
+        slot.add_theme_font_size_override("font_size", 11)
+        slot.modulate = Color(1.0, 1.0, 1.0, 1.0) if amount > 0 else Color(0.55, 0.6, 0.62, 0.7)
+        slot.pressed.connect(_select_inventory_item.bind(item_id, item_names[item_id]))
+        _inventory_grid.add_child(slot)
+    _select_inventory_item(_inventory_selected, str(item_names.get(_inventory_selected, _inventory_selected)))
+
+func _select_inventory_item(item_id: String, display_name: String) -> void:
+    _inventory_selected = item_id
+    if is_instance_valid(_inventory_detail):
+        _inventory_detail.text = "%s\nВ наличии: %d" % [display_name, int(inventory.get(item_id, 0))]
+    if not is_instance_valid(_inventory_preview_mesh):
+        return
+    var mesh: PrimitiveMesh
+    if item_id in ["wood", "fiber", "arrow"]:
+        var box := BoxMesh.new()
+        box.size = Vector3(0.65, 0.18, 0.35)
+        mesh = box
+    elif item_id in ["stone", "metal", "hq_metal", "crystal", "sulfur"]:
+        var sphere := SphereMesh.new()
+        sphere.radius = 0.48
+        sphere.height = 0.9
+        mesh = sphere
+    elif item_id in ["meat"]:
+        var capsule := CapsuleMesh.new()
+        capsule.radius = 0.28
+        capsule.height = 0.85
+        mesh = capsule
+    elif item_id in ["water"]:
+        var cylinder := CylinderMesh.new()
+        cylinder.top_radius = 0.25
+        cylinder.bottom_radius = 0.25
+        cylinder.height = 0.8
+        mesh = cylinder
+    elif item_id in ["pickaxe", "hatchet", "spear", "club", "bow"]:
+        var shaft := CylinderMesh.new()
+        shaft.top_radius = 0.045
+        shaft.bottom_radius = 0.055
+        shaft.height = 1.35
+        mesh = shaft
+    else:
+        var armor_box := BoxMesh.new()
+        armor_box.size = Vector3(0.75, 0.9, 0.35)
+        mesh = armor_box
+    _inventory_preview_mesh.mesh = mesh
+    var material := StandardMaterial3D.new()
+    var colors := {
+        "wood":Color(0.42,0.24,0.11), "stone":Color(0.43,0.47,0.49),
+        "fiber":Color(0.58,0.48,0.28), "metal":Color(0.55,0.64,0.7),
+        "hq_metal":Color(0.35,0.82,0.9), "crystal":Color(0.25,0.85,0.95),
+        "sulfur":Color(0.9,0.72,0.18), "meat":Color(0.65,0.18,0.16),
+        "water":Color(0.15,0.48,0.9)
+    }
+    material.albedo_color = colors.get(item_id, Color(0.42,0.58,0.48))
+    material.metallic = 0.68 if item_id in ["metal", "hq_metal", "pickaxe", "hatchet"] else 0.08
+    material.roughness = 0.32
+    _inventory_preview_mesh.material_override = material
+    _inventory_preview_mesh.rotation = Vector3(deg_to_rad(15.0), 0.0, deg_to_rad(-12.0))
+
+func _equip_selected_inventory_item() -> void:
+    var item_id := _inventory_selected
+    if int(inventory.get(item_id, 0)) < 1:
+        return
+    if item_id in ["club", "spear", "bow", "pistol", "shotgun", "rifle", "rpg", "grenade", "c4", "pickaxe", "hatchet"]:
+        _equip_weapon(item_id)
+    elif item_id in ["wood_armor", "metal_armor"]:
+        _equip_armor("metal" if item_id == "metal_armor" else "wood")
+
+func _craft_selected_inventory_item() -> void:
+    if _authority == null:
+        return
+    if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+        _authority.request_craft_item.rpc_id(1, _inventory_selected)
+    else:
+        _authority.request_craft_item(_inventory_selected)
+
+func _process(delta: float) -> void:
+    if is_instance_valid(_inventory_preview_mesh) and is_instance_valid(_inventory_panel) and _inventory_panel.visible:
+        _inventory_preview_mesh.rotate_y(delta * 0.7)
+
 
 func _create_weapon_hud() -> void:
     var layer := get_node_or_null("WeaponHUD")
@@ -230,6 +467,8 @@ func _update_weapon_visual() -> void:
 func _refresh_inventory() -> void:
     if is_instance_valid(_inventory_label):
         _inventory_label.text = "Дерево %d | Камень %d | Металл %d | Кристалл %d | Сера %d | Мясо %d | Вода %d | %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("metal", 0)), int(inventory.get("crystal", 0)), int(inventory.get("sulfur", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon]
+    if is_instance_valid(_inventory_panel) and _inventory_panel.visible:
+        _refresh_inventory_grid()
 
 func _attack_placeholder() -> void:
     if multiplayer.multiplayer_peer == null and _authority != null:
