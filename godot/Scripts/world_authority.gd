@@ -5,7 +5,7 @@ extends Node
 const INTERACTION_RANGE := 4.0
 const PET_COMMAND_RANGE := 18.0
 const ACTION_COOLDOWN := 0.25
-const RESOURCE_IDS := ["wood", "stone", "fiber", "metal", "hq_metal"]
+const RESOURCE_IDS := ["wood", "stone", "fiber", "metal", "hq_metal", "crystal", "sulfur", "gold", "coal"]
 
 signal structure_snapshot_received(structure_id: String, state: Dictionary)
 signal inventory_snapshot_received(inventory: Dictionary)
@@ -103,7 +103,11 @@ func initialize_server() -> void:
             ["ore_crystal_a", "ore_crystal", Vector3(8.0, 0.0, -42.0)],
             ["ore_crystal_b", "ore_crystal", Vector3(-12.0, 0.0, 43.0)],
             ["ore_sulfur_a", "ore_sulfur", Vector3(53.0, 0.0, -32.0)],
-            ["ore_sulfur_b", "ore_sulfur", Vector3(-55.0, 0.0, 34.0)]
+            ["ore_sulfur_b", "ore_sulfur", Vector3(-55.0, 0.0, 34.0)],
+            ["ore_gold_a", "ore_gold", Vector3(64.0, 0.0, 18.0)],
+            ["ore_gold_b", "ore_gold", Vector3(-36.0, 0.0, -38.0)],
+            ["ore_coal_a", "ore_coal", Vector3(-62.0, 0.0, 8.0)],
+            ["ore_coal_b", "ore_coal", Vector3(36.0, 0.0, -62.0)]
         ]
         for deposit in ore_deposits:
             var ore_id := str(deposit[0])
@@ -641,7 +645,7 @@ func register_structure_server(structure_id: String, kind: String, position: Vec
         owner_account_id: String, lock_code: String = "") -> void:
     if not _is_authority() or structure_id.is_empty() or structure_id.length() > 80:
         return
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur", "resource_tree", "resource_rock"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur", "ore_gold", "ore_coal", "resource_tree", "resource_rock"]
     if ground_aligned_kinds.has(kind):
         position.y = _terrain_surface_height(position.x, position.z)
     var entry := {
@@ -999,7 +1003,7 @@ func _save_world() -> void:
         profiles_file.close()
 
 func _align_saved_structure_positions() -> void:
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur", "resource_tree", "resource_rock"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "pteranodon", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "dilophosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "workbench", "barrel", "road", "ore_iron", "ore_crystal", "ore_sulfur", "ore_gold", "ore_coal", "resource_tree", "resource_rock"]
     # Starter wildlife was previously placed behind the central ridge, outside the
     # player's first view. Move only the untouched wild starter set into the visible
     # coastal valley; player-owned/tamed creatures and player buildings are preserved.
@@ -1121,13 +1125,16 @@ func request_use_consumable(item_id: String) -> void:
     if account_id.is_empty():
         return
     var inventory: Dictionary = player_inventories.get(account_id, {})
-    if int(inventory.get(item_id, 0)) < 1 or not ["meat", "water"].has(item_id):
+    if int(inventory.get(item_id, 0)) < 1 or not ["meat", "water", "cooked_meat"].has(item_id):
         return
     inventory[item_id] = int(inventory[item_id]) - 1
     player_inventories[account_id] = inventory
     var stats: Dictionary = survival_stats.get(account_id, {})
     if item_id == "meat":
         stats["hunger"] = minf(100.0, float(stats.get("hunger", 100.0)) + 35.0)
+    elif item_id == "cooked_meat":
+        stats["hunger"] = minf(100.0, float(stats.get("hunger", 100.0)) + 55.0)
+        stats["health"] = minf(100.0, float(stats.get("health", 100.0)) + 8.0)
     else:
         stats["thirst"] = minf(100.0, float(stats.get("thirst", 100.0)) + 45.0)
     survival_stats[account_id] = stats
@@ -1158,7 +1165,11 @@ func request_craft_item(item_id: String) -> void:
         "club": {"cost": {"wood": 14, "fiber": 4}, "amount": 1},
         "workbench": {"cost": {"wood": 35, "stone": 12, "fiber": 10}, "amount": 1},
         "barrel": {"cost": {"wood": 18, "metal": 2}, "amount": 1},
-        "road": {"cost": {"wood": 6, "stone": 10}, "amount": 1}
+        "road": {"cost": {"wood": 6, "stone": 10}, "amount": 1},
+        "cooked_meat": {"cost": {"meat": 2, "coal": 1}, "amount": 1},
+        "steel_armor": {"cost": {"metal": 35, "gold": 2, "crystal": 2}, "amount": 1},
+        "advanced_spear": {"cost": {"wood": 18, "metal": 12, "sulfur": 4}, "amount": 1},
+        "repair_kit": {"cost": {"wood": 8, "stone": 10, "metal": 8}, "amount": 3}
     }
     if not recipes.has(item_id):
         return
@@ -1328,6 +1339,7 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
     var weapon_data := {
         "club": {"damage": 35.0, "range": 3.5, "ammo": ""},
         "spear": {"damage": 55.0, "range": 4.5, "ammo": ""},
+        "advanced_spear": {"damage": 82.0, "range": 5.2, "ammo": ""},
         "bow": {"damage": 45.0, "range": 28.0, "ammo": "arrow"},
         "pistol": {"damage": 30.0, "range": 22.0, "ammo": "light_ammo"},
         "shotgun": {"damage": 85.0, "range": 9.0, "ammo": "shell"},
@@ -1342,7 +1354,7 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
         return
     var entry: Dictionary = structures[target_id]
     var target_kind := str(entry.get("kind", ""))
-    var is_ore := target_kind in ["ore_iron", "ore_crystal", "ore_sulfur"]
+    var is_ore := target_kind in ["ore_iron", "ore_crystal", "ore_sulfur", "ore_gold", "ore_coal"]
     var is_tree := target_kind == "resource_tree"
     var is_rock := target_kind == "resource_rock"
     if is_ore or is_rock:
@@ -1379,8 +1391,28 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
     entry["health"] = float(entry.get("health", 100.0)) - damage
     if float(entry["health"]) <= 0.0:
         if is_ore or is_tree or is_rock:
-            var loot_id := "wood" if is_tree else ("stone" if is_rock else ("metal" if target_kind == "ore_iron" else ("crystal" if target_kind == "ore_crystal" else "sulfur")))
-            var loot_amount := 14 if is_tree else (10 if is_rock else (5 if target_kind == "ore_iron" else (3 if target_kind == "ore_crystal" else 4)))
+            var loot_id := "wood"
+            var loot_amount := 14
+            if is_tree:
+                inventory["fiber"] = int(inventory.get("fiber", 0)) + 6
+            elif is_rock:
+                loot_id = "stone"
+                loot_amount = 10
+            elif target_kind == "ore_iron":
+                loot_id = "metal"
+                loot_amount = 5
+            elif target_kind == "ore_crystal":
+                loot_id = "crystal"
+                loot_amount = 3
+            elif target_kind == "ore_sulfur":
+                loot_id = "sulfur"
+                loot_amount = 4
+            elif target_kind == "ore_gold":
+                loot_id = "gold"
+                loot_amount = 3
+            elif target_kind == "ore_coal":
+                loot_id = "coal"
+                loot_amount = 6
             inventory[loot_id] = int(inventory.get(loot_id, 0)) + loot_amount
             player_inventories[account_id] = inventory
             if peer_id > 0:

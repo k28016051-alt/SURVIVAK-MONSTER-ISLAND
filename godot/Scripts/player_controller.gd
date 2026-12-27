@@ -297,7 +297,8 @@ func _refresh_inventory_grid() -> void:
         child.queue_free()
     var item_names := {
         "wood":"Дерево", "stone":"Камень", "fiber":"Волокно", "metal":"Металл",
-        "hq_metal":"Сплав", "crystal":"Кристалл", "sulfur":"Сера", "meat":"Мясо",
+        "hq_metal":"Сплав", "crystal":"Кристалл", "sulfur":"Сера", "gold":"Золото", "coal":"Уголь", "meat":"Мясо",
+        "cooked_meat":"Жареное мясо", "steel_armor":"Стальная броня", "advanced_spear":"Усиленное копьё", "repair_kit":"Ремкомплект",
         "water":"Вода", "pickaxe":"Кирка", "hatchet":"Топор", "spear":"Копьё",
         "arrow":"Стрелы", "campfire":"Костёр", "wood_armor":"Деревянная броня",
         "metal_armor":"Металлическая броня", "club":"Дубина", "bow":"Лук",
@@ -352,10 +353,10 @@ func _equip_selected_inventory_item() -> void:
     var item_id := _inventory_selected
     if int(inventory.get(item_id, 0)) < 1:
         return
-    if item_id in ["club", "spear", "bow", "pistol", "shotgun", "rifle", "rpg", "grenade", "c4", "pickaxe", "hatchet"]:
+    if item_id in ["club", "spear", "advanced_spear", "bow", "pistol", "shotgun", "rifle", "rpg", "grenade", "c4", "pickaxe", "hatchet"]:
         _equip_weapon(item_id)
-    elif item_id in ["wood_armor", "metal_armor"]:
-        _equip_armor("metal" if item_id == "metal_armor" else "wood")
+    elif item_id in ["wood_armor", "metal_armor", "steel_armor"]:
+        _equip_armor("steel" if item_id == "steel_armor" else ("metal" if item_id == "metal_armor" else "wood"))
 
 func _craft_selected_inventory_item() -> void:
     if _authority == null:
@@ -534,7 +535,7 @@ func _open_shop() -> void:
     column.add_child(close_button)
 
 func _equip_armor(kind: String) -> void:
-    var item_id := "metal_armor" if kind == "metal" else "wood_armor"
+    var item_id := "steel_armor" if kind == "steel" else ("metal_armor" if kind == "metal" else "wood_armor")
     if int(inventory.get(item_id, 0)) < 1:
         print("SURVIVAK: такой брони нет в инвентаре.")
         return
@@ -564,7 +565,7 @@ func _update_weapon_visual() -> void:
 
 func _refresh_inventory() -> void:
     if is_instance_valid(_inventory_label):
-        _inventory_label.text = "Дерево %d | Камень %d | Металл %d | Кристалл %d | Сера %d | Мясо %d | Вода %d | %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("metal", 0)), int(inventory.get("crystal", 0)), int(inventory.get("sulfur", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon]
+        _inventory_label.text = "Дерево %d | Камень %d | Металл %d | Золото %d | Уголь %d | Кристалл %d | Сера %d | Мясо %d | Вода %d | %s" % [int(inventory.get("wood", 0)), int(inventory.get("stone", 0)), int(inventory.get("metal", 0)), int(inventory.get("gold", 0)), int(inventory.get("coal", 0)), int(inventory.get("crystal", 0)), int(inventory.get("sulfur", 0)), int(inventory.get("meat", 0)), int(inventory.get("water", 0)), equipped_weapon]
     if is_instance_valid(_inventory_panel) and _inventory_panel.visible:
         _refresh_inventory_grid()
 
@@ -632,12 +633,18 @@ func _interact_placeholder() -> void:
             _authority.request_hatch_godzilla_egg.rpc_id(1)
         elif not closest_id.is_empty():
             _authority.request_dinosaur_feed.rpc_id(1, closest_id)
+        elif int(inventory.get("cooked_meat", 0)) > 0:
+            _authority.request_use_consumable.rpc_id(1, "cooked_meat")
         elif int(inventory.get("meat", 0)) > 0:
             _authority.request_use_consumable.rpc_id(1, "meat")
         elif int(inventory.get("water", 0)) > 0:
             _authority.request_use_consumable.rpc_id(1, "water")
         return
-    if int(inventory.get("meat", 0)) > 0:
+    if int(inventory.get("cooked_meat", 0)) > 0:
+        inventory["cooked_meat"] = int(inventory["cooked_meat"]) - 1
+        if is_instance_valid(_survival_hud):
+            _survival_hud.restore_food(55.0)
+    elif int(inventory.get("meat", 0)) > 0:
         inventory["meat"] = int(inventory["meat"]) - 1
         if is_instance_valid(_survival_hud):
             _survival_hud.restore_food(35.0)
@@ -650,7 +657,9 @@ func _interact_placeholder() -> void:
 func _interact_local_consumable() -> void:
     if _authority == null:
         return
-    if int(inventory.get("meat", 0)) > 0:
+    if int(inventory.get("cooked_meat", 0)) > 0:
+        _authority.request_use_consumable("cooked_meat")
+    elif int(inventory.get("meat", 0)) > 0:
         _authority.request_use_consumable("meat")
     elif int(inventory.get("water", 0)) > 0:
         _authority.request_use_consumable("water")
@@ -746,7 +755,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
     if is_instance_valid(existing):
         existing.queue_free()
     var visual: Node3D
-    if kind in ["ore_iron", "ore_crystal", "ore_sulfur"]:
+    if kind in ["ore_iron", "ore_crystal", "ore_sulfur", "ore_gold", "ore_coal"]:
         var prop_script = load("res://Scripts/prop_visuals.gd")
         visual = prop_script.create_resource_node(kind)
         visual.visible = false

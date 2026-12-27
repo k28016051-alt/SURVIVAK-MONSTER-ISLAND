@@ -71,6 +71,12 @@ static func create_resource_node(kind: String) -> Node3D:
         elif kind == "ore_sulfur":
             ore_base = Color(0.27, 0.22, 0.12)
             ore_shard = Color(0.95, 0.65, 0.12)
+        elif kind == "ore_gold":
+            ore_base = Color(0.28, 0.22, 0.12)
+            ore_shard = Color(1.0, 0.72, 0.12)
+        elif kind == "ore_coal":
+            ore_base = Color(0.075, 0.085, 0.09)
+            ore_shard = Color(0.18, 0.16, 0.14)
         _sphere(root, Vector3(0.0, 0.52, 0.0), Vector3(1.0, 0.72, 0.86), ore_base)
         _sphere(root, Vector3(-0.62, 0.32, 0.24), Vector3(0.48, 0.42, 0.38), ore_base.lightened(0.16))
         _sphere(root, Vector3(0.58, 0.38, -0.18), Vector3(0.52, 0.50, 0.43), ore_base.darkened(0.16))
@@ -273,6 +279,9 @@ static func create_weapon(kind: String) -> Node3D:
         "spear":
             _cylinder(root, Vector3(0, 0, 0), 1.5, 0.045, 0.06, wood, Vector3(0, 0, PI * 0.5))
             _cone_mesh(root, Vector3(0.82, 0, 0), steel, Vector3(0.28, 0.16, 0.16), Vector3(0, 0, -PI * 0.5))
+        "advanced_spear":
+            _cylinder(root, Vector3(0, 0, 0), 1.85, 0.052, 0.070, wood, Vector3(0, 0, PI * 0.5))
+            _cone_mesh(root, Vector3(1.02, 0, 0), Color(0.72, 0.82, 0.86), Vector3(0.34, 0.20, 0.20), Vector3(0, 0, -PI * 0.5))
         "bow":
             _cylinder(root, Vector3(0, 0, 0), 1.0, 0.035, 0.035, wood, Vector3(0, 0, PI * 0.5))
             _cylinder(root, Vector3(0, 0, 0), 0.92, 0.012, 0.012, Color(0.83, 0.75, 0.58), Vector3(0, 0, PI * 0.5))
@@ -318,7 +327,11 @@ static func create_tool(kind: String) -> Node3D:
 static func create_armor(kind: String) -> Node3D:
     var root := Node3D.new()
     root.name = "Armor_" + kind
-    var base := Color(0.24, 0.28, 0.30) if kind in ["metal", "heavy"] else Color(0.34, 0.29, 0.20)
+    var base := Color(0.24, 0.28, 0.30)
+    if kind == "steel":
+        base = Color(0.42, 0.50, 0.54)
+    elif kind not in ["metal", "heavy"]:
+        base = Color(0.34, 0.29, 0.20)
     _box(root, Vector3(0, 0.55, 0), Vector3(0.92, 0.95, 0.38), base)
     _box(root, Vector3(-0.54, 0.88, 0), Vector3(0.34, 0.28, 0.40), base.lightened(0.12))
     _box(root, Vector3(0.54, 0.88, 0), Vector3(0.34, 0.28, 0.40), base.lightened(0.12))
