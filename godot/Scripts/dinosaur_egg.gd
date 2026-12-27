@@ -43,7 +43,7 @@ func _get_temperature() -> float:
     for source in get_tree().get_nodes_in_group(heat_group):
         if source is Node3D:
             var distance := global_position.distance_to(source.global_position)
-            var radius := float(source.get("heat_radius")) if source.get("heat_radius") != null else 8.0
+            var radius := float(source.get_meta("heat_radius", 8.0))
             if distance <= radius:
                 warmth = maxf(warmth, 1.0 - distance / maxf(radius, 0.1))
     return warmth
