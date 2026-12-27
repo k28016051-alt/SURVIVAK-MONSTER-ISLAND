@@ -37,6 +37,7 @@ func _ready() -> void:
     _create_underwater_reef()
     _create_imported_asset_pass()
     _create_expansion_biomes()
+    _start_world_audio()
     _create_survivor_road()
     _create_starter_camp()
     print("SURVIVAK WORLD READY: terrain, ocean, forest, rocks, ore, reef, road and starter camp created.")
@@ -1133,6 +1134,19 @@ func _create_starter_camp() -> void:
 
     var campfire: Node3D = props.create_building("campfire")
     campfire.position = Vector3(0.0, 0.0, 3.6)
+    var campfire_audio_path := "res://Assets/Audio/FoleyKit/campfire.wav"
+    if ResourceLoader.exists(campfire_audio_path):
+        var fire_stream := load(campfire_audio_path) as AudioStreamWAV
+        if fire_stream != null:
+            fire_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+            var fire_player := AudioStreamPlayer3D.new()
+            fire_player.name = "CampfireAudio"
+            fire_player.stream = fire_stream
+            fire_player.volume_db = -13.0
+            fire_player.max_distance = 22.0
+            fire_player.position = Vector3(0.0, 0.8, 0.0)
+            campfire.add_child(fire_player)
+            fire_player.play()
     camp.add_child(campfire)
 
     var workbench: Node3D = props.create_building("workbench")
@@ -1583,6 +1597,26 @@ func _create_expansion_biomes() -> void:
     _spawn_imported_asset("res://Assets/Imported/tyrannosaurus-rex.glb", Vector3(-28.0, _terrain_height(-28.0, -18.0), -18.0), 2.4, 1.0)
     _spawn_imported_asset("res://Assets/Imported/Quaternius/modular_dungeon_pack/Chest_gold.glb", Vector3(volcano.x + 12.0, 2.7, volcano.y + 10.0), 1.5, 0.0)
     print("SURVIVAK EXPANSION: military base, snow, volcano, underwater wildlife, ships, vehicles and boss landmarks added.")
+
+func _start_world_audio() -> void:
+    # CC0 synthesized ambience. Missing audio files safely fall back to silence.
+    for entry in [
+        {"file": "forest_birds", "volume": -25.0},
+        {"file": "ocean_waves", "volume": -29.0}
+    ]:
+        var audio_path := "res://Assets/Audio/FoleyKit/%s.wav" % entry["file"]
+        if not ResourceLoader.exists(audio_path):
+            continue
+        var stream := load(audio_path) as AudioStreamWAV
+        if stream == null:
+            continue
+        stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+        var player := AudioStreamPlayer.new()
+        player.name = "Ambient_" + str(entry["file"])
+        player.stream = stream
+        player.volume_db = float(entry["volume"])
+        add_child(player)
+        player.play()
 
 func _create_survivor_road() -> void:
     # Dirt-and-gravel route from the beach spawn to the first camp.
