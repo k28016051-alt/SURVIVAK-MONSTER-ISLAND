@@ -1,8 +1,8 @@
 extends Node3D
 
 const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
-## Низкополигональный 3D-персонаж выжившего с простой процедурной ходьбой.
-var _time := 0.0
+
+var _time: float = 0.0
 var _left_leg: Node3D
 var _right_leg: Node3D
 var _left_arm: Node3D
@@ -10,12 +10,14 @@ var _right_arm: Node3D
 var _torso: MeshInstance3D
 var _head: MeshInstance3D
 var _torso_scale: Vector3 = Vector3.ONE
-var _walk_blend := 0.0
-var _action_timer := 0.0
-var _action_duration := 0.42
-var _action_kind := ""
-var _action_timer := 0.0
-var _action_kind := ""
+var _walk_blend: float = 0.0
+var _action_timer: float = 0.0
+var _action_duration: float = 0.42
+var _action_kind: String = ""
+var _hurt_timer: float = 0.0
+var _dead: bool = false
+var _was_airborne: bool = false
+var _death_rotation: float = 0.0
 
 func _ready() -> void:
     visible = true
@@ -43,15 +45,37 @@ func set_equipped_item(item_id: String) -> void:
     held.rotation = Vector3(0.0, deg_to_rad(90.0), deg_to_rad(8.0))
     held.scale = Vector3.ONE * 0.48
     _right_arm.add_child(held)
+
 func play_action(action: String = "attack") -> void:
     _action_kind = action
+    _action_duration = 0.58 if action == "jump" else (0.72 if action == "hurt" else 0.42)
     _action_timer = _action_duration
+    if action == "hurt":
+        _hurt_timer = 0.42
+    elif action == "death":
+        _dead = true
+    elif action == "revive":
+        _dead = false
+        _death_rotation = 0.0
+        rotation = Vector3.ZERO
+
+func set_dead(is_dead: bool) -> void:
+    if is_dead and not _dead:
+        play_action("death")
+    elif not is_dead and _dead:
+        play_action("revive")
 
 func _process(delta: float) -> void:
     _time += delta
     _action_timer = maxf(0.0, _action_timer - delta)
+    _hurt_timer = maxf(0.0, _hurt_timer - delta)
     var player := get_parent() as CharacterBody3D
     if player == null:
+        return
+    if _dead:
+        _death_rotation = move_toward(_death_rotation, deg_to_rad(82.0), delta * 2.2)
+        rotation.z = _death_rotation
+        position.y = move_toward(position.y, -0.62, delta * 0.9)
         return
     var horizontal_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
     var moving: bool = horizontal_speed > 0.25
@@ -62,27 +86,26 @@ func _process(delta: float) -> void:
     var gait_phase: float = _time * gait_speed
     var stride: float = sin(gait_phase) * (0.50 if running else 0.40) * _walk_blend
     var idle_breath: float = sin(_time * 1.85)
-    _action_timer = maxf(0.0, _action_timer - delta)
+    var airborne: bool = not player.is_on_floor()
+    var vertical_motion: float = clampf(player.velocity.y, -8.0, 8.0)
+    var jump_pose: float = clampf(vertical_motion / 5.0, -1.0, 1.0) if airborne else 0.0
+    if airborne and not _was_airborne:
+        play_action("jump")
+    _was_airborne = airborne
     var action_strength: float = 0.0
     if _action_timer > 0.0:
-        action_strength = sin((1.0 - _action_timer / 0.42) * PI)
+        action_strength = sin((1.0 - _action_timer / _action_duration) * PI)
     if is_instance_valid(_left_leg):
-        _left_leg.rotation.x = stride
+        _left_leg.rotation.x = stride - jump_pose * 0.30
         _left_leg.rotation.z = -0.025 * _walk_blend
     if is_instance_valid(_right_leg):
-        _right_leg.rotation.x = -stride
+        _right_leg.rotation.x = -stride - jump_pose * 0.30
         _right_leg.rotation.z = 0.025 * _walk_blend
     if is_instance_valid(_left_arm):
-        _left_arm.rotation.x = -stride * 0.78 - 0.08 * _walk_blend
+        _left_arm.rotation.x = -stride * 0.78 - 0.08 * _walk_blend - jump_pose * 0.65
         _left_arm.rotation.z = 0.035 + 0.025 * _walk_blend
-        if _action_kind == "attack":
-            _left_arm.rotation.x -= action_strength * 0.55
-            _left_arm.rotation.z -= action_strength * 0.28
-        elif _action_kind == "interact":
-            _left_arm.rotation.x -= action_strength * 0.85
-            _left_arm.rotation.z -= action_strength * 0.12
     if is_instance_valid(_right_arm):
-        _right_arm.rotation.x = stride * 0.78 - 0.08 * _walk_blend
+        _right_arm.rotation.x = stride * 0.78 - 0.08 * _walk_blend - jump_pose * 0.65
         _right_arm.rotation.z = -0.035 - 0.025 * _walk_blend
     if _action_timer > 0.0:
         var action_progress: float = 1.0 - (_action_timer / _action_duration)
@@ -93,32 +116,32 @@ func _process(delta: float) -> void:
                 _right_arm.rotation.z -= action_swing * 0.28
             if is_instance_valid(_torso):
                 _torso.rotation.x -= action_swing * 0.10
-        else:
+        elif _action_kind == "attack":
             if is_instance_valid(_right_arm):
                 _right_arm.rotation.x -= action_swing * 1.35
-                _right_arm.rotation.z -= action_swing * 0.18
+                _right_arm.rotation.z += action_swing * 0.18
             if is_instance_valid(_left_arm):
                 _left_arm.rotation.x -= action_swing * 0.22
-        if _action_kind == "attack":
-            _right_arm.rotation.x -= action_strength * 1.25
-            _right_arm.rotation.z += action_strength * 0.18
-        elif _action_kind == "interact":
-            _right_arm.rotation.x -= action_strength * 0.95
-            _right_arm.rotation.z += action_strength * 0.10
-    if _torso != null:
+    if _hurt_timer > 0.0:
+        var hurt_strength: float = sin((_hurt_timer / 0.42) * PI)
+        if is_instance_valid(_torso):
+            _torso.rotation.z = hurt_strength * 0.20
+        if is_instance_valid(_head):
+            _head.rotation.x = hurt_strength * 0.18
+        if is_instance_valid(_left_arm):
+            _left_arm.rotation.x -= hurt_strength * 0.45
+        if is_instance_valid(_right_arm):
+            _right_arm.rotation.x -= hurt_strength * 0.45
+    if is_instance_valid(_torso):
         var breath: float = 1.0 + idle_breath * (0.014 if not moving else 0.007)
         _torso.scale = Vector3(_torso_scale.x * breath, _torso_scale.y * (2.0 - breath), _torso_scale.z * breath)
         var local_velocity: Vector3 = player.global_transform.basis.inverse() * player.velocity
-        _torso.rotation.z = clampf(-local_velocity.x * 0.018, -0.10, 0.10)
-        _torso.rotation.x = -0.035 * _walk_blend
-    if _head != null:
-        _head.rotation = Vector3(sin(_time * 1.35) * 0.015 - 0.025 * _walk_blend, sin(_time * 0.82) * 0.03, 0.0)
+        _torso.rotation.z += clampf(-local_velocity.x * 0.018, -0.10, 0.10)
+        _torso.rotation.x += -0.035 * _walk_blend
+    if is_instance_valid(_head):
+        _head.rotation.y = sin(_time * 0.82) * 0.03
     var bob_amount: float = 0.035 if running else 0.022
     position.y = sin(gait_phase * 2.0) * bob_amount * _walk_blend + idle_breath * 0.009 * (1.0 - _walk_blend)
-
-func play_action(action: String) -> void:
-    _action_kind = action
-    _action_timer = 0.42 if action == "attack" else 0.34
 
 func _part(parent: Node3D, mesh: Mesh, pos: Vector3, scale_value: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
