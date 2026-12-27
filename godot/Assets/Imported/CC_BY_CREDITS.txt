@@ -12,7 +12,7 @@ Rigged dinosaur GLB models used by SURVIVAK: MONSTER ISLAND:
 - Pteranodon
 - Dilophosaurus
 
-Source: https://vinish.dev/free-3d-models/premium-dinosaurs
+Source: https://vinish.dev/free-3d-models/dinosaurs
 Author: vinish.dev
 License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 License text: https://creativecommons.org/licenses/by/4.0/
