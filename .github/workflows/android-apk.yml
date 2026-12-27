@@ -23,7 +23,18 @@ jobs:
         with:
           lfs: true
 
+      - name: Cache downloaded CC0 game assets
+        id: asset-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot/Assets/Imported
+            godot/Assets/Textures/AmbientCG
+            godot/Assets/Audio/Kenney
+          key: survivak-cc0-assets-v3
+
       - name: Download real CC0 3D asset packs
+        if: steps.asset-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
