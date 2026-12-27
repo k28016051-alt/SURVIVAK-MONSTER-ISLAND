@@ -268,37 +268,37 @@ func _create_trees() -> void:
         trunk_mesh.top_radius = 0.15
         trunk_mesh.bottom_radius = 0.31
         trunk_mesh.height = height
-        trunk_mesh.radial_segments = 10
+        trunk_mesh.radial_segments = 12
         trunk.mesh = trunk_mesh
         var ground_y := _terrain_height(x, z)
         trunk.position = Vector3(x, ground_y + height * 0.5, z)
         trunk.material_override = _material(Color(0.25, 0.13, 0.07))
         add_child(trunk)
         # Наклонные ветви соединяют ствол с кроной и ломают силуэт простого цилиндра.
-        for branch_index in 4:
+        for branch_index in 5:
             var branch := MeshInstance3D.new()
             var branch_mesh := CylinderMesh.new()
-            branch_mesh.top_radius = 0.045
-            branch_mesh.bottom_radius = 0.105
-            branch_mesh.height = _rng.randf_range(0.85, 1.35)
+            branch_mesh.top_radius = 0.052
+            branch_mesh.bottom_radius = 0.12
+            branch_mesh.height = _rng.randf_range(0.95, 1.50)
             branch_mesh.radial_segments = 7
             branch.mesh = branch_mesh
             var branch_side := -1.0 if branch_index % 2 == 0 else 1.0
-            branch.position = Vector3(x + branch_side * 0.42, ground_y + height * (0.48 + float(branch_index) * 0.09), z + _rng.randf_range(-0.22, 0.22))
-            branch.rotation.z = branch_side * _rng.randf_range(0.48, 0.82)
+            branch.position = Vector3(x + branch_side * 0.48, ground_y + height * (0.48 + float(branch_index) * 0.09), z + _rng.randf_range(-0.22, 0.22))
+            branch.rotation.z = branch_side * _rng.randf_range(0.52, 0.90)
             branch.rotation.x = _rng.randf_range(-0.28, 0.28)
             branch.material_override = _material(Color(0.22, 0.115, 0.06))
             add_child(branch)
         var foliage_color := Color(0.075, _rng.randf_range(0.23, 0.36), 0.095)
         for tier in 3:
             var tier_y := ground_y + height * 0.62 + float(tier) * 0.68
-            var tier_radius := _rng.randf_range(1.05, 1.48) * (1.0 - float(tier) * 0.12)
+            var tier_radius := _rng.randf_range(1.12, 1.58) * (1.0 - float(tier) * 0.12)
             # Несколько отдельных лиственных масс создают менее шарообразную крону.
             for cluster_index in 4:
                 var crown := MeshInstance3D.new()
                 var crown_mesh := SphereMesh.new()
-                crown_mesh.radial_segments = 11
-                crown_mesh.rings = 7
+                crown_mesh.radial_segments = 13
+                crown_mesh.rings = 8
                 crown_mesh.radius = tier_radius * _rng.randf_range(0.66, 0.88)
                 crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.82, 1.18)
                 crown.mesh = crown_mesh
