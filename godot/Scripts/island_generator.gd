@@ -450,9 +450,30 @@ func _create_fern_clusters() -> void:
     ferns.multimesh.use_colors = true
     ferns.multimesh.mesh = frond_mesh
     ferns.multimesh.instance_count = 216
-    var fern_material := StandardMaterial3D.new()
-    fern_material.vertex_color_use_as_albedo = true
-    fern_material.roughness = 0.94
+    # Лёгкий шейдер ветра: кончики папоротников двигаются, основание остаётся устойчивым.
+    var fern_shader := Shader.new()
+    fern_shader.code = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+varying float fern_height;
+void vertex() {
+    fern_height = clamp((VERTEX.y + 0.575) / 1.15, 0.0, 1.0);
+    float wind_a = sin(TIME * 1.45 + VERTEX.x * 2.8 + VERTEX.z * 1.7);
+    float wind_b = sin(TIME * 2.05 - VERTEX.x * 1.9 + VERTEX.z * 2.4);
+    float bend = fern_height * fern_height;
+    VERTEX.x += (wind_a * 0.075 + wind_b * 0.022) * bend;
+    VERTEX.z += cos(TIME * 1.28 + VERTEX.x * 2.2) * 0.052 * bend;
+}
+void fragment() {
+    vec3 leaf_color = COLOR.rgb;
+    float light_variation = 0.92 + fern_height * 0.12;
+    ALBEDO = leaf_color * light_variation;
+    ROUGHNESS = 0.92;
+    SPECULAR = 0.12;
+}
+"""
+    var fern_material := ShaderMaterial.new()
+    fern_material.shader = fern_shader
     ferns.material_override = fern_material
     for cluster_index in 72:
         var angle := _rng.randf_range(0.0, TAU)
