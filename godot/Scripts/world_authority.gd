@@ -80,6 +80,21 @@ func initialize_server() -> void:
             var machine_id := str(machine[0])
             if not structures.has(machine_id):
                 register_structure_server(machine_id, str(machine[1]), machine[2], "world")
+        var ore_deposits := [
+            ["ore_iron_a", "ore_iron", Vector3(18.0, 0.0, 14.0)],
+            ["ore_iron_b", "ore_iron", Vector3(-18.0, 0.0, 8.0)],
+            ["ore_iron_c", "ore_iron", Vector3(42.0, 0.0, 10.0)],
+            ["ore_iron_d", "ore_iron", Vector3(-46.0, 0.0, -12.0)],
+            ["ore_crystal_a", "ore_crystal", Vector3(8.0, 0.0, -42.0)],
+            ["ore_crystal_b", "ore_crystal", Vector3(-12.0, 0.0, 43.0)],
+            ["ore_sulfur_a", "ore_sulfur", Vector3(53.0, 0.0, -32.0)],
+            ["ore_sulfur_b", "ore_sulfur", Vector3(-55.0, 0.0, 34.0)]
+        ]
+        for deposit in ore_deposits:
+            var ore_id := str(deposit[0])
+            if not structures.has(ore_id):
+                register_structure_server(ore_id, str(deposit[1]), deposit[2], "world")
+                structures[ore_id]["health"] = 100.0
         if world_pickups.is_empty():
             world_pickups = {"wood_a": {"item": "wood", "amount": 15, "position": [3.0, 0.6, 2.0]}, "stone_a": {"item": "stone", "amount": 10, "position": [-4.0, 0.6, 3.0]}, "wood_b": {"item": "wood", "amount": 20, "position": [7.0, 0.6, -5.0]}, "meat_a": {"item": "meat", "amount": 3, "position": [-7.0, 0.6, -4.0]}, "water_a": {"item": "water", "amount": 3, "position": [5.0, 0.6, 8.0]}}
 
@@ -286,7 +301,7 @@ func register_structure_server(structure_id: String, kind: String, position: Vec
         owner_account_id: String, lock_code: String = "") -> void:
     if not multiplayer.is_server() or structure_id.is_empty() or structure_id.length() > 80:
         return
-    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire"]
+    var ground_aligned_kinds := ["dinosaur", "bear", "lion", "godzilla", "baby_godzilla", "godzilla_egg", "raptor", "triceratops", "spinosaurus", "boss_dragon", "boss_titan", "foundation", "wall", "door", "chest", "campfire", "ore_iron", "ore_crystal", "ore_sulfur"]
     if ground_aligned_kinds.has(kind):
         position.y = _terrain_surface_height(position.x, position.z)
     var entry := {
@@ -805,7 +820,12 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
     if not weapon_data.has(weapon_id):
         return
     var entry: Dictionary = structures[target_id]
-    if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan", "wall", "door", "godzilla_egg"].has(str(entry.get("kind", ""))):
+    var target_kind := str(entry.get("kind", ""))
+    var is_ore := target_kind in ["ore_iron", "ore_crystal", "ore_sulfur"]
+    if is_ore:
+        if weapon_id != "pickaxe":
+            return
+    elif not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan", "wall", "door", "godzilla_egg"].has(target_kind):
         return
     var spec: Dictionary = weapon_data[weapon_id]
     var distance := _to_vector3(player_positions[account_id]).distance_to(_to_vector3(entry.get("position", [])))
@@ -832,6 +852,15 @@ func request_weapon_attack(target_id: String, weapon_id: String) -> void:
         damage *= 0.25
     entry["health"] = float(entry.get("health", 100.0)) - damage
     if float(entry["health"]) <= 0.0:
+        if is_ore:
+            var loot_id := "metal" if target_kind == "ore_iron" else ("crystal" if target_kind == "ore_crystal" else "sulfur")
+            var loot_amount := 5 if target_kind == "ore_iron" else (3 if target_kind == "ore_crystal" else 4)
+            inventory[loot_id] = int(inventory.get(loot_id, 0)) + loot_amount
+            player_inventories[account_id] = inventory
+            if peer_id > 0:
+                inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
+            else:
+                inventory_snapshot_received.emit(inventory.duplicate(true))
         structures.erase(target_id)
         if peer_id > 0:
             structure_removed.rpc(target_id)
