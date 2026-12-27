@@ -178,66 +178,105 @@ func _tick_creatures() -> void:
                     survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
                 elif multiplayer.multiplayer_peer == null and target_id == "offline_player":
                     survival_snapshot_received.emit(stats.duplicate(true))
-        # Особые способности диких существ с отдельной перезарядкой.
+        # У каждого вида своя особая атака; боссы дополнительно бьют по площади.
         if not tamed:
             var ability_range := 0.0
             var ability_damage := 0.0
             var ability_cooldown := 5.0
+            var ability_radius := 0.0
             var ability_name := ""
             match kind:
                 "godzilla":
-                    ability_range = 14.0
-                    ability_damage = 24.0
+                    ability_range = 18.0
+                    ability_damage = 34.0
                     ability_cooldown = 8.0
-                    ability_name = "atomic_roar"
+                    ability_radius = 7.0
+                    ability_name = "atomic_breath"
                 "leviathan":
-                    ability_range = 9.0
-                    ability_damage = 22.0
+                    ability_range = 11.0
+                    ability_damage = 28.0
                     ability_cooldown = 6.5
+                    ability_radius = 4.5
                     ability_name = "tidal_crush"
                 "lion":
-                    ability_range = 6.0
-                    ability_damage = 18.0
+                    ability_range = 7.0
+                    ability_damage = 22.0
                     ability_cooldown = 5.0
                     ability_name = "predator_pounce"
                 "bear":
-                    ability_range = 4.5
-                    ability_damage = 20.0
+                    ability_range = 5.0
+                    ability_damage = 24.0
                     ability_cooldown = 4.5
                     ability_name = "heavy_swipe"
                 "dinosaur":
-                    ability_range = 4.8
-                    ability_damage = 15.0
+                    ability_range = 5.0
+                    ability_damage = 19.0
                     ability_cooldown = 3.5
                     ability_name = "ferocious_bite"
+                "raptor":
+                    ability_range = 8.0
+                    ability_damage = 25.0
+                    ability_cooldown = 4.2
+                    ability_name = "raptor_pounce"
+                "triceratops":
+                    ability_range = 9.0
+                    ability_damage = 31.0
+                    ability_cooldown = 6.0
+                    ability_radius = 3.2
+                    ability_name = "horn_charge"
+                "spinosaurus":
+                    ability_range = 8.0
+                    ability_damage = 32.0
+                    ability_cooldown = 5.8
+                    ability_radius = 4.0
+                    ability_name = "sail_tail_sweep"
+                "pteranodon":
+                    ability_range = 12.0
+                    ability_damage = 23.0
+                    ability_cooldown = 5.2
+                    ability_radius = 2.5
+                    ability_name = "sky_dive"
                 "baby_godzilla":
-                    ability_range = 4.0
-                    ability_damage = 10.0
-                    ability_cooldown = 5.0
+                    ability_range = 4.5
+                    ability_damage = 13.0
+                    ability_cooldown = 4.8
                     ability_name = "tail_slam"
                 "boss_dragon":
-                    ability_range = 13.0
-                    ability_damage = 30.0
+                    ability_range = 18.0
+                    ability_damage = 48.0
                     ability_cooldown = 7.0
-                    ability_name = "fire_breath"
+                    ability_radius = 6.5
+                    ability_name = "inferno_breath"
                 "boss_titan":
-                    ability_range = 16.0
-                    ability_damage = 38.0
+                    ability_range = 20.0
+                    ability_damage = 58.0
                     ability_cooldown = 10.0
+                    ability_radius = 12.0
                     ability_name = "seismic_roar"
             var now_ability := Time.get_ticks_msec() / 1000.0
             var ability_ready := float(entry.get("ability_ready_at", 0.0))
             if ability_range > 0.0 and target_distance <= ability_range and now_ability >= ability_ready:
-                var ability_stats: Dictionary = survival_stats.get(target_id, {})
-                ability_stats["health"] = maxf(0.0, float(ability_stats.get("health", 100.0)) - ability_damage)
-                survival_stats[target_id] = ability_stats
-                entry["ability_ready_at"] = now_ability + ability_cooldown
-                entry["last_ability"] = ability_name
-                var ability_peer := _peer_for_account(target_id)
-                if ability_peer > 0:
-                    survival_snapshot.rpc_id(ability_peer, ability_stats.duplicate(true))
-                elif multiplayer.multiplayer_peer == null and target_id == "offline_player":
-                    survival_snapshot_received.emit(ability_stats.duplicate(true))
+                var victims: Array[String] = []
+                if ability_radius > 0.0:
+                    for candidate_id in player_ids:
+                        var candidate_position := _to_vector3(player_positions[candidate_id])
+                        if position.distance_to(candidate_position) <= ability_radius:
+                            victims.append(str(candidate_id))
+                else:
+                    victims.append(target_id)
+                if not victims.is_empty():
+                    entry["ability_ready_at"] = now_ability + ability_cooldown
+                    entry["last_ability"] = ability_name
+                    entry["ability_count"] = int(entry.get("ability_count", 0)) + 1
+                    for victim_id in victims:
+                        var ability_stats: Dictionary = survival_stats.get(victim_id, {})
+                        ability_stats["health"] = maxf(0.0, float(ability_stats.get("health", 100.0)) - ability_damage)
+                        survival_stats[victim_id] = ability_stats
+                        var ability_peer := _peer_for_account(victim_id)
+                        if ability_peer > 0:
+                            survival_snapshot.rpc_id(ability_peer, ability_stats.duplicate(true))
+                        elif multiplayer.multiplayer_peer == null and victim_id == "offline_player":
+                            survival_snapshot_received.emit(ability_stats.duplicate(true))
         entry["position"] = [position.x, position.y, position.z]
         structures[creature_id] = entry
         if multiplayer.multiplayer_peer != null and multiplayer.is_server():
