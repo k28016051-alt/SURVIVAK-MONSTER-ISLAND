@@ -618,6 +618,11 @@ func reset_for_monthly_wipe() -> void:
 func monthly_wipe_notice() -> void:
     monthly_wipe_received.emit()
 
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+        if multiplayer.is_server():
+            _save_world()
+
 func save_now() -> void:
     if multiplayer.is_server():
         _save_world()
