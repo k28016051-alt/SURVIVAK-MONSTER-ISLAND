@@ -24,6 +24,25 @@ func _ready() -> void:
     if _torso == null:
         push_warning("SURVIVAK: survivor torso was not created; fallback capsule should remain visible.")
 
+func set_equipped_item(item_id: String) -> void:
+    if not is_instance_valid(_right_arm):
+        return
+    var old_item := _right_arm.get_node_or_null("HeldItem")
+    if old_item != null:
+        old_item.queue_free()
+    if item_id.is_empty():
+        return
+    var prop_script = load("res://Scripts/prop_visuals.gd")
+    var held: Node3D
+    if item_id in ["pickaxe", "hatchet"]:
+        held = prop_script.create_tool(item_id)
+    else:
+        held = prop_script.create_weapon(item_id)
+    held.name = "HeldItem"
+    held.position = Vector3(0.0, -0.66, -0.13)
+    held.rotation = Vector3(0.0, deg_to_rad(90.0), deg_to_rad(8.0))
+    held.scale = Vector3.ONE * 0.48
+    _right_arm.add_child(held)
 func play_action(action: String = "attack") -> void:
     _action_kind = action
     _action_timer = _action_duration
