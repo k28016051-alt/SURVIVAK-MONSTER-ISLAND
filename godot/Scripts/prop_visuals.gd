@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
+const RockVisuals = preload("res://Scripts/rock_visuals.gd")
 ## Набор процедурных низкополигональных моделей ресурсов, оружия и построек.
 
 static func _mat(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
