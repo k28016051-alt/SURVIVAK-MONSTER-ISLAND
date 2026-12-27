@@ -403,6 +403,9 @@ func _create_trees() -> void:
         var distance := sqrt(_rng.randf()) * island_radius * 0.72
         var x := cos(angle) * distance
         var z := sin(angle) * distance
+        # Keep a broad, unobstructed starter clearing around the player spawn.
+        if Vector2(x, z - 16.0).length() < 20.0:
+            continue
         var height := _rng.randf_range(2.7, 4.1)
         var trunk := MeshInstance3D.new()
         var trunk_mesh := CylinderMesh.new()
