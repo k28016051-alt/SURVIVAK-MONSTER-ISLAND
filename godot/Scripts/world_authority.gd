@@ -16,6 +16,7 @@ var structures: Dictionary = {}
 var player_positions: Dictionary = {}
 var player_inventories: Dictionary = {}
 var action_times: Dictionary = {}
+var player_ability_times: Dictionary = {}
 var movement_inputs: Dictionary = {}
 var movement_input_times: Dictionary = {}
 var survival_stats: Dictionary = {}
@@ -912,6 +913,63 @@ func request_upgrade_building(structure_id: String) -> void:
     player_inventories[account_id] = inventory
     inventory_snapshot.rpc_id(peer_id, inventory.duplicate(true))
     _publish_structure(structure_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_player_ability(ability_id: String) -> void:
+    if not _is_authority():
+        return
+    var peer_id := multiplayer.get_remote_sender_id()
+    var account_id := "offline_player" if peer_id == 0 and multiplayer.multiplayer_peer == null else _account_for_peer(peer_id)
+    if account_id.is_empty() or not player_positions.has(account_id):
+        return
+    var cooldowns := {"heal": 22.0, "shockwave": 14.0, "dash": 9.0}
+    if not cooldowns.has(ability_id):
+        return
+    var now := Time.get_ticks_msec() / 1000.0
+    var cooldown_key := account_id + ":" + ability_id
+    if now < float(player_ability_times.get(cooldown_key, 0.0)):
+        return
+    var stats: Dictionary = survival_stats.get(account_id, {"health": 100.0, "hunger": 100.0, "thirst": 100.0})
+    var player_position := _to_vector3(player_positions[account_id])
+    if ability_id == "heal":
+        if float(stats.get("health", 100.0)) >= 100.0:
+            return
+        stats["health"] = minf(100.0, float(stats.get("health", 100.0)) + 35.0)
+    elif ability_id == "shockwave":
+        var hit_count := 0
+        for creature_id in structures.keys():
+            var entry: Dictionary = structures[creature_id]
+            var kind := str(entry.get("kind", ""))
+            if not ["dinosaur", "bear", "lion", "leviathan", "godzilla", "baby_godzilla", "raptor", "triceratops", "spinosaurus", "pteranodon", "boss_dragon", "boss_titan"].has(kind):
+                continue
+            if str(entry.get("owner", "wild")) != "wild":
+                continue
+            var target_position := _to_vector3(entry.get("position", [0.0, 0.0, 0.0]))
+            if player_position.distance_to(target_position) > 8.0:
+                continue
+            entry["health"] = float(entry.get("health", 100.0)) - 65.0
+            if float(entry["health"]) <= 0.0:
+                structures.erase(creature_id)
+                if peer_id > 0:
+                    structure_removed.rpc(str(creature_id))
+                else:
+                    structure_removed_received.emit(str(creature_id))
+            else:
+                structures[creature_id] = entry
+                _publish_structure(str(creature_id))
+            hit_count += 1
+        if hit_count == 0:
+            return
+    elif ability_id == "dash":
+        # Cooldown is server-controlled; the local controller applies the forward impulse.
+        pass
+    survival_stats[account_id] = stats
+    player_ability_times[cooldown_key] = now + float(cooldowns[ability_id])
+    if peer_id > 0:
+        survival_snapshot.rpc_id(peer_id, stats.duplicate(true))
+    else:
+        survival_snapshot_received.emit(stats.duplicate(true))
+    _save_world()
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_weapon_attack(target_id: String, weapon_id: String) -> void:
