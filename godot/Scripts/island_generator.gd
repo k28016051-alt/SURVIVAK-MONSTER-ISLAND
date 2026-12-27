@@ -3,12 +3,12 @@ extends Node3D
 const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 ## Мобильный процедурный остров: холмы, берег, джунгли, скалы, пещерный вход и мелководный риф.
 @export var island_radius := 92.0
-@export var hill_count := 16
-@export var tree_count := 58
-@export var rock_count := 34
-@export var rock_scatter_count := 150
+@export var hill_count := 18
+@export var tree_count := 64
+@export var rock_count := 38
+@export var rock_scatter_count := 168
 @export var coastal_boulder_count := 48
-@export var grass_instance_count := 640
+@export var grass_instance_count := 700
 var _rng := RandomNumberGenerator.new()
 var _foliage_shader: Shader
 
