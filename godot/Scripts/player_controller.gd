@@ -143,8 +143,11 @@ func _create_inventory_hud() -> void:
     toggle.pressed.connect(_toggle_inventory)
     layer.add_child(toggle)
     _inventory_panel = PanelContainer.new()
-    _inventory_panel.position = Vector2(150, 70)
-    _inventory_panel.custom_minimum_size = Vector2(690, 470)
+    _inventory_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _inventory_panel.offset_left = 10.0
+    _inventory_panel.offset_top = 58.0
+    _inventory_panel.offset_right = -10.0
+    _inventory_panel.offset_bottom = -58.0
     _inventory_panel.visible = false
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.035, 0.055, 0.065, 0.96)
@@ -177,7 +180,7 @@ func _create_inventory_hud() -> void:
     body.add_theme_constant_override("separation", 12)
     root.add_child(body)
     var left := VBoxContainer.new()
-    left.custom_minimum_size = Vector2(380, 0)
+    left.custom_minimum_size = Vector2(0, 0)
     left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     body.add_child(left)
     var section := Label.new()
@@ -189,17 +192,19 @@ func _create_inventory_hud() -> void:
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     left.add_child(scroll)
     _inventory_grid = GridContainer.new()
-    _inventory_grid.columns = 4
+    _inventory_grid.columns = 2 if get_viewport_rect().size.x < 650.0 else 4
     _inventory_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _inventory_grid.add_theme_constant_override("h_separation", 6)
     _inventory_grid.add_theme_constant_override("v_separation", 6)
     scroll.add_child(_inventory_grid)
     var right := VBoxContainer.new()
-    right.custom_minimum_size = Vector2(240, 0)
+    right.custom_minimum_size = Vector2(0, 0)
+    right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     right.add_theme_constant_override("separation", 8)
     body.add_child(right)
     var preview_frame := PanelContainer.new()
-    preview_frame.custom_minimum_size = Vector2(230, 245)
+    preview_frame.custom_minimum_size = Vector2(140, 190)
+    preview_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
     right.add_child(preview_frame)
     var preview_style := StyleBoxFlat.new()
     preview_style.bg_color = Color(0.07, 0.11, 0.13, 1.0)
@@ -282,7 +287,8 @@ func _refresh_inventory_grid() -> void:
     for item_id in item_names.keys():
         var amount := int(inventory.get(item_id, 0))
         var slot := Button.new()
-        slot.custom_minimum_size = Vector2(82, 66)
+        var slot_width := 72.0 if get_viewport_rect().size.x < 650.0 else 82.0
+        slot.custom_minimum_size = Vector2(slot_width, 62)
         slot.text = "%s\n× %d" % [item_names[item_id], amount]
         slot.add_theme_font_size_override("font_size", 11)
         slot.modulate = Color(1.0, 1.0, 1.0, 1.0) if amount > 0 else Color(0.55, 0.6, 0.62, 0.7)
