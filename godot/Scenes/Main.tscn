@@ -32,9 +32,13 @@ fog_enabled = true
 fog_light_color = Color(0.55, 0.66, 0.69, 1)
 fog_density = 0.00085
 glow_enabled = true
-glow_intensity = 0.44
-glow_bloom = 0.10
-glow_hdr_threshold = 1.15
+glow_intensity = 0.38
+glow_bloom = 0.12
+glow_hdr_threshold = 1.22
+adjustment_enabled = true
+adjustment_brightness = 1.02
+adjustment_contrast = 1.08
+adjustment_saturation = 1.10
 
 [sub_resource type="PlaneMesh" id="GroundMesh"]
 size = Vector2(220, 220)
