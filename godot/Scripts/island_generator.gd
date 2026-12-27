@@ -201,7 +201,7 @@ func _create_ocean() -> void:
     mesh.subdivide_width = 64
     mesh.subdivide_depth = 64
     water.mesh = mesh
-    water.position.y = -1.7
+    water.position.y = -4.2
     var water_shader := Shader.new()
     water_shader.code = """
 shader_type spatial;
@@ -363,7 +363,7 @@ func _create_hills() -> void:
     # Скальные холмы собираются из фасеточных валунов, а не гладких сфер.
     for i in hill_count:
         var hill := MeshInstance3D.new()
-        var radius := _rng.randf_range(4.0, 8.0)
+        var radius := _rng.randf_range(2.8, 5.2)
         var height := radius * _rng.randf_range(0.85, 1.25)
         hill.mesh = RockVisuals.create_rock_mesh(radius, height, i + 401)
         var angle := _rng.randf_range(0.0, TAU)
@@ -387,8 +387,8 @@ func _create_hills() -> void:
     # Дальняя горная гряда с отдельными острыми вершинами.
     for i in 5:
         var peak := MeshInstance3D.new()
-        var peak_radius := _rng.randf_range(9.0, 14.0)
-        var peak_height := _rng.randf_range(20.0, 31.0)
+        var peak_radius := _rng.randf_range(6.0, 9.0)
+        var peak_height := _rng.randf_range(11.0, 17.0)
         peak.mesh = RockVisuals.create_rock_mesh(peak_radius, peak_height, i + 901)
         var angle := TAU * float(i) / 5.0
         var px := cos(angle) * 48.0
@@ -853,7 +853,7 @@ func _create_rocks() -> void:
         var rock_height := radius * _rng.randf_range(0.72, 1.18)
         rock.mesh = RockVisuals.create_rock_mesh(radius, rock_height, i + 71)
         var angle := _rng.randf_range(0.0, TAU)
-        var distance := _rng.randf_range(5.0, island_radius * 0.8)
+        var distance := _rng.randf_range(12.0, island_radius * 0.8)
         var rock_x := cos(angle) * distance
         var rock_z := sin(angle) * distance
         rock.position = Vector3(rock_x, _terrain_height(rock_x, rock_z) + rock_height * 0.36, rock_z)
