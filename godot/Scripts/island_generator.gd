@@ -286,7 +286,7 @@ func _create_trees() -> void:
             var branch_side := -1.0 if branch_index % 2 == 0 else 1.0
             branch.position = Vector3(x + branch_side * 0.48, ground_y + height * (0.48 + float(branch_index) * 0.09), z + _rng.randf_range(-0.22, 0.22))
             branch.rotation.z = branch_side * _rng.randf_range(0.52, 0.90)
-            branch.rotation.x = _rng.randf_range(-0.28, 0.28)
+            branch.rotation.x = _rng.randf_range(-0.34, 0.34)
             branch.material_override = _material(Color(0.22, 0.115, 0.06))
             add_child(branch)
         var foliage_color := Color(0.075, _rng.randf_range(0.23, 0.36), 0.095)
@@ -300,7 +300,7 @@ func _create_trees() -> void:
                 crown_mesh.radial_segments = 13
                 crown_mesh.rings = 8
                 crown_mesh.radius = tier_radius * _rng.randf_range(0.66, 0.88)
-                crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.82, 1.18)
+                crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.88, 1.22)
                 crown.mesh = crown_mesh
                 var cluster_angle := TAU * float(cluster_index) / 4.0 + _rng.randf_range(-0.3, 0.3)
                 var cluster_offset := Vector3(cos(cluster_angle) * tier_radius * 0.34, _rng.randf_range(-0.16, 0.16), sin(cluster_angle) * tier_radius * 0.34)
@@ -495,11 +495,11 @@ func _create_rocks() -> void:
     for i in rock_count:
         var rock := MeshInstance3D.new()
         var mesh := CylinderMesh.new()
-        var radius := _rng.randf_range(0.55, 1.85)
-        mesh.radial_segments = _rng.randi_range(6, 8)
-        mesh.top_radius = radius * _rng.randf_range(0.28, 0.62)
+        var radius := _rng.randf_range(0.62, 2.05)
+        mesh.radial_segments = _rng.randi_range(7, 9)
+        mesh.top_radius = radius * _rng.randf_range(0.24, 0.58)
         mesh.bottom_radius = radius * _rng.randf_range(0.82, 1.18)
-        mesh.height = radius * _rng.randf_range(0.75, 1.35)
+        mesh.height = radius * _rng.randf_range(0.82, 1.42)
         rock.mesh = mesh
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(5.0, island_radius * 0.8)
@@ -520,7 +520,7 @@ func _create_rock_scatter() -> void:
     pebble_mesh.top_radius = 0.58
     pebble_mesh.bottom_radius = 1.0
     pebble_mesh.height = 1.15
-    pebble_mesh.radial_segments = 7
+    pebble_mesh.radial_segments = 8
     scatter.multimesh = MultiMesh.new()
     scatter.multimesh.transform_format = MultiMesh.TRANSFORM_3D
     scatter.multimesh.mesh = pebble_mesh
@@ -530,7 +530,7 @@ func _create_rock_scatter() -> void:
         var distance := _rng.randf_range(12.0, island_radius * 0.86)
         var pebble_x := cos(angle) * distance
         var pebble_z := sin(angle) * distance
-        var size := _rng.randf_range(0.12, 0.42)
+        var size := _rng.randf_range(0.14, 0.46)
         var pebble_scale := Vector3(size * _rng.randf_range(0.8, 1.5), size * _rng.randf_range(0.45, 0.85), size * _rng.randf_range(0.8, 1.4))
         var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(pebble_scale)
         var pebble_y := _terrain_height(pebble_x, pebble_z) + size * 0.20
@@ -649,14 +649,14 @@ func _create_coastal_boulders() -> void:
     add_child(boulders)
 
 func _create_underwater_reef() -> void:
-    for i in 12:
-        var angle := TAU * float(i) / 12.0
+    for i in 14:
+        var angle := TAU * float(i) / 14.0
         var distance := _rng.randf_range(87.0, 105.0)
         var reef := MeshInstance3D.new()
         var mesh := SphereMesh.new()
         mesh.radial_segments = 7
         mesh.rings = 4
-        mesh.radius = _rng.randf_range(1.2, 2.8)
+        mesh.radius = _rng.randf_range(1.35, 3.0)
         mesh.height = mesh.radius * 1.4
         reef.mesh = mesh
         reef.position = Vector3(cos(angle) * distance, -3.1, sin(angle) * distance)
