@@ -274,7 +274,7 @@ func _spawn_local_player() -> void:
     # Стартовая площадка вынесена на пологую южную террасу острова.
     # Центральная вершина остаётся частью пейзажа, а не закрывает игрока и камеру.
     var spawn_x: float = 0.0
-    var spawn_z: float = 16.0
+    var spawn_z: float = 30.0
     var spawn_height: float = 0.28
     var island := get_node_or_null("World")
     if island != null and island.has_method("get_terrain_height"):
