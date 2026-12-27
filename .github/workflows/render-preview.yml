@@ -34,6 +34,9 @@ jobs:
           mkdir -p preview
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --script res://Scripts/capture_preview.gd --rendering-method gl_compatibility --resolution 1280x720
           test -s preview/survivak-current.png
+          screenshot_bytes="$(stat -c%s preview/survivak-current.png)"
+          echo "Preview PNG size: ${screenshot_bytes} bytes"
+          test "$screenshot_bytes" -gt 50000
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
