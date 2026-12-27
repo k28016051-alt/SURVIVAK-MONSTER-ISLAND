@@ -7,12 +7,17 @@ extends CharacterBody3D
 @export var detection_range := 28.0
 @export var attack_range := 3.0
 @export var attack_cooldown := 1.4
+@export var attack_windup := 0.32
+@export var attack_damage := 18.0
 @export var use_run := true
 @onready var agent: NavigationAgent3D = get_node_or_null("NavigationAgent3D")
 var _target: Node3D
 var _attack_timer := 0.0
+var _attack_windup_timer := 0.0
 var _state := "Idle"
 var _visual: Node3D
+var _target_scan_elapsed := 0.0
+var _repath_elapsed := 0.0
 
 func _ready() -> void:
     _visual = get_node_or_null("VisualRoot") as Node3D
@@ -28,28 +33,44 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     _attack_timer = maxf(0.0, _attack_timer - delta)
-    if not is_instance_valid(_target) or not _target.is_inside_tree():
+    _target_scan_elapsed += delta
+    if not is_instance_valid(_target) or not _target.is_inside_tree() or _target_scan_elapsed >= 1.2:
         _find_target()
+        _target_scan_elapsed = 0.0
     if not is_instance_valid(_target):
+        _attack_windup_timer = 0.0
         _set_state("Idle")
         _apply_motion(Vector3.ZERO, delta)
         return
     var distance := global_position.distance_to(_target.global_position)
     if distance > detection_range:
+        _attack_windup_timer = 0.0
+        _target = null
         _set_state("Idle")
         _apply_motion(Vector3.ZERO, delta)
         return
     if distance <= attack_range:
         _set_state("Attack")
         _apply_motion(Vector3.ZERO, delta)
-        if _attack_timer <= 0.0:
+        if _attack_windup_timer > 0.0:
+            _attack_windup_timer = maxf(0.0, _attack_windup_timer - delta)
+            if _attack_windup_timer <= 0.0 and is_instance_valid(_target):
+                var final_distance := global_position.distance_to(_target.global_position)
+                if final_distance <= attack_range * 1.15:
+                    if _target.has_method("receive_creature_attack"):
+                        _target.call("receive_creature_attack", attack_damage)
+                    elif _target.has_method("take_damage"):
+                        _target.call("take_damage", attack_damage)
+        elif _attack_timer <= 0.0:
             _attack_timer = attack_cooldown
-            if _target.has_method("receive_creature_attack"):
-                _target.call("receive_creature_attack", 18.0)
-            elif _target.has_method("take_damage"):
-                _target.call("take_damage", 18.0)
+            _attack_windup_timer = maxf(0.12, attack_windup)
         return
-    agent.target_position = _target.global_position
+    else:
+        _attack_windup_timer = 0.0
+    _repath_elapsed += delta
+    if _repath_elapsed >= 0.35:
+        agent.target_position = _target.global_position
+        _repath_elapsed = 0.0
     var next_point := agent.get_next_path_position()
     var direction := next_point - global_position
     direction.y = 0.0
@@ -75,13 +96,15 @@ func _apply_motion(horizontal: Vector3, delta: float) -> void:
         _visual.position.y = lerpf(_visual.position.y, bob, minf(delta * 7.0, 1.0))
 
 func _find_target() -> void:
-    var nearest := INF
+    var nearest := detection_range * detection_range
+    _target = null
     for candidate in get_tree().get_nodes_in_group(target_group):
-        if candidate is Node3D:
+        if candidate is Node3D and candidate.is_inside_tree():
             var d := global_position.distance_squared_to(candidate.global_position)
-            if d < nearest:
+            if d <= nearest:
                 nearest = d
                 _target = candidate
+    _repath_elapsed = 0.35
 
 func _set_state(next_state: String) -> void:
     if _state == next_state:

@@ -18,8 +18,15 @@ static func create(kind: String) -> Node3D:
         "triceratops":
             _build_species(root, Color(0.46, 0.34, 0.19), 1.05, false)
             _build_triceratops_details(root)
-        "stegosaurus", "brachiosaurus", "ankylosaurus":
-            _build_species(root, Color(0.28, 0.39, 0.22), 1.12, true)
+        "stegosaurus":
+            _build_species(root, Color(0.28, 0.39, 0.22), 1.12, false)
+            _build_stegosaurus_details(root)
+        "brachiosaurus":
+            _build_species(root, Color(0.36, 0.48, 0.29), 1.12, false)
+            _build_brachiosaurus_details(root)
+        "ankylosaurus":
+            _build_species(root, Color(0.31, 0.38, 0.24), 1.12, false)
+            _build_ankylosaurus_details(root)
         "parasaurolophus":
             _build_species(root, Color(0.34, 0.46, 0.28), 1.08, false)
             _build_parasaurolophus_details(root)
@@ -219,6 +226,41 @@ static func _build_species(root: Node3D, skin: Color, size: float, spiked: bool)
     if size > 1.5:
         for side in [-1.0, 1.0]:
             _sphere(root, Vector3(side * 0.25, 1.82, -1.20) * size, Vector3(0.13, 0.10, 0.12) * size, Color(0.92, 0.15, 0.04))
+
+
+static func _build_stegosaurus_details(root: Node3D) -> void:
+    var plate_color := Color(0.78, 0.48, 0.20)
+    var plate_edge := Color(0.42, 0.24, 0.12)
+    for i in 8:
+        var z := -0.82 + float(i) * 0.34
+        var y := 2.03 - float(i) * 0.055
+        var side := -1.0 if i % 2 == 0 else 1.0
+        _sphere(root, Vector3(side * 0.12, y, z), Vector3(0.12, 0.34, 0.23), plate_edge)
+        _cone(root, Vector3(side * 0.12, y + 0.10, z), Vector3(0.18, 0.48, 0.20), plate_color, Vector3(0.0, 0.0, side * -0.10))
+    for side in [-1.0, 1.0]:
+        for i in 2:
+            _cone(root, Vector3(side * 0.13, 1.42, 1.72 + float(i) * 0.28), Vector3(0.10, 0.34, 0.10), Color(0.78, 0.68, 0.48), Vector3(PI * 0.5, 0.0, side * -0.18))
+
+static func _build_brachiosaurus_details(root: Node3D) -> void:
+    var neck_color := Color(0.36, 0.48, 0.29)
+    _capsule(root, Vector3(0.0, 2.48, -0.78), Vector3(0.48, 2.10, 0.48), neck_color, Vector3(0.22, 0.0, 0.0))
+    _sphere(root, Vector3(0.0, 3.48, -1.18), Vector3(0.43, 0.38, 0.52), neck_color)
+    _sphere(root, Vector3(0.0, 3.36, -1.58), Vector3(0.34, 0.18, 0.28), neck_color.lightened(0.08))
+    for side in [-1.0, 1.0]:
+        _sphere(root, Vector3(side * 0.29, 3.55, -1.38), Vector3(0.065, 0.07, 0.06), Color(0.92, 0.72, 0.18))
+        _sphere(root, Vector3(side * 0.29, 3.55, -1.43), Vector3(0.026, 0.04, 0.025), Color(0.025, 0.02, 0.015))
+
+static func _build_ankylosaurus_details(root: Node3D) -> void:
+    var armor := Color(0.48, 0.43, 0.29)
+    for side in [-1.0, 1.0]:
+        for row in 3:
+            for i in 3:
+                var z := -0.52 + float(i) * 0.48
+                var y := 1.48 + float(row) * 0.20
+                _sphere(root, Vector3(side * 0.58, y, z), Vector3(0.17, 0.15, 0.20), armor.lightened(float((i + row) % 2) * 0.08))
+        _cone(root, Vector3(side * 0.62, 1.32, 0.62), Vector3(0.13, 0.34, 0.13), armor, Vector3(0.0, 0.0, side * -0.35))
+    _capsule(root, Vector3(0.0, 1.12, 1.52), Vector3(0.28, 0.90, 0.28), Color(0.31, 0.35, 0.24), Vector3(PI * 0.5, 0.0, 0.0))
+    _sphere(root, Vector3(0.0, 1.08, 2.02), Vector3(0.38, 0.34, 0.42), armor.darkened(0.08))
 
 static func _build_dragon_details(root: Node3D) -> void:
     var hide := Color(0.30, 0.075, 0.055)

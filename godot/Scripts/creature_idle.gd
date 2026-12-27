@@ -61,9 +61,10 @@ func _ready() -> void:
 
 func play_ability(ability_name: String) -> void:
     _spawn_ability_pulse(ability_name)
-    if _animation_player == null:
-        return
     var normalized := ability_name.to_lower()
+    if _animation_player == null:
+        _play_procedural_windup(normalized)
+        return
     var preferred := "Attack"
     if "breath" in normalized or "roar" in normalized or "seismic" in normalized or "tidal" in normalized or "sonic_call" in normalized:
         preferred = "Roar"
@@ -105,6 +106,25 @@ func set_creature_state(next_state: String) -> void:
             _animation_player.play(mapped)
         elif not _animation_player.is_playing() or _animation_player.current_animation != mapped:
             _animation_player.play(mapped)
+
+func _play_procedural_windup(normalized: String) -> void:
+    # Procedural creatures still show a readable anticipation and strike without a rig.
+    var is_heavy := "stomp" in normalized or "tail" in normalized or "seismic" in normalized or "horn" in normalized or "charge" in normalized
+    var is_breath := "breath" in normalized or "atomic" in normalized or "inferno" in normalized or "venom" in normalized or "tidal" in normalized
+    var head_target := _head_rotation + Vector3(-0.18 if is_breath else 0.12, 0.0, 0.0)
+    if _head_part != null:
+        var head_tween := create_tween()
+        head_tween.tween_property(_head_part, "rotation", head_target, 0.16)
+        head_tween.tween_property(_head_part, "rotation", _head_rotation + Vector3(0.10, 0.0, 0.0), 0.12)
+        head_tween.tween_property(_head_part, "rotation", _head_rotation, 0.20)
+    if _breathing_part != null:
+        var base_scale := _breathing_scale
+        var windup_scale := Vector3(base_scale.x * 0.96, base_scale.y * 1.035, base_scale.z * 0.96)
+        var strike_scale := Vector3(base_scale.x * (1.07 if is_heavy else 1.035), base_scale.y * 0.96, base_scale.z * 1.06)
+        var body_tween := create_tween()
+        body_tween.tween_property(_breathing_part, "scale", windup_scale, 0.16)
+        body_tween.tween_property(_breathing_part, "scale", strike_scale, 0.12)
+        body_tween.tween_property(_breathing_part, "scale", base_scale, 0.24)
 
 func _spawn_ability_pulse(ability_name: String) -> void:
     var normalized := ability_name.to_lower()
