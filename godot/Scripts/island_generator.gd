@@ -1438,6 +1438,12 @@ func _create_imported_asset_pass() -> void:
     _spawn_imported_asset("res://Assets/Imported/Quaternius/survival_pack/Tent.glb", Vector3(-5.0, _terrain_height(-5.0, 4.0), 4.0), 1.15, -0.5)
 
 
+func _biome_vertex(point: Vector2, radius: float) -> Vector3:
+    var distance := point.length()
+    var edge := clampf(1.0 - distance / radius, 0.0, 1.0)
+    var height := 0.35 + pow(edge, 0.72) * 4.8 + sin(point.x * 0.11) * cos(point.y * 0.09) * 0.22
+    return Vector3(point.x, height, point.y)
+
 func _create_biome_island(center: Vector2, radius: float, surface_color: Color, island_name: String) -> void:
     # Compact satellite landmass: one mesh and one collider, suitable for mobile rendering.
     var tool := SurfaceTool.new()
@@ -1449,20 +1455,17 @@ func _create_biome_island(center: Vector2, radius: float, surface_color: Color, 
             var x1 := -radius + (2.0 * radius * float(xi + 1) / float(cells))
             var z0 := -radius + (2.0 * radius * float(zi) / float(cells))
             var z1 := -radius + (2.0 * radius * float(zi + 1) / float(cells))
-            var corners := [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1)]
-            var p := corners.map(func(v: Vector2) -> Vector3:
-                var d := v.length()
-                var edge := clampf(1.0 - d / radius, 0.0, 1.0)
-                var h := 0.35 + pow(edge, 0.72) * 4.8 + sin(v.x * 0.11) * cos(v.y * 0.09) * 0.22
-                return Vector3(v.x, h, v.y)
-            )
-            if corners[0].length() <= radius and corners[3].length() <= radius:
-                tool.add_vertex(p[0])
-                tool.add_vertex(p[2])
-                tool.add_vertex(p[1])
-                tool.add_vertex(p[2])
-                tool.add_vertex(p[3])
-                tool.add_vertex(p[1])
+            var p00 := Vector2(x0, z0)
+            var p10 := Vector2(x1, z0)
+            var p01 := Vector2(x0, z1)
+            var p11 := Vector2(x1, z1)
+            if p00.length() <= radius and p11.length() <= radius:
+                tool.add_vertex(_biome_vertex(p00, radius))
+                tool.add_vertex(_biome_vertex(p01, radius))
+                tool.add_vertex(_biome_vertex(p10, radius))
+                tool.add_vertex(_biome_vertex(p01, radius))
+                tool.add_vertex(_biome_vertex(p11, radius))
+                tool.add_vertex(_biome_vertex(p10, radius))
     tool.generate_normals()
     var mesh := tool.commit()
     var mat := StandardMaterial3D.new()
