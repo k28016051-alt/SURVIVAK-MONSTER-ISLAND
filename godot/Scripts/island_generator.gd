@@ -35,6 +35,7 @@ func _ready() -> void:
     _create_ground_detail_pass()
     _create_cave_entrance()
     _create_underwater_reef()
+    _create_imported_asset_pass()
     _create_survivor_road()
     _create_starter_camp()
     print("SURVIVAK WORLD READY: terrain, ocean, forest, rocks, ore, reef, road and starter camp created.")
@@ -1374,6 +1375,66 @@ func _create_ground_detail_pass() -> void:
 
 func _material(color: Color) -> StandardMaterial3D:
     return SurfaceMaterials.make(color, 0.9, 0.0, Vector3(3.5, 3.5, 3.5))
+
+func _spawn_imported_asset(path: String, world_position: Vector3, scale_value: float, yaw: float = 0.0) -> Node3D:
+    if not ResourceLoader.exists(path):
+        return null
+    var packed := load(path) as PackedScene
+    if packed == null:
+        return null
+    var instance := packed.instantiate() as Node3D
+    if instance == null:
+        return null
+    instance.position = world_position
+    instance.rotation.y = yaw
+    instance.scale = Vector3.ONE * scale_value
+    instance.set_meta("source_asset", "Quaternius CC0")
+    for child in instance.find_children("*", "GeometryInstance3D", true, false):
+        var geometry := child as GeometryInstance3D
+        if geometry != null:
+            geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    add_child(instance)
+    return instance
+
+func _create_imported_asset_pass() -> void:
+    # Реальные CC0-модели дополняют процедурный мир; если пак не установлен,
+    # остаются прежние процедурные деревья, скалы и предметы.
+    for i in 18:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(16.0, island_radius * 0.68)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var species := "CommonTree" if i % 3 != 0 else "PineTree"
+        var variant := _rng.randi_range(1, 5)
+        var path := "res://Assets/Imported/Quaternius/nature_pack/%s_%d.glb" % [species, variant]
+        _spawn_imported_asset(path, Vector3(x, _terrain_height(x, z), z), _rng.randf_range(1.7, 2.35), _rng.randf_range(0.0, TAU))
+    for i in 6:
+        var angle := TAU * float(i) / 6.0 + 0.22
+        var x := cos(angle) * _rng.randf_range(61.0, 72.0)
+        var z := sin(angle) * 66.0
+        var variant := _rng.randi_range(1, 4)
+        var path := "res://Assets/Imported/Quaternius/nature_pack/PalmTree_%d.glb" % variant
+        _spawn_imported_asset(path, Vector3(x, _terrain_height(x, z), z), 2.2, -angle)
+    for i in 14:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(8.0, island_radius * 0.78)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var variant := _rng.randi_range(1, 7)
+        var path := "res://Assets/Imported/Quaternius/nature_pack/Rock_%d.glb" % variant
+        _spawn_imported_asset(path, Vector3(x, _terrain_height(x, z), z), _rng.randf_range(0.75, 1.45), _rng.randf_range(0.0, TAU))
+    for i in 12:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(10.0, island_radius * 0.70)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var variant := _rng.randi_range(1, 2)
+        var path := "res://Assets/Imported/Quaternius/nature_pack/Bush_%d.glb" % variant
+        _spawn_imported_asset(path, Vector3(x, _terrain_height(x, z), z), _rng.randf_range(0.75, 1.25), _rng.randf_range(0.0, TAU))
+    # Декорации стартового лагеря: бочки, ящики и походная палатка.
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/medieval_village_pack/Barrel.glb", Vector3(5.5, _terrain_height(5.5, 3.0), 3.0), 0.85, 0.4)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/medieval_village_pack/Crate.glb", Vector3(7.0, _terrain_height(7.0, 4.0), 4.0), 0.95, 1.1)
+    _spawn_imported_asset("res://Assets/Imported/Quaternius/survival_pack/Tent.glb", Vector3(-5.0, _terrain_height(-5.0, 4.0), 4.0), 1.15, -0.5)
 
 func _create_survivor_road() -> void:
     # Dirt-and-gravel route from the beach spawn to the first camp.
