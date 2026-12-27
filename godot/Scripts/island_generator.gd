@@ -1444,7 +1444,25 @@ func _biome_vertex(point: Vector2, radius: float) -> Vector3:
     var height := 0.35 + pow(edge, 0.72) * 4.8 + sin(point.x * 0.11) * cos(point.y * 0.09) * 0.22
     return Vector3(point.x, height, point.y)
 
-func _create_biome_island(center: Vector2, radius: float, surface_color: Color, island_name: String) -> void:
+func _ambientcg_surface_material(texture_id: String, tint: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.roughness = 0.96
+    var base := "res://Assets/Textures/AmbientCG/%s/%s_2K-JPG_" % [texture_id, texture_id]
+    var color_path := base + "Color.jpg"
+    var normal_path := base + "NormalGL.jpg"
+    var roughness_path := base + "Roughness.jpg"
+    if ResourceLoader.exists(color_path):
+        material.albedo_texture = load(color_path) as Texture2D
+    if ResourceLoader.exists(normal_path):
+        material.normal_enabled = true
+        material.normal_texture = load(normal_path) as Texture2D
+    if ResourceLoader.exists(roughness_path):
+        material.roughness_texture = load(roughness_path) as Texture2D
+    material.uv1_scale = Vector3(5.0, 5.0, 1.0)
+    return material
+
+func _create_biome_island(center: Vector2, radius: float, surface_color: Color, texture_id: String, island_name: String) -> void:
     # Compact satellite landmass: one mesh and one collider, suitable for mobile rendering.
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1460,17 +1478,21 @@ func _create_biome_island(center: Vector2, radius: float, surface_color: Color, 
             var p01 := Vector2(x0, z1)
             var p11 := Vector2(x1, z1)
             if p00.length() <= radius and p11.length() <= radius:
+                tool.set_uv(p00 / 8.0)
                 tool.add_vertex(_biome_vertex(p00, radius))
+                tool.set_uv(p01 / 8.0)
                 tool.add_vertex(_biome_vertex(p01, radius))
+                tool.set_uv(p10 / 8.0)
                 tool.add_vertex(_biome_vertex(p10, radius))
+                tool.set_uv(p01 / 8.0)
                 tool.add_vertex(_biome_vertex(p01, radius))
+                tool.set_uv(p11 / 8.0)
                 tool.add_vertex(_biome_vertex(p11, radius))
+                tool.set_uv(p10 / 8.0)
                 tool.add_vertex(_biome_vertex(p10, radius))
     tool.generate_normals()
     var mesh := tool.commit()
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = surface_color
-    mat.roughness = 0.96
+    var mat := _ambientcg_surface_material(texture_id, surface_color)
     mesh.surface_set_material(0, mat)
     var body := StaticBody3D.new()
     body.name = island_name
@@ -1489,10 +1511,10 @@ func _create_expansion_biomes() -> void:
     var snow := Vector2(-158.0, 0.0)
     var volcano := Vector2(0.0, 158.0)
     var reef := Vector2(0.0, -158.0)
-    _create_biome_island(military, 38.0, Color(0.24, 0.27, 0.28), "MilitaryBaseIsland")
-    _create_biome_island(snow, 38.0, Color(0.72, 0.82, 0.88), "SnowBiomeIsland")
-    _create_biome_island(volcano, 38.0, Color(0.19, 0.12, 0.105), "VolcanicBiomeIsland")
-    _create_biome_island(reef, 38.0, Color(0.10, 0.31, 0.34), "DeepReefIsland")
+    _create_biome_island(military, 38.0, Color(0.24, 0.27, 0.28), "Ground002", "MilitaryBaseIsland")
+    _create_biome_island(snow, 38.0, Color(0.72, 0.82, 0.88), "Snow012", "SnowBiomeIsland")
+    _create_biome_island(volcano, 38.0, Color(0.19, 0.12, 0.105), "Gravel023", "VolcanicBiomeIsland")
+    _create_biome_island(reef, 38.0, Color(0.10, 0.31, 0.34), "Ground078", "DeepReefIsland")
 
     # MILITARY BASE: barracks, hangar-like buildings, armored vehicles and supply props.
     _spawn_imported_asset("res://Assets/Imported/Quaternius/buildings_pack_2/Building1_Large.glb", Vector3(military.x, 3.4, military.y), 2.0, 0.0)
