@@ -26,16 +26,16 @@ func _process(delta: float) -> void:
     _apply_cycle()
 
 func _apply_cycle() -> void:
-    var daylight := clampf(sin((_time_of_day - 0.25) * TAU) * 0.5 + 0.5, 0.06, 1.0)
+    var daylight := clampf(sin((_time_of_day - 0.25) * TAU) * 0.5 + 0.5, 0.045, 1.0)
     if is_instance_valid(_sun):
         _sun.rotation_degrees.x = -90.0 * daylight + 8.0
         _sun.rotation_degrees.y = -32.0 + _time_of_day * 360.0
-        _sun.light_energy = lerpf(0.12, 1.25, daylight)
-        _sun.light_color = Color(0.58, 0.68, 0.92).lerp(Color(1.0, 0.88, 0.68), daylight)
+        _sun.light_energy = lerpf(0.10, 1.32, daylight)
+        _sun.light_color = Color(0.48, 0.58, 0.82).lerp(Color(1.0, 0.84, 0.64), daylight)
     if _environment == null:
         return
-    _environment.ambient_light_energy = lerpf(0.22, 0.82, daylight)
-    _environment.background_color = Color(0.025, 0.045, 0.095).lerp(Color(0.42, 0.66, 0.82), daylight)
+    _environment.ambient_light_energy = lerpf(0.18, 0.88, daylight)
+    _environment.background_color = Color(0.025, 0.045, 0.095).lerp(Color(0.48, 0.69, 0.84), daylight)
     # Обновляем реальный купол неба, чтобы рассвет и ночь меняли весь горизонт.
     if _environment.sky != null:
         var sky_material := _environment.sky.sky_material as ProceduralSkyMaterial
