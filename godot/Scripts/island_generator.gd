@@ -31,6 +31,7 @@ func _ready() -> void:
     _create_ore_deposits()
     _create_rock_scatter()
     _create_coastal_boulders()
+    _create_ground_detail_pass()
     _create_cave_entrance()
     _create_underwater_reef()
     _create_survivor_road()
@@ -1248,6 +1249,62 @@ func _create_starter_camp() -> void:
             add_child(crown)
 
     print("SURVIVAK STARTER CAMP: shelter, workbench, chest, campfire, torches, rocks and 12 trees.")
+
+func _create_ground_detail_pass() -> void:
+    # Mobile-friendly MultiMesh ground dressing: scattered pebbles and leaf litter
+    # break up large uninterrupted terrain areas without creating hundreds of nodes.
+    var pebble_mesh := SphereMesh.new()
+    pebble_mesh.radial_segments = 8
+    pebble_mesh.rings = 4
+    pebble_mesh.radius = 0.32
+    pebble_mesh.height = 0.24
+    pebble_mesh.material = _material(Color(0.27, 0.30, 0.28))
+    var pebble_multi := MultiMesh.new()
+    pebble_multi.transform_format = MultiMesh.TRANSFORM_3D
+    pebble_multi.mesh = pebble_mesh
+    pebble_multi.instance_count = 190
+    for i in pebble_multi.instance_count:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(22.0, 83.0)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var y := _terrain_height(x, z)
+        var pebble_scale := Vector3(
+            _rng.randf_range(0.45, 1.65),
+            _rng.randf_range(0.55, 1.25),
+            _rng.randf_range(0.55, 1.45)
+        )
+        var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(pebble_scale)
+        pebble_multi.set_instance_transform(i, Transform3D(basis, Vector3(x, y + 0.08, z)))
+    var pebble_instance := MultiMeshInstance3D.new()
+    pebble_instance.name = "GroundPebbleDetail"
+    pebble_instance.multimesh = pebble_multi
+    add_child(pebble_instance)
+
+    var leaf_mesh := SphereMesh.new()
+    leaf_mesh.radial_segments = 6
+    leaf_mesh.rings = 3
+    leaf_mesh.radius = 0.22
+    leaf_mesh.height = 0.07
+    leaf_mesh.material = _material(Color(0.22, 0.25, 0.09))
+    var leaf_multi := MultiMesh.new()
+    leaf_multi.transform_format = MultiMesh.TRANSFORM_3D
+    leaf_multi.mesh = leaf_mesh
+    leaf_multi.instance_count = 125
+    for i in leaf_multi.instance_count:
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(18.0, 78.0)
+        var x := cos(angle) * distance
+        var z := sin(angle) * distance
+        var y := _terrain_height(x, z)
+        var leaf_scale := Vector3(_rng.randf_range(1.0, 2.8), 1.0, _rng.randf_range(0.45, 1.1))
+        var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(leaf_scale)
+        leaf_multi.set_instance_transform(i, Transform3D(basis, Vector3(x, y + 0.035, z)))
+    var leaf_instance := MultiMeshInstance3D.new()
+    leaf_instance.name = "ForestLeafLitter"
+    leaf_instance.multimesh = leaf_multi
+    add_child(leaf_instance)
+    print("SURVIVAK DETAIL PASS: 190 terrain pebbles and 125 leaf-litter instances.")
 
 func _material(color: Color) -> StandardMaterial3D:
     return SurfaceMaterials.make(color, 0.9, 0.0, Vector3(3.5, 3.5, 3.5))
