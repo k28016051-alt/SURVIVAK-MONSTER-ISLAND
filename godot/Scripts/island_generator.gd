@@ -11,6 +11,7 @@ const SurfaceMaterials = preload("res://Scripts/surface_materials.gd")
 @export var grass_instance_count := 700
 var _rng := RandomNumberGenerator.new()
 var _foliage_shader: Shader
+var _bark_shader: Shader
 
 func _ready() -> void:
     _rng.seed = 734921
@@ -305,7 +306,7 @@ func _create_trees() -> void:
         trunk.mesh = trunk_mesh
         var ground_y := _terrain_height(x, z)
         trunk.position = Vector3(x, ground_y + height * 0.5, z)
-        trunk.material_override = _material(Color(0.25, 0.13, 0.07))
+        trunk.material_override = _bark_material(Color(0.25, 0.13, 0.07))
         add_child(trunk)
         # Корневые наплывы связывают ствол с землёй и убирают эффект столба.
         var root_flare := MeshInstance3D.new()
@@ -330,7 +331,7 @@ func _create_trees() -> void:
             branch.position = Vector3(x + branch_side * 0.48, ground_y + height * (0.48 + float(branch_index) * 0.09), z + _rng.randf_range(-0.22, 0.22))
             branch.rotation.z = branch_side * _rng.randf_range(0.52, 0.90)
             branch.rotation.x = _rng.randf_range(-0.34, 0.34)
-            branch.material_override = _material(Color(0.22, 0.115, 0.06))
+            branch.material_override = _bark_material(Color(0.22, 0.115, 0.06))
             add_child(branch)
         var foliage_color := Color(0.075, _rng.randf_range(0.23, 0.36), 0.095)
         for tier in 3:
@@ -352,6 +353,43 @@ func _create_trees() -> void:
                 crown.material_override = _foliage_material(foliage_color.lightened(float(tier) * 0.045 + float(cluster_index) * 0.012))
                 add_child(crown)
 
+
+func _bark_material(tint: Color) -> ShaderMaterial:
+    if _bark_shader == null:
+        _bark_shader = Shader.new()
+        _bark_shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 bark_tint : source_color;
+varying vec2 bark_uv;
+varying vec3 bark_local;
+float bark_hash(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 19.19);
+    return fract(p.x * p.y);
+}
+void vertex() {
+    bark_uv = UV;
+    bark_local = VERTEX;
+}
+void fragment() {
+    float long_grain = sin(bark_uv.y * 115.0 + sin(bark_uv.x * 23.0) * 2.8);
+    float split_lines = smoothstep(0.72, 0.96, abs(long_grain));
+    float knot_noise = bark_hash(floor(bark_uv * vec2(17.0, 9.0)));
+    float rough_bark = 0.82 + 0.12 * sin(bark_uv.y * 43.0 + bark_uv.x * 8.0) + 0.06 * knot_noise;
+    vec3 color = bark_tint.rgb * rough_bark;
+    color *= mix(0.68, 1.08, split_lines);
+    float moss = smoothstep(0.76, 0.96, bark_hash(floor(bark_uv * vec2(8.0, 5.0))));
+    color = mix(color, color * vec3(0.62, 1.12, 0.58), moss * 0.20);
+    ALBEDO = color;
+    ROUGHNESS = 0.94;
+    SPECULAR = 0.12;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = _bark_shader
+    material.set_shader_parameter("bark_tint", tint)
+    return material
 
 func _foliage_material(tint: Color) -> ShaderMaterial:
     if _foliage_shader == null:
