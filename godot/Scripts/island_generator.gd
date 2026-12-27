@@ -852,6 +852,56 @@ func _create_starter_camp() -> void:
     sign.material_override = _material(Color(0.48, 0.31, 0.14))
     camp.add_child(sign)
 
+    # Timber palisade frames the rear and sides while keeping the approach open.
+    for side in [-1.0, 1.0]:
+        for post_index in 5:
+            var fence_z := -5.2 + float(post_index) * 1.45
+            var fence_post := MeshInstance3D.new()
+            var fence_post_mesh := BoxMesh.new()
+            fence_post_mesh.size = Vector3(0.22, 1.55, 0.22)
+            fence_post.mesh = fence_post_mesh
+            fence_post.position = Vector3(side * 6.2, 0.78, fence_z)
+            fence_post.material_override = _material(Color(0.29, 0.17, 0.085))
+            camp.add_child(fence_post)
+        for rail_index in 2:
+            var side_rail := MeshInstance3D.new()
+            var side_rail_mesh := BoxMesh.new()
+            side_rail_mesh.size = Vector3(0.16, 0.16, 6.0)
+            side_rail.mesh = side_rail_mesh
+            side_rail.position = Vector3(side * 6.2, 0.48 + float(rail_index) * 0.62, -2.3)
+            side_rail.material_override = _material(Color(0.39, 0.24, 0.12))
+            camp.add_child(side_rail)
+    for post_index in 9:
+        var back_post := MeshInstance3D.new()
+        var back_post_mesh := BoxMesh.new()
+        back_post_mesh.size = Vector3(0.22, 1.55, 0.22)
+        back_post.mesh = back_post_mesh
+        back_post.position = Vector3(-5.8 + float(post_index) * 1.45, 0.78, -5.2)
+        back_post.material_override = _material(Color(0.29, 0.17, 0.085))
+        camp.add_child(back_post)
+    for rail_index in 2:
+        var back_rail := MeshInstance3D.new()
+        var back_rail_mesh := BoxMesh.new()
+        back_rail_mesh.size = Vector3(12.0, 0.16, 0.16)
+        back_rail.mesh = back_rail_mesh
+        back_rail.position = Vector3(0.0, 0.48 + float(rail_index) * 0.62, -5.2)
+        back_rail.material_override = _material(Color(0.39, 0.24, 0.12))
+        camp.add_child(back_rail)
+
+    # A ring of fire stones grounds the campfire visually on the timber clearing.
+    for stone_index in 10:
+        var stone_angle := TAU * float(stone_index) / 10.0
+        var fire_stone := MeshInstance3D.new()
+        var fire_stone_mesh := SphereMesh.new()
+        fire_stone_mesh.radial_segments = 8
+        fire_stone_mesh.rings = 5
+        fire_stone_mesh.radius = 0.22
+        fire_stone_mesh.height = 0.16
+        fire_stone.mesh = fire_stone_mesh
+        fire_stone.position = Vector3(cos(stone_angle) * 1.15, 0.12, 3.6 + sin(stone_angle) * 1.15)
+        fire_stone.material_override = _material(Color(0.30, 0.32, 0.31))
+        camp.add_child(fire_stone)
+
     # Distinct boulders and resource crates around the camp, not just distant decoration.
     for rock_index in 9:
         var angle := TAU * float(rock_index) / 9.0
