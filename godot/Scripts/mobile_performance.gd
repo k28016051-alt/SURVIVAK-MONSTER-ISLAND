@@ -2,12 +2,12 @@ extends Node
 ## Автонастройка производительности для Android, особенно устройств начального и среднего уровня.
 
 @export var mobile_target_fps := 30
-@export var mobile_tree_count := 40
-@export var mobile_rock_count := 24
-@export var mobile_rock_scatter_count := 84
-@export var mobile_coastal_boulder_count := 22
-@export var mobile_grass_instance_count := 352
-@export var mobile_hill_count := 12
+@export var mobile_tree_count := 42
+@export var mobile_rock_count := 26
+@export var mobile_rock_scatter_count := 92
+@export var mobile_coastal_boulder_count := 24
+@export var mobile_grass_instance_count := 384
+@export var mobile_hill_count := 13
 
 func _ready() -> void:
     var platform := OS.get_name()
@@ -15,6 +15,7 @@ func _ready() -> void:
     if not is_mobile:
         return
     Engine.max_fps = mobile_target_fps
+    RenderingServer.set_default_clear_color(Color(0.025, 0.045, 0.075))
     var world := get_parent()
     if world != null:
         if world.get("tree_count") != null:
@@ -32,9 +33,9 @@ func _ready() -> void:
         var sun := world.get_node_or_null("Sun") as DirectionalLight3D
         if sun != null:
             sun.shadow_enabled = true
-            sun.directional_shadow_max_distance = 62.0
-            sun.shadow_bias = 0.055
-            sun.shadow_normal_bias = 1.05
+            sun.directional_shadow_max_distance = 66.0
+            sun.shadow_bias = 0.05
+            sun.shadow_normal_bias = 1.0
         var world_environment := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
         if world_environment != null and world_environment.environment != null:
             world_environment.environment.volumetric_fog_enabled = false
