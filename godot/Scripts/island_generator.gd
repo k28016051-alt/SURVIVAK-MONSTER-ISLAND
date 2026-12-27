@@ -1258,9 +1258,14 @@ func _create_ground_detail_pass() -> void:
     pebble_mesh.rings = 4
     pebble_mesh.radius = 0.32
     pebble_mesh.height = 0.24
-    pebble_mesh.material = _material(Color(0.27, 0.30, 0.28))
+    var pebble_material := StandardMaterial3D.new()
+    pebble_material.albedo_color = Color.WHITE
+    pebble_material.vertex_color_use_as_albedo = true
+    pebble_material.roughness = 0.97
+    pebble_mesh.material = pebble_material
     var pebble_multi := MultiMesh.new()
     pebble_multi.transform_format = MultiMesh.TRANSFORM_3D
+    pebble_multi.use_colors = true
     pebble_multi.mesh = pebble_mesh
     pebble_multi.instance_count = 190
     for i in pebble_multi.instance_count:
@@ -1276,6 +1281,8 @@ func _create_ground_detail_pass() -> void:
         )
         var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(pebble_scale)
         pebble_multi.set_instance_transform(i, Transform3D(basis, Vector3(x, y + 0.08, z)))
+        var pebble_tint := _rng.randf_range(0.72, 1.18)
+        pebble_multi.set_instance_color(i, Color(pebble_tint * 0.96, pebble_tint, pebble_tint * 1.04, 1.0))
     var pebble_instance := MultiMeshInstance3D.new()
     pebble_instance.name = "GroundPebbleDetail"
     pebble_instance.multimesh = pebble_multi
@@ -1286,9 +1293,14 @@ func _create_ground_detail_pass() -> void:
     leaf_mesh.rings = 3
     leaf_mesh.radius = 0.22
     leaf_mesh.height = 0.07
-    leaf_mesh.material = _material(Color(0.22, 0.25, 0.09))
+    var leaf_material := StandardMaterial3D.new()
+    leaf_material.albedo_color = Color.WHITE
+    leaf_material.vertex_color_use_as_albedo = true
+    leaf_material.roughness = 1.0
+    leaf_mesh.material = leaf_material
     var leaf_multi := MultiMesh.new()
     leaf_multi.transform_format = MultiMesh.TRANSFORM_3D
+    leaf_multi.use_colors = true
     leaf_multi.mesh = leaf_mesh
     leaf_multi.instance_count = 125
     for i in leaf_multi.instance_count:
@@ -1300,6 +1312,13 @@ func _create_ground_detail_pass() -> void:
         var leaf_scale := Vector3(_rng.randf_range(1.0, 2.8), 1.0, _rng.randf_range(0.45, 1.1))
         var basis := Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(leaf_scale)
         leaf_multi.set_instance_transform(i, Transform3D(basis, Vector3(x, y + 0.035, z)))
+        var leaf_tint := _rng.randf_range(0.68, 1.22)
+        var leaf_color := Color(leaf_tint * 0.72, leaf_tint, leaf_tint * 0.42, 1.0)
+        if i % 7 == 0:
+            leaf_color = Color(0.42, 0.25, 0.075, 1.0)
+        elif i % 5 == 0:
+            leaf_color = Color(0.30, 0.39, 0.10, 1.0)
+        leaf_multi.set_instance_color(i, leaf_color)
     var leaf_instance := MultiMeshInstance3D.new()
     leaf_instance.name = "ForestLeafLitter"
     leaf_instance.multimesh = leaf_multi
