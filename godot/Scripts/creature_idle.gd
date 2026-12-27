@@ -66,42 +66,70 @@ func play_ability(ability_name: String) -> void:
 
 func _spawn_ability_pulse(ability_name: String) -> void:
     var normalized := ability_name.to_lower()
-    var pulse_color := Color(0.35, 0.82, 1.0, 0.82)
-    if "breath" in normalized or "inferno" in normalized:
-        pulse_color = Color(1.0, 0.24, 0.045, 0.88)
+    var effect_color := Color(0.35, 0.82, 1.0, 0.88)
+    if "inferno" in normalized or "breath" in normalized:
+        effect_color = Color(1.0, 0.22, 0.035, 0.92)
     elif "atomic" in normalized or "seismic" in normalized:
-        pulse_color = Color(0.10, 0.78, 1.0, 0.9)
+        effect_color = Color(0.08, 0.78, 1.0, 0.92)
     elif "tidal" in normalized:
-        pulse_color = Color(0.12, 0.52, 1.0, 0.85)
+        effect_color = Color(0.08, 0.42, 1.0, 0.9)
     elif "horn" in normalized or "charge" in normalized:
-        pulse_color = Color(1.0, 0.72, 0.20, 0.85)
+        effect_color = Color(1.0, 0.70, 0.16, 0.9)
     elif "pounce" in normalized or "dive" in normalized:
-        pulse_color = Color(0.55, 1.0, 0.32, 0.85)
-    var pulse := MeshInstance3D.new()
-    pulse.name = "AbilityPulse"
-    var ring := TorusMesh.new()
-    ring.inner_radius = 0.62
-    ring.outer_radius = 0.82
-    ring.rings = 8
-    ring.ring_segments = 20
-    pulse.mesh = ring
-    pulse.position = Vector3(0.0, 0.35, -1.15)
-    pulse.rotation.x = deg_to_rad(90.0)
-    pulse.scale = Vector3.ONE * 0.55
+        effect_color = Color(0.48, 1.0, 0.28, 0.9)
+    var effect := MeshInstance3D.new()
+    effect.name = "AbilityEffect"
     var material := StandardMaterial3D.new()
     material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    material.albedo_color = pulse_color
+    material.albedo_color = effect_color
     material.emission_enabled = true
-    material.emission = pulse_color
-    material.emission_energy_multiplier = 1.8
-    pulse.material_override = material
-    add_child(pulse)
+    material.emission = Color(effect_color.r, effect_color.g, effect_color.b)
+    material.emission_energy_multiplier = 2.2
+    material.no_depth_test = false
+    var is_breath := "breath" in normalized or "atomic" in normalized or "tidal" in normalized
+    var is_wave := "seismic" in normalized or "tail_slam" in normalized or "tail_sweep" in normalized
+    if is_breath:
+        var beam := CylinderMesh.new()
+        beam.top_radius = 0.08
+        beam.bottom_radius = 0.62 if "inferno" in normalized else 0.48
+        beam.height = 4.8
+        beam.radial_segments = 12
+        effect.mesh = beam
+        effect.position = Vector3(0.0, 1.15, -2.55)
+        effect.rotation.x = deg_to_rad(90.0)
+        effect.scale = Vector3(0.72, 1.0, 0.72)
+    elif is_wave:
+        var ring := TorusMesh.new()
+        ring.inner_radius = 0.68
+        ring.outer_radius = 0.92
+        ring.rings = 12
+        ring.ring_segments = 28
+        effect.mesh = ring
+        effect.position = Vector3(0.0, 0.12, 0.0)
+        effect.rotation.x = deg_to_rad(90.0)
+        effect.scale = Vector3.ONE * 0.55
+    else:
+        var arc := SphereMesh.new()
+        arc.radius = 0.62
+        arc.height = 1.24
+        arc.radial_segments = 12
+        arc.rings = 8
+        effect.mesh = arc
+        effect.position = Vector3(0.0, 1.0, -1.35)
+        effect.scale = Vector3(1.0, 0.8, 0.55)
+    effect.material_override = material
+    add_child(effect)
     var tween := create_tween()
     tween.set_parallel(true)
-    tween.tween_property(pulse, "scale", Vector3.ONE * 3.6, 0.38)
-    tween.tween_property(material, "albedo_color", Color(pulse_color.r, pulse_color.g, pulse_color.b, 0.0), 0.38)
-    tween.tween_callback(pulse.queue_free).set_delay(0.4)
+    if is_breath:
+        tween.tween_property(effect, "scale", Vector3(1.12, 1.0, 1.12), 0.34)
+    elif is_wave:
+        tween.tween_property(effect, "scale", Vector3.ONE * 4.2, 0.48)
+    else:
+        tween.tween_property(effect, "scale", Vector3(1.9, 1.45, 0.8), 0.28)
+    tween.tween_property(material, "albedo_color", Color(effect_color.r, effect_color.g, effect_color.b, 0.0), 0.42)
+    tween.tween_callback(effect.queue_free).set_delay(0.46)
 
 func _on_animation_finished(animation_name: StringName) -> void:
     if _animation_player == null:
