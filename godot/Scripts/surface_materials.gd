@@ -19,6 +19,8 @@ static func _texture() -> NoiseTexture2D:
         _detail_texture.noise = noise
         _detail_texture.width = 256
         _detail_texture.height = 256
+        _detail_texture.seamless = true
+        _detail_texture.generate_mipmaps = true
     return _detail_texture
 
 static func _roughness_map() -> NoiseTexture2D:
@@ -35,6 +37,8 @@ static func _roughness_map() -> NoiseTexture2D:
         texture.noise = noise
         texture.width = 256
         texture.height = 256
+        texture.seamless = true
+        texture.generate_mipmaps = true
         _roughness_texture = texture
     return _roughness_texture
 
@@ -51,8 +55,10 @@ static func _normal_map() -> NoiseTexture2D:
         texture.noise = noise
         texture.width = 256
         texture.height = 256
+        texture.seamless = true
+        texture.generate_mipmaps = true
         texture.as_normal_map = true
-        texture.bump_strength = 0.27
+        texture.bump_strength = 0.34
         _normal_texture = texture
     return _normal_texture
 
@@ -62,15 +68,18 @@ static func make(color: Color, roughness: float = 0.82, metallic: float = 0.0, t
     material.albedo_texture = _texture()
     material.normal_enabled = true
     material.normal_texture = _normal_map()
-    material.normal_scale = 0.64
+    material.normal_scale = 0.78
     material.roughness_texture = _roughness_map()
     material.ao_enabled = true
     material.ao_texture = _texture()
-    material.ao_light_affect = 0.28
+    material.ao_light_affect = 0.24
     material.uv1_triplanar = true
     material.uv1_world_triplanar = true
     material.uv1_scale = tiling
     material.roughness = clampf(roughness, 0.08, 1.0)
     material.metallic = metallic
     material.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+    material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+    material.distance_fade_min_distance = 90.0
+    material.distance_fade_max_distance = 125.0
     return material
