@@ -1,0 +1,53 @@
+name: Android APK build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-android:
+    name: Export Android APK
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Configure Godot export templates and Android SDK
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config
+          mv /root/.config/godot ~/.config/godot
+          mv /root/.local/share/godot/export_templates/4.8.stable ~/.local/share/godot/export_templates/4.8.stable
+          if [ -f ~/.config/godot/editor_settings-4.8.tres ]; then
+            echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> ~/.config/godot/editor_settings-4.8.tres
+          fi
+
+      - name: Import project
+        run: godot --headless --editor --path godot --import
+
+      - name: Export debug-installable APK
+        run: |
+          mkdir -p godot/build/android
+          cd godot
+          godot --headless --verbose --export-debug "Android" build/android/SURVIVAK_MONSTER_ISLAND.apk
+
+      - name: Verify APK exists
+        run: test -s godot/build/android/SURVIVAK_MONSTER_ISLAND.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SURVIVAK-ANDROID-APK
+          path: godot/build/android/SURVIVAK_MONSTER_ISLAND.apk
+          if-no-files-found: error
+          retention-days: 30
