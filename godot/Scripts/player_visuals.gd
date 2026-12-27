@@ -58,6 +58,7 @@ func play_action(action: String = "attack") -> void:
         _dead = false
         _death_rotation = 0.0
         rotation = Vector3.ZERO
+        position.y = 0.0
 
 func set_dead(is_dead: bool) -> void:
     if is_dead and not _dead:
@@ -93,53 +94,31 @@ func _process(delta: float) -> void:
         play_action("jump")
     _was_airborne = airborne
     var action_strength: float = 0.0
-    if _action_timer > 0.0:
-        action_strength = sin((1.0 - _action_timer / _action_duration) * PI)
-    if is_instance_valid(_left_leg):
-        _left_leg.rotation.x = stride - jump_pose * 0.30
-        _left_leg.rotation.z = -0.025 * _walk_blend
-    if is_instance_valid(_right_leg):
-        _right_leg.rotation.x = -stride - jump_pose * 0.30
-        _right_leg.rotation.z = 0.025 * _walk_blend
-    if is_instance_valid(_left_arm):
-        _left_arm.rotation.x = -stride * 0.78 - 0.08 * _walk_blend - jump_pose * 0.65
-        _left_arm.rotation.z = 0.035 + 0.025 * _walk_blend
-    if is_instance_valid(_right_arm):
-        _right_arm.rotation.x = stride * 0.78 - 0.08 * _walk_blend - jump_pose * 0.65
-        _right_arm.rotation.z = -0.035 - 0.025 * _walk_blend
+    var action_swing: float = 0.0
     if _action_timer > 0.0:
         var action_progress: float = 1.0 - (_action_timer / _action_duration)
-        var action_swing: float = sin(action_progress * PI)
-        if _action_kind == "harvest":
-            if is_instance_valid(_right_arm):
-                _right_arm.rotation.x -= action_swing * 1.75
-                _right_arm.rotation.z -= action_swing * 0.28
-            if is_instance_valid(_torso):
-                _torso.rotation.x -= action_swing * 0.10
-        elif _action_kind == "attack":
-            if is_instance_valid(_right_arm):
-                _right_arm.rotation.x -= action_swing * 1.35
-                _right_arm.rotation.z += action_swing * 0.18
-            if is_instance_valid(_left_arm):
-                _left_arm.rotation.x -= action_swing * 0.22
-    if _hurt_timer > 0.0:
-        var hurt_strength: float = sin((_hurt_timer / 0.42) * PI)
-        if is_instance_valid(_torso):
-            _torso.rotation.z = hurt_strength * 0.20
-        if is_instance_valid(_head):
-            _head.rotation.x = hurt_strength * 0.18
-        if is_instance_valid(_left_arm):
-            _left_arm.rotation.x -= hurt_strength * 0.45
-        if is_instance_valid(_right_arm):
-            _right_arm.rotation.x -= hurt_strength * 0.45
+        action_swing = sin(action_progress * PI)
+    if is_instance_valid(_right_arm) and _action_kind == "harvest":
+        _right_arm.rotation.x -= action_swing * 1.75
+        _right_arm.rotation.z -= action_swing * 0.28
+    elif is_instance_valid(_right_arm) and _action_kind == "attack":
+        _right_arm.rotation.x -= action_swing * 1.35
+        _right_arm.rotation.z += action_swing * 0.18
+    if is_instance_valid(_left_arm) and _action_kind == "attack":
+        _left_arm.rotation.x -= action_swing * 0.22
+    var hurt_strength: float = sin((_hurt_timer / 0.42) * PI) if _hurt_timer > 0.0 else 0.0
+    if is_instance_valid(_left_arm):
+        _left_arm.rotation.x -= hurt_strength * 0.45
+    if is_instance_valid(_right_arm):
+        _right_arm.rotation.x -= hurt_strength * 0.45
     if is_instance_valid(_torso):
         var breath: float = 1.0 + idle_breath * (0.014 if not moving else 0.007)
         _torso.scale = Vector3(_torso_scale.x * breath, _torso_scale.y * (2.0 - breath), _torso_scale.z * breath)
         var local_velocity: Vector3 = player.global_transform.basis.inverse() * player.velocity
-        _torso.rotation.z += clampf(-local_velocity.x * 0.018, -0.10, 0.10)
-        _torso.rotation.x += -0.035 * _walk_blend
+        _torso.rotation.z = clampf(-local_velocity.x * 0.018, -0.10, 0.10) + hurt_strength * 0.20
+        _torso.rotation.x = -0.035 * _walk_blend - action_swing * (0.10 if _action_kind == "harvest" else 0.0)
     if is_instance_valid(_head):
-        _head.rotation.y = sin(_time * 0.82) * 0.03
+        _head.rotation = Vector3(hurt_strength * 0.18, sin(_time * 0.82) * 0.03, 0.0)
     var bob_amount: float = 0.035 if running else 0.022
     position.y = sin(gait_phase * 2.0) * bob_amount * _walk_blend + idle_breath * 0.009 * (1.0 - _walk_blend)
 
