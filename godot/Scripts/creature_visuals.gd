@@ -51,6 +51,7 @@ static func _create_imported_model(kind: String) -> Node3D:
         "raptor": "res://Assets/Imported/velociraptor.glb",
         "triceratops": "res://Assets/Imported/triceratops.glb",
         "pteranodon": "res://Assets/Imported/pteranodon.glb",
+        "lion": "res://Assets/Imported/lion.glb",
     }
     if not model_paths.has(kind):
         return null
@@ -75,6 +76,7 @@ static func _create_imported_model(kind: String) -> Node3D:
         "raptor": 1.0,
         "triceratops": 0.52,
         "pteranodon": 0.62,
+        "lion": 1.15,
     }
     root.scale = Vector3.ONE * float(model_scales.get(kind, 1.0))
     var animation_players := model.find_children("*", "AnimationPlayer", true, false)
