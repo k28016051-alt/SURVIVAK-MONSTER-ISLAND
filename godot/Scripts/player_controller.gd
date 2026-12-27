@@ -376,7 +376,7 @@ func _create_ability_hud() -> void:
     panel.offset_left = -158.0
     panel.offset_right = -12.0
     panel.offset_top = 18.0
-    panel.offset_bottom = 180.0
+    panel.offset_bottom = 230.0
     panel.add_theme_constant_override("separation", 6)
     _ability_hud.add_child(panel)
     var ability_data := [
@@ -392,6 +392,12 @@ func _create_ability_hud() -> void:
         var ability_id := str(item[0])
         button.pressed.connect(func(): _use_player_ability(ability_id))
         panel.add_child(button)
+    var pet_button := Button.new()
+    pet_button.text = "P  КОМАНДА ПИТОМЦУ"
+    pet_button.custom_minimum_size = Vector2(146.0, 44.0)
+    pet_button.add_theme_font_size_override("font_size", 12)
+    pet_button.pressed.connect(_cycle_nearest_pet_command)
+    panel.add_child(pet_button)
     _ability_status = Label.new()
     _ability_status.text = "СПОСОБНОСТИ"
     _ability_status.add_theme_font_size_override("font_size", 11)
@@ -403,11 +409,12 @@ func _cycle_nearest_pet_command() -> void:
     var nearest_id := ""
     var nearest_distance := 18.0
     var nearest_state: Dictionary = {}
+    var local_owner := "offline_player" if multiplayer.multiplayer_peer == null else str(get_tree().current_scene.get("local_account_id"))
     for structure_id in _authority.structures.keys():
         var state: Dictionary = _authority.structures[structure_id]
         if not bool(state.get("tamed", false)):
             continue
-        if str(state.get("owner", "")) != "offline_player" and multiplayer.multiplayer_peer == null:
+        if str(state.get("owner", "")) != local_owner:
             continue
         var position_data = state.get("position", [0.0, 0.0, 0.0])
         if not position_data is Array or position_data.size() < 3:
