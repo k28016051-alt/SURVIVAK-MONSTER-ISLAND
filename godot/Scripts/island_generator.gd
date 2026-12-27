@@ -333,22 +333,27 @@ func _create_trees() -> void:
             branch.rotation.x = _rng.randf_range(-0.34, 0.34)
             branch.material_override = _bark_material(Color(0.22, 0.115, 0.06))
             add_child(branch)
-        var foliage_color := Color(0.075, _rng.randf_range(0.23, 0.36), 0.095)
+        var foliage_color := Color(_rng.randf_range(0.055, 0.095), _rng.randf_range(0.22, 0.37), _rng.randf_range(0.065, 0.12))
+        # У каждого дерева своя форма: широкая тропическая крона или более высокая.
+        var canopy_style := _rng.randi_range(0, 2)
         for tier in 3:
-            var tier_y := ground_y + height * 0.62 + float(tier) * 0.68
-            var tier_radius := _rng.randf_range(1.12, 1.58) * (1.0 - float(tier) * 0.12)
-            # Несколько отдельных лиственных масс создают менее шарообразную крону.
+            var tier_height_factor := 0.56 + float(tier) * (0.19 if canopy_style == 1 else 0.15)
+            var tier_y := ground_y + height * tier_height_factor
+            var tier_radius := _rng.randf_range(1.18, 1.72) * (1.0 - float(tier) * (0.10 if canopy_style == 2 else 0.15))
+            # Перекрывающиеся овальные массы формируют неровный, естественный силуэт.
             for cluster_index in 4:
                 var crown := MeshInstance3D.new()
                 var crown_mesh := SphereMesh.new()
-                crown_mesh.radial_segments = 13
-                crown_mesh.rings = 8
-                crown_mesh.radius = tier_radius * _rng.randf_range(0.66, 0.88)
-                crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.88, 1.22)
+                crown_mesh.radial_segments = 12
+                crown_mesh.rings = 7
+                crown_mesh.radius = tier_radius * _rng.randf_range(0.64, 0.91)
+                crown_mesh.height = crown_mesh.radius * _rng.randf_range(0.92, 1.34)
                 crown.mesh = crown_mesh
-                var cluster_angle := TAU * float(cluster_index) / 4.0 + _rng.randf_range(-0.3, 0.3)
-                var cluster_offset := Vector3(cos(cluster_angle) * tier_radius * 0.34, _rng.randf_range(-0.16, 0.16), sin(cluster_angle) * tier_radius * 0.34)
+                var cluster_angle := TAU * float(cluster_index) / 4.0 + _rng.randf_range(-0.42, 0.42)
+                var spread := tier_radius * _rng.randf_range(0.24, 0.43)
+                var cluster_offset := Vector3(cos(cluster_angle) * spread, _rng.randf_range(-0.22, 0.22), sin(cluster_angle) * spread)
                 crown.position = Vector3(x, tier_y, z) + cluster_offset
+                crown.scale = Vector3(_rng.randf_range(0.86, 1.28), _rng.randf_range(0.88, 1.18), _rng.randf_range(0.86, 1.28))
                 crown.rotation.y = _rng.randf_range(0.0, TAU)
                 crown.material_override = _foliage_material(foliage_color.lightened(float(tier) * 0.045 + float(cluster_index) * 0.012))
                 add_child(crown)
@@ -464,17 +469,20 @@ func _create_understory() -> void:
         var bush_x := cos(angle) * distance
         var bush_z := sin(angle) * distance
         var center := Vector3(bush_x, _terrain_height(bush_x, bush_z), bush_z)
-        var green := Color(0.08, _rng.randf_range(0.22, 0.34), 0.10)
+        var green := Color(_rng.randf_range(0.055, 0.11), _rng.randf_range(0.21, 0.35), _rng.randf_range(0.07, 0.14))
+        var bush_style := _rng.randi_range(0, 2)
         for part in 4:
             var bush := MeshInstance3D.new()
             var mesh := SphereMesh.new()
-            mesh.radial_segments = 10
-            mesh.rings = 6
-            mesh.radius = _rng.randf_range(0.55, 0.9)
-            mesh.height = mesh.radius * 1.15
+            mesh.radial_segments = 9
+            mesh.rings = 5
+            mesh.radius = _rng.randf_range(0.52, 0.88) * (1.12 if bush_style == 1 else 1.0)
+            mesh.height = mesh.radius * _rng.randf_range(0.82, 1.28)
             bush.mesh = mesh
-            bush.position = center + Vector3((float(part) - 1.0) * 0.48, mesh.radius * 0.48, _rng.randf_range(-0.25, 0.25))
-            bush.material_override = _material(green.lightened(float(part) * 0.035))
+            var spread := (float(part) - 1.5) * _rng.randf_range(0.34, 0.55)
+            bush.position = center + Vector3(spread, mesh.radius * 0.43, _rng.randf_range(-0.34, 0.34))
+            bush.scale = Vector3(_rng.randf_range(0.88, 1.22), _rng.randf_range(0.86, 1.16), _rng.randf_range(0.88, 1.22))
+            bush.material_override = _foliage_material(green.lightened(float(part) * 0.035))
             add_child(bush)
 
 func _create_jungle_details() -> void:
