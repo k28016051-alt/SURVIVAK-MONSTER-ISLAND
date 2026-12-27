@@ -5,6 +5,7 @@ signal attack_pressed
 signal interact_pressed
 signal build_pressed
 signal craft_pressed
+signal inventory_pressed
 
 var movement := Vector2.ZERO
 var look_delta := Vector2.ZERO
@@ -16,6 +17,7 @@ var _attack_fingers: Array[int] = []
 var _interact_fingers: Array[int] = []
 var _build_fingers: Array[int] = []
 var _craft_fingers: Array[int] = []
+var _inventory_fingers: Array[int] = []
 var _screen_size := Vector2(1280, 720)
 const JOYSTICK_RADIUS := 88.0
 const DEAD_ZONE := 12.0
@@ -63,6 +65,9 @@ func _handle_touch(index: int, pos: Vector2, pressed: bool) -> void:
             elif _inside_button(pos, 4):
                 _craft_fingers.append(index)
                 craft_pressed.emit()
+            elif _inside_button(pos, 5):
+                _inventory_fingers.append(index)
+                inventory_pressed.emit()
             else:
                 _look_finger = index
                 _look_last = pos
@@ -79,6 +84,7 @@ func _handle_touch(index: int, pos: Vector2, pressed: bool) -> void:
         _interact_fingers.erase(index)
         _build_fingers.erase(index)
         _craft_fingers.erase(index)
+        _inventory_fingers.erase(index)
 
 func _handle_drag(index: int, pos: Vector2) -> void:
     if index == _joystick_finger:
@@ -102,7 +108,8 @@ func _inside_button(pos: Vector2, which: int) -> bool:
         Vector2(_screen_size.x - 235.0, _screen_size.y - 118.0),
         Vector2(_screen_size.x - 112.0, _screen_size.y - 305.0),
         Vector2(_screen_size.x - 245.0, _screen_size.y - 285.0),
-        Vector2(_screen_size.x - 112.0, _screen_size.y - 430.0)
+        Vector2(_screen_size.x - 112.0, _screen_size.y - 430.0),
+        Vector2(_screen_size.x - 245.0, _screen_size.y - 430.0)
     ]
     return pos.distance_to(centers[which]) <= 55.0
 
@@ -118,6 +125,7 @@ func _draw() -> void:
     _draw_button(Vector2(_screen_size.x - 112.0, _screen_size.y - 305.0), "ЕДА/ВОДА")
     _draw_button(Vector2(_screen_size.x - 245.0, _screen_size.y - 285.0), "СТРОИТЬ")
     _draw_button(Vector2(_screen_size.x - 112.0, _screen_size.y - 430.0), "КРАФТ")
+    _draw_button(Vector2(_screen_size.x - 245.0, _screen_size.y - 430.0), "СУМКА")
 
 func _draw_button(center: Vector2, caption: String) -> void:
     draw_circle(center, 49.0, Color(0.12, 0.15, 0.19, 0.38))
