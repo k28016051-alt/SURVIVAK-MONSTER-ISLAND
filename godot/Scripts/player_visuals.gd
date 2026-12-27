@@ -120,6 +120,17 @@ func _make_survivor() -> void:
         _box_detail(self, Vector3(side * 0.43, 1.53, 0.0), Vector3(0.24, 0.20, 0.28), Color(0.16, 0.23, 0.19))
         _box_detail(self, Vector3(side * 0.43, 1.38, -0.015), Vector3(0.22, 0.07, 0.25), Color(0.38, 0.31, 0.19))
     _box_detail(self, Vector3(0, 1.06, 0.43), Vector3(0.32, 0.30, 0.12), Color(0.22, 0.18, 0.11))
+    # Швы, стяжки и крепления рюкзака делают экипировку менее игрушечной.
+    for seam_index in 4:
+        var seam_y := 0.98 + float(seam_index) * 0.13
+        _box_detail(self, Vector3(-0.355, seam_y, -0.12), Vector3(0.035, 0.025, 0.22), Color(0.38, 0.36, 0.27))
+        _box_detail(self, Vector3(0.355, seam_y, -0.12), Vector3(0.035, 0.025, 0.22), Color(0.38, 0.36, 0.27))
+    for strap_index in 3:
+        var strap_y := 1.02 + float(strap_index) * 0.16
+        _box_detail(self, Vector3(0.0, strap_y, 0.265), Vector3(0.46, 0.035, 0.035), Color(0.46, 0.34, 0.18))
+    for side in [-1.0, 1.0]:
+        _box_detail(self, Vector3(side * 0.34, 0.98, -0.29), Vector3(0.16, 0.045, 0.035), Color(0.52, 0.42, 0.25))
+        _box_detail(self, Vector3(side * 0.29, 1.48, 0.18), Vector3(0.12, 0.20, 0.045), Color(0.11, 0.16, 0.14))
     _left_leg = Node3D.new()
     _left_leg.position = Vector3(-0.20, 0.78, 0)
     add_child(_left_leg)
@@ -149,3 +160,6 @@ func _make_survivor() -> void:
         _box_detail(arm, Vector3(0, -0.68, -0.15), Vector3(0.10, 0.055, 0.035), Color(0.42, 0.34, 0.20))
         _box_detail(arm, Vector3(0, -0.40, -0.17), Vector3(0.20, 0.17, 0.08), Color(0.27, 0.25, 0.18))
         _box_detail(arm, Vector3(0, -0.57, -0.13), Vector3(0.19, 0.055, 0.06), Color(0.48, 0.36, 0.20))
+        _box_detail(arm, Vector3(0, -0.30, -0.17), Vector3(0.20, 0.12, 0.07), Color(0.18, 0.23, 0.19))
+        for glove_seam in 3:
+            _box_detail(arm, Vector3((float(glove_seam) - 1.0) * 0.055, -0.66, -0.19), Vector3(0.025, 0.075, 0.025), Color(0.32, 0.34, 0.29))
