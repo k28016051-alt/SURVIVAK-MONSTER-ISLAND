@@ -64,7 +64,8 @@ func _process(delta: float) -> void:
         var moved_distance := global_position.distance_to(_last_position)
         var movement_speed := moved_distance / maxf(_movement_check_elapsed, 0.001)
         var next_animation := "Run" if movement_speed > 2.7 else ("Walk" if movement_speed > 0.15 else "Idle")
-        if _animation_player.has_animation(next_animation) and _animation_player.current_animation != next_animation:
+        var ability_animation_active := str(_animation_player.current_animation) in ["Roar", "Attack", "Bite", "Call"]
+        if not ability_animation_active and _animation_player.has_animation(next_animation) and _animation_player.current_animation != next_animation:
             _animation_player.play(next_animation)
         _last_position = global_position
         _movement_check_elapsed = 0.0
