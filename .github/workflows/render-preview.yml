@@ -26,22 +26,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y xvfb libgl1-mesa-dri
-      - name: Download free animated creature models
-        run: |
-          mkdir -p godot/Assets/Imported
-          for model in tyrannosaurus-rex velociraptor triceratops stegosaurus brachiosaurus ankylosaurus parasaurolophus pteranodon; do
-            curl --fail --location --retry 2 --connect-timeout 20 \
-              "https://models.vinish.dev/dinosaurs/${model}.glb" \
-              --output "godot/Assets/Imported/${model}.glb"
-          done
-          for model in spinosaurus dilophosaurus; do
-            curl --fail --location --retry 2 --connect-timeout 20 \
-              "https://models.vinish.dev/meat-eating-dinosaurs/${model}.glb" \
-              --output "godot/Assets/Imported/${model}.glb" || rm -f "godot/Assets/Imported/${model}.glb"
-          done
-          curl --fail --location --retry 2 --connect-timeout 20 \
-            "https://models.vinish.dev/wildlife/lion.glb" \
-            --output "godot/Assets/Imported/lion.glb"
+      # Use the project's bundled/procedural assets so external model hosting cannot block screenshots.
       - name: Import project assets
         run: godot --headless --editor --path godot --import
       - name: Render gameplay screenshot
