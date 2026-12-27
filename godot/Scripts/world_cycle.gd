@@ -5,6 +5,8 @@ extends Node
 var _time_of_day := 0.28
 var _weather_elapsed := 0.0
 var _weather_index := 0
+var _weather_density := 0.0
+var _weather_tint := Color(0.55, 0.66, 0.69)
 var _sun: DirectionalLight3D
 var _environment: Environment
 var _world_environment: WorldEnvironment
@@ -23,6 +25,17 @@ func _process(delta: float) -> void:
     if _weather_elapsed >= weather_change_seconds:
         _weather_elapsed = 0.0
         _weather_index = (_weather_index + 1) % 3
+    var target_density := 0.0
+    var target_tint := Color(0.55, 0.66, 0.69)
+    if _weather_index == 1:
+        target_density = 0.0035
+        target_tint = Color(0.64, 0.72, 0.72)
+    elif _weather_index == 2:
+        target_density = 0.0075
+        target_tint = Color(0.27, 0.33, 0.40)
+    var weather_blend := 1.0 - exp(-delta * 0.72)
+    _weather_density = lerpf(_weather_density, target_density, weather_blend)
+    _weather_tint = _weather_tint.lerp(target_tint, weather_blend)
     _apply_cycle()
 
 func _apply_cycle() -> void:
@@ -31,7 +44,9 @@ func _apply_cycle() -> void:
         _sun.rotation_degrees.x = -90.0 * daylight + 8.0
         _sun.rotation_degrees.y = -32.0 + _time_of_day * 360.0
         _sun.light_energy = lerpf(0.08, 1.38, daylight)
-        _sun.light_color = Color(0.42, 0.52, 0.78).lerp(Color(1.0, 0.82, 0.60), daylight)
+        var horizon_warmth := clampf(1.0 - absf(daylight - 0.42) * 2.4, 0.0, 1.0)
+        var daylight_color := Color(1.0, 0.82, 0.60).lerp(Color(1.0, 0.94, 0.82), daylight)
+        _sun.light_color = Color(0.42, 0.52, 0.78).lerp(daylight_color, daylight).lerp(Color(1.0, 0.49, 0.25), horizon_warmth * 0.34)
     if _environment == null:
         return
     _environment.ambient_light_energy = lerpf(0.16, 0.92, daylight)
@@ -44,10 +59,9 @@ func _apply_cycle() -> void:
             sky_material.sky_horizon_color = Color(0.025, 0.045, 0.09).lerp(Color(0.66, 0.78, 0.84), daylight)
             sky_material.ground_bottom_color = Color(0.008, 0.012, 0.022).lerp(Color(0.055, 0.075, 0.075), daylight)
             sky_material.ground_horizon_color = Color(0.025, 0.04, 0.07).lerp(Color(0.42, 0.52, 0.50), daylight)
-    _environment.fog_enabled = _weather_index != 0
-    if _weather_index == 1:
-        _environment.fog_light_color = Color(0.58, 0.66, 0.68)
-        _environment.fog_density = 0.0035
+    _environment.fog_enabled = _weather_density > 0.00008
+    _environment.fog_light_color = _weather_tint
+    _environment.fog_density = _weather_density
     elif _weather_index == 2:
         _environment.fog_light_color = Color(0.24, 0.29, 0.34)
         _environment.fog_density = 0.0075
