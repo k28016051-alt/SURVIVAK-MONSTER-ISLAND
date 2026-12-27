@@ -119,27 +119,36 @@ void fragment() {
     float detail = fbm(terrain_position * 0.27);
     float micro = noise2(terrain_position * 2.35);
     float grain = noise2(terrain_position * 7.2);
+    float fine_grain = noise2(terrain_position * 18.0);
+    float strata = sin(terrain_position.x * 0.34 + terrain_position.y * 0.21 + broad * 5.0) * 0.5 + 0.5;
     float slope = 1.0 - clamp(NORMAL.y, 0.0, 1.0);
     float elevation = smoothstep(1.7, 9.2, terrain_height);
     float rock_mask = smoothstep(0.24, 0.62, slope + broad * 0.22);
     float grass_mask = smoothstep(0.20, 0.72, detail + broad * 0.20);
-    vec3 deep_grass = vec3(0.035, 0.115, 0.038);
+    vec3 deep_grass = vec3(0.025, 0.082, 0.028);
     vec3 sun_grass = vec3(0.19, 0.31, 0.085);
     vec3 dry_grass = vec3(0.29, 0.30, 0.12);
-    vec3 stone_dark = vec3(0.16, 0.18, 0.17);
+    vec3 stone_dark = vec3(0.105, 0.125, 0.13);
     vec3 stone_light = vec3(0.39, 0.40, 0.37);
     vec3 sand_dark = vec3(0.40, 0.31, 0.19);
     vec3 sand_light = vec3(0.68, 0.56, 0.36);
     vec3 grass = mix(deep_grass, sun_grass, grass_mask);
     grass = mix(grass, dry_grass, elevation * 0.34);
+    float moss_breakup = smoothstep(0.34, 0.72, fbm(terrain_position * 0.63 + vec2(17.0, 9.0)));
+    grass = mix(grass * 0.78, grass * 1.12, moss_breakup);
     vec3 stone = mix(stone_dark, stone_light, fbm(terrain_position * 0.42));
+    stone *= mix(0.86, 1.08, strata);
+    stone = mix(stone, stone * vec3(0.72, 0.80, 0.78), smoothstep(0.52, 0.88, fine_grain) * 0.28);
     vec3 ground = mix(grass, stone, rock_mask);
     float beach_mask = 1.0 - smoothstep(0.18, 1.35, terrain_height);
     vec3 sand = mix(sand_dark, sand_light, fbm(terrain_position * 0.31));
+    float wet_sand = (1.0 - smoothstep(0.08, 0.85, terrain_height)) * (1.0 - smoothstep(0.0, 0.42, terrain_height));
+    sand = mix(sand, sand * vec3(0.62, 0.68, 0.70), wet_sand * 0.68);
     ground = mix(ground, sand, beach_mask);
-    float color_grain = mix(0.91, 1.09, micro) * mix(0.97, 1.035, grain);
+    float color_grain = mix(0.88, 1.10, micro) * mix(0.95, 1.045, grain) * mix(0.97, 1.03, fine_grain);
     ALBEDO = ground * color_grain;
-    ROUGHNESS = mix(0.78, 0.98, micro);
+    ROUGHNESS = mix(0.72, 0.99, micro);
+    SPECULAR = mix(0.18, 0.34, wet_sand);
 }
 """
     var terrain_material := ShaderMaterial.new()
@@ -176,7 +185,12 @@ void vertex() {
     float wave_a = sin((p.x + TIME * 1.28) * 0.095) * 0.13;
     float wave_b = cos((p.z - TIME * 0.94) * 0.12) * 0.095;
     float wave_c = sin((p.x + p.z + TIME * 0.68) * 0.22) * 0.052;
+    float slope_x = cos((p.x + TIME * 1.28) * 0.095) * 0.01235
+        + cos((p.x + p.z + TIME * 0.68) * 0.22) * 0.01144;
+    float slope_z = -sin((p.z - TIME * 0.94) * 0.12) * 0.0114
+        + cos((p.x + p.z + TIME * 0.68) * 0.22) * 0.01144;
     VERTEX.y += wave_a + wave_b + wave_c;
+    NORMAL = normalize(vec3(-slope_x, 1.0, -slope_z));
     world_position = VERTEX;
 }
 void fragment() {
