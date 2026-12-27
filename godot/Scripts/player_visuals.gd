@@ -64,8 +64,8 @@ func _box_detail(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> v
     _part(parent, mesh, pos, Vector3.ONE, color)
 
 func _make_survivor() -> void:
-    var shirt := Color(0.18, 0.32, 0.25)
-    var pants := Color(0.14, 0.18, 0.20)
+    var shirt := Color(0.24, 0.36, 0.25)
+    var pants := Color(0.095, 0.12, 0.14)
     var skin := Color(0.72, 0.49, 0.34)
     var boots := Color(0.12, 0.09, 0.07)
     _torso = _capsule(self, Vector3(0, 1.12, 0), Vector3(0.82, 0.78, 0.48), shirt)
@@ -114,6 +114,14 @@ func _make_survivor() -> void:
     var pocket := BoxMesh.new()
     pocket.size = Vector3(0.24, 0.22, 0.08)
     _part(self, pocket, Vector3(0, 1.20, -0.245), Vector3.ONE, Color(0.12, 0.22, 0.17))
+    # Светлая полевая разгрузка отделяет силуэт от тёмной листвы и читается с камеры.
+    var vest_front := BoxMesh.new()
+    vest_front.size = Vector3(0.52, 0.48, 0.075)
+    _part(self, vest_front, Vector3(0, 1.25, -0.285), Vector3.ONE, Color(0.48, 0.39, 0.23))
+    for vest_side in [-1.0, 1.0]:
+        _box_detail(self, Vector3(vest_side * 0.29, 1.25, -0.255), Vector3(0.12, 0.36, 0.075), Color(0.34, 0.30, 0.19))
+        _box_detail(self, Vector3(vest_side * 0.19, 1.42, -0.33), Vector3(0.12, 0.11, 0.025), Color(0.72, 0.57, 0.28))
+    _box_detail(self, Vector3(0, 1.02, -0.285), Vector3(0.20, 0.09, 0.035), Color(0.68, 0.52, 0.25))
     var belt := BoxMesh.new()
     belt.size = Vector3(0.70, 0.10, 0.50)
     _part(self, belt, Vector3(0, 0.88, -0.01), Vector3.ONE, Color(0.12, 0.10, 0.075))
