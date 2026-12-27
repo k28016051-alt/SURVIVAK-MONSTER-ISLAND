@@ -12,7 +12,11 @@ var _head: MeshInstance3D
 var _torso_scale: Vector3 = Vector3.ONE
 
 func _ready() -> void:
+    visible = true
+    process_mode = Node.PROCESS_MODE_INHERIT
     _make_survivor()
+    if _torso == null:
+        push_warning("SURVIVAK: survivor torso was not created; fallback capsule should remain visible.")
 
 func _process(delta: float) -> void:
     _time += delta
@@ -23,10 +27,14 @@ func _process(delta: float) -> void:
     var moving: bool = horizontal_speed > 0.25
     var gait_speed: float = clampf(horizontal_speed * 2.8, 5.0, 11.0)
     var swing: float = sin(_time * gait_speed) * 0.52 if moving else sin(_time * 1.8) * 0.025
-    _left_leg.rotation.x = swing
-    _right_leg.rotation.x = -swing
-    _left_arm.rotation.x = -swing * 0.75
-    _right_arm.rotation.x = swing * 0.75
+    if is_instance_valid(_left_leg):
+        _left_leg.rotation.x = swing
+    if is_instance_valid(_right_leg):
+        _right_leg.rotation.x = -swing
+    if is_instance_valid(_left_arm):
+        _left_arm.rotation.x = -swing * 0.75
+    if is_instance_valid(_right_arm):
+        _right_arm.rotation.x = swing * 0.75
     if _torso != null:
         var breath: float = 1.0 + sin(_time * 1.85) * (0.014 if not moving else 0.007)
         _torso.scale = Vector3(_torso_scale.x * breath, _torso_scale.y * (2.0 - breath), _torso_scale.z * breath)
@@ -69,6 +77,7 @@ func _make_survivor() -> void:
     var skin := Color(0.72, 0.49, 0.34)
     var boots := Color(0.12, 0.09, 0.07)
     _torso = _capsule(self, Vector3(0, 1.12, 0), Vector3(0.82, 0.78, 0.48), shirt)
+    _torso.name = "SurvivorTorso"
     _torso_scale = _torso.scale
     var neck := _capsule(self, Vector3(0, 1.49, 0), Vector3(0.20, 0.20, 0.20), skin)
     neck.name = "SurvivorNeck"
