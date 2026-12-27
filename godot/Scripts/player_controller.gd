@@ -648,7 +648,7 @@ func _on_structure_snapshot(structure_id: String, state: Dictionary) -> void:
         visual = prop_script.create_vehicle(kind)
     elif kind in ["foundation", "wall", "door", "chest", "campfire"]:
         var prop_script = load("res://Scripts/prop_visuals.gd")
-        visual = prop_script.create_building(kind)
+        visual = prop_script.create_building(kind, int(state.get("building_level", 1)))
     else:
         visual = Node3D.new()
         visual.name = "WorldEntity_" + structure_id.validate_filename()
