@@ -68,10 +68,21 @@ jobs:
       - name: Render gameplay screenshot
         run: |
           mkdir -p preview
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --script res://Scripts/capture_preview.gd --rendering-method gl_compatibility --resolution 1280x720
+          set +e
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --script res://Scripts/capture_preview.gd --rendering-method gl_compatibility --resolution 1280x720 2>&1 | tee preview/render.log
+          render_status=\${PIPESTATUS[0]}
+          set -e
+          if [ "$render_status" -ne 0 ]; then
+            echo "Godot preview process failed with exit code $render_status"
+            exit "$render_status"
+          fi
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" preview/render.log; then
+            echo "Runtime script errors detected during preview; refusing to publish a misleading screenshot."
+            exit 1
+          fi
           test -s preview/survivak-current.png
           screenshot_bytes="$(stat -c%s preview/survivak-current.png)"
-          echo "Preview PNG size: ${screenshot_bytes} bytes"
+          echo "Preview PNG size: \${screenshot_bytes} bytes"
           test "$screenshot_bytes" -gt 50000
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
