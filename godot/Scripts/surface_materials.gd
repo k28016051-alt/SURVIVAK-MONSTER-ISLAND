@@ -3,6 +3,7 @@ extends RefCounted
 
 static var _detail_texture: NoiseTexture2D
 static var _normal_texture: NoiseTexture2D
+static var _roughness_texture: NoiseTexture2D
 
 static func _texture() -> NoiseTexture2D:
     if _detail_texture == null:
@@ -19,6 +20,23 @@ static func _texture() -> NoiseTexture2D:
         _detail_texture.width = 256
         _detail_texture.height = 256
     return _detail_texture
+
+static func _roughness_map() -> NoiseTexture2D:
+    if _roughness_texture == null:
+        var noise := FastNoiseLite.new()
+        noise.seed = 564738
+        noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+        noise.frequency = 0.19
+        noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+        noise.fractal_octaves = 4
+        noise.fractal_gain = 0.52
+        noise.fractal_lacunarity = 2.15
+        var texture := NoiseTexture2D.new()
+        texture.noise = noise
+        texture.width = 256
+        texture.height = 256
+        _roughness_texture = texture
+    return _roughness_texture
 
 static func _normal_map() -> NoiseTexture2D:
     if _normal_texture == null:
@@ -44,8 +62,11 @@ static func make(color: Color, roughness: float = 0.82, metallic: float = 0.0, t
     material.albedo_texture = _texture()
     material.normal_enabled = true
     material.normal_texture = _normal_map()
-    material.normal_scale = 0.59
-    material.roughness_texture = _texture()
+    material.normal_scale = 0.64
+    material.roughness_texture = _roughness_map()
+    material.ao_enabled = true
+    material.ao_texture = _texture()
+    material.ao_light_affect = 0.28
     material.uv1_triplanar = true
     material.uv1_world_triplanar = true
     material.uv1_scale = tiling
